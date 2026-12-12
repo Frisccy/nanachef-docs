@@ -163,6 +163,9 @@ pre.formula { font-family: var(--mono); font-size: 13px; background: var(--code-
 .vtabs button em { font-style: normal; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; background: var(--moss); color: var(--sheet); border-radius: 999px; padding: 1px 7px; }
 .vtabs button[aria-selected="true"] { background: var(--sheet); color: var(--ink); border-color: var(--line); box-shadow: inset 0 2px 0 var(--moss); }
 [hidden] { display: none !important; }
+.inst.kept { padding: 0; border: 0; background: none; gap: 8px; }
+.kept iframe { width: 100%; border: 0; display: block; }
+.kept .cap code { font-size: 12px; }
 .ver { display: flex; flex-direction: column; gap: 16px; }
 .changed { border-left: 3px solid var(--moss); background: var(--sheet); padding: 8px 14px; font-size: 14px; max-width: 68ch; border-radius: 0 4px 4px 0; }
 .changed b { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--moss); font-weight: 500; }
@@ -9306,14 +9309,71 @@ function wireVersions() {
     vers.forEach((v, i) => {
       const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.id = `${sec.id}-tab-v${v.dataset.v}`; v.setAttribute("role", "tabpanel"); v.setAttribute("aria-labelledby", b.id);
       b.innerHTML = `v${v.dataset.v}<span>${v.dataset.date}</span>${i === 0 ? "<em>latest</em>" : ""}`;
-      b.addEventListener("click", () => { vers.forEach((x, j) => { x.hidden = x !== v; bar.children[j].setAttribute("aria-selected", String(x === v)); }); });
+      b.addEventListener("click", () => { vers.forEach((x, j) => { x.hidden = x !== v; bar.children[j].setAttribute("aria-selected", String(x === v)); }); keptFor(sec, v.dataset.v, i === 0); });
       bar.appendChild(b); v.hidden = i !== 0; b.setAttribute("aria-selected", String(i === 0));
-      if (i > 0 && !v.querySelector(".archived")) v.insertAdjacentHTML("afterbegin", `<p class="archived">Archived explanation, written against code ${v.dataset.code}. The live instruments below always run the latest code.</p>`);
+      if (i > 0 && !v.querySelector(".archived")) v.insertAdjacentHTML("afterbegin", `<p class="archived">Archived explanation, written against code ${v.dataset.code}.${keptNote(sec, v.dataset.v)}</p>`);
     });
     if (vers.length === 1) bar.classList.add("single");
     sec.insertBefore(bar, sec.firstChild);
   }
 }
+
+/* ============================================================
+   Kept instruments: an older tab shows the instruments as they
+   were then, from a kept copy of the page (versions/, tools/keep.py)
+   ============================================================ */
+/* KEPT-DEMOS:BEGIN */ const KEPT_DEMOS = {"demos":{"biomes":{"1":["d8a63e8",1],"2":["a78b823",2],"3":["c580915",3]},"bow":{"1":["203aa1a",1],"2":["310b196",2]},"butterflies":{"1":["d8e9391",1],"2":["35db9e3",2],"3":["c580915",3]},"cliffs":{"1":["d8a63e8",1]},"climb":{"1":["cee517a",1],"2":["30b0581",2],"3":["d8e9391",5],"4":["d8e9391",5]},"controls":{"1":[null,1],"10":["30b0581",10],"11":["d8e9391",11],"12":["c9a6f31",12],"13":["35db9e3",13],"14":["a78b823",14],"15":["310b196",15],"16":["0dc59d6",25],"17":["0dc59d6",25],"18":["0dc59d6",25],"19":["0dc59d6",25],"2":["0581945",2],"20":["0dc59d6",25],"21":["0dc59d6",25],"22":["0dc59d6",25],"23":["0dc59d6",25],"24":["0dc59d6",25],"3":["c2019dd",3],"4":["b7946fb",4],"5":["41d07b2",5],"6":["4f65f1f",6],"7":["e78017b",7],"8":["cee517a",8],"9":["f1be7ad",9]},"falls":{"1":["69dcaae",1]},"fluid":{"1":["065d153",1]},"flyers":{"1":["d0a085c",1],"2":["065d153",2],"3":["01e10a5",3],"4":["edb429b",4],"5":["c580915",5]},"fog":{"1":["0581945",1],"2":["203aa1a",2]},"giants":{"1":["c580915",1]},"goblet":{"1":["d8a63e8",1],"2":["c580915",2]},"ladder":{"1":["b7946fb",1],"10":["203aa1a",10],"11":["310b196",11],"12":["0dc59d6",12],"2":["41d07b2",2],"3":["4f65f1f",3],"4":["30b0581",4],"5":["c9a6f31",5],"6":["69dcaae",6],"7":["35db9e3",7],"8":["203aa1a",10],"9":["203aa1a",10]},"mesh":{"1":["d8a63e8",1],"2":["0581945",2],"3":["35db9e3",3],"4":["203aa1a",4],"5":["c580915",5]},"mist":{"1":[null,1],"10":["286b815",12],"11":["286b815",12],"12":["310b196",12],"13":["034f45b",13],"14":["065d153",14],"2":["d8e9391",2],"3":["203aa1a",3],"4":["a78b823",8],"5":["a78b823",8],"6":["a78b823",8],"7":["a78b823",8],"8":["a78b823",8],"9":["286b815",12]},"mobs":{"1":["7ddf66d",1],"2":["e78017b",2],"3":["050f170",3],"4":["cee517a",4],"5":["f1be7ad",5],"6":["30b0581",6],"7":["d8e9391",9],"8":["d8e9391",9],"9":["0dc59d6",9]},"order":{"1":["a78b823",1]},"perlin":{"1":["d8a63e8",1]},"pipeline":{"1":[null,1],"2":["c580915",2]},"ponds":{"1":["c580915",1]},"radar":{"1":["0581945",1],"2":["2f8600d",2],"3":["f1be7ad",3],"4":["c580915",4]},"ripples":{"1":["69dcaae",1],"2":["35db9e3",2]},"rocks":{"1":[null,1],"2":["35db9e3",2],"3":["a78b823",3],"4":["c580915",4]},"roll":{"1":[null,1],"2":["69dcaae",2]},"roots":{"1":["c2019dd",2],"2":["c580915",2]},"sky":{"1":["a78b823",2],"2":["a78b823",2],"3":["310b196",3],"4":["034f45b",4],"5":["065d153",5]},"snap":{"1":["41d07b2",1],"2":["cee517a",2],"3":["30b0581",3],"4":["d8e9391",4],"5":["286b815",5],"6":["310b196",7],"7":["034f45b",7],"8":["c580915",8]},"spawn":{"1":["0581945",1],"2":["c580915",2]},"stems":{"1":["d8a63e8",1],"2":["2f8600d",2],"3":["580979c",3],"4":["c580915",4]},"talk":{"1":["69dcaae",13],"10":["69dcaae",13],"11":["69dcaae",13],"12":["69dcaae",13],"13":["35db9e3",13],"2":["69dcaae",13],"3":["69dcaae",13],"4":["69dcaae",13],"5":["69dcaae",13],"6":["69dcaae",13],"7":["69dcaae",13],"8":["69dcaae",13],"9":["69dcaae",13]},"tears":{"1":[null,1]},"vines":{"1":[null,1]},"warp":{"1":["c580915",1]}},"pages":{"01e10a5":{"date":"2026-12-10","repo":"game"},"034f45b":{"date":"2026-11-25","repo":"game"},"050f170":{"date":"2026-10-01","repo":"game"},"0581945":{"date":"2026-09-29","repo":"game"},"065d153":{"date":"2026-12-10","repo":"game"},"0dc59d6":{"date":"2026-11-28","repo":"game"},"203aa1a":{"date":"2026-11-15","repo":"game"},"286b815":{"date":"2026-11-22","repo":"game"},"2f8600d":{"date":"2026-09-30","repo":"game"},"30b0581":{"date":"2026-10-02","repo":"game"},"310b196":{"date":"2026-11-23","repo":"game"},"35db9e3":{"date":"2026-11-10","repo":"game"},"41d07b2":{"date":"2026-10-01","repo":"game"},"4f65f1f":{"date":"2026-10-01","repo":"game"},"580979c":{"date":"2026-09-30","repo":"game"},"69dcaae":{"date":"2026-10-23","repo":"game"},"7ddf66d":{"date":"2026-10-01","repo":"game"},"a78b823":{"date":"2026-11-20","repo":"game"},"b7946fb":{"date":"2026-10-01","repo":"game"},"c2019dd":{"date":"2026-10-01","repo":"game"},"c580915":{"date":"2026-12-10","repo":"game"},"c9a6f31":{"date":"2026-10-04","repo":"game"},"cee517a":{"date":"2026-10-01","repo":"game"},"d0a085c":{"date":"2026-12-09","repo":"game"},"d8a63e8":{"date":"2026-09-29","repo":"game"},"d8e9391":{"date":"2026-10-04","repo":"game"},"e78017b":{"date":"2026-10-01","repo":"game"},"edb429b":{"date":"2026-12-10","repo":"game"},"f1be7ad":{"date":"2026-10-02","repo":"game"}}}; /* KEPT-DEMOS:END */
+function keptEntry(sec, v) { const d = KEPT_DEMOS.demos[sec.id]; return d ? d[v] : undefined; }
+function keptNote(sec, v) {
+  const e = keptEntry(sec, v);
+  if (e) return !e[0] ? (+e[1] === +v ? " It had no instrument." : "") : +e[1] === +v ? " What runs below is kept from then." : " What runs below is the nearest kept to then.";
+  return sec.querySelector(":scope > .inst:not(.kept)") ? " What runs below is the latest, unchanged since." : "";
+}
+/* kept pages sit in versions/; a kept page opened there finds its neighbours beside it */
+const KEPT_DIR = /\/versions\/[^/]*$/.test(location.pathname) ? "" : "versions/";
+function keptFor(sec, v, latest) {
+  const insts = [...sec.querySelectorAll(":scope > .inst:not(.kept)")];
+  let box = sec.querySelector(":scope > .kept");
+  const e = latest ? undefined : keptEntry(sec, v);
+  if (!e) { insts.forEach(x => { x.hidden = false; }); if (box) box.remove(); return; }
+  insts.forEach(x => { x.hidden = true; });
+  if (!box) {
+    box = document.createElement("div"); box.className = "inst wide kept"; box.innerHTML = '<p class="cap"></p>';
+    if (insts.length) sec.insertBefore(box, insts[0]); else sec.appendChild(box);
+  }
+  const [page, newest] = e, cap = box.querySelector(".cap");
+  const src = page ? `${KEPT_DIR}${page}.html?m=${encodeURIComponent(sec.id)}` : "";
+  /* one frame per page: sending a frame that has a page to another would add to the tab's history */
+  let fr = box.querySelector("iframe");
+  if (fr && fr.dataset.src !== src) { fr.remove(); fr = null; }
+  if (!page) { cap.innerHTML = +newest === +v ? `v${v} had no instrument.` : `v${v} was never kept on its own, and v${newest}, the nearest kept, had no instrument.`; return; }
+  const at = KEPT_DEMOS.pages[page], where = `${at.repo} commit <code>${page}</code>, ${at.date}`;
+  cap.innerHTML = (+newest === +v
+    ? `v${v} as it was, kept from ${where}.`
+    : `v${v} was never kept on its own. This is the nearest, v${newest} as it was, kept from ${where}.`)
+    + '<span class="kept-wait"> Loading&hellip;</span>';
+  if (!fr) {
+    fr = document.createElement("iframe"); fr.loading = "lazy"; fr.dataset.src = src; fr.style.height = "160px";
+    box.appendChild(fr); fr.src = src;
+  } else if (fr.dataset.got) keptGot(fr, fr.dataset.got === "none" ? { none: true } : { h: +fr.dataset.got });
+  fr.title = `${sec.id} as it was in v${newest}`;
+}
+function keptGot(fr, d) {
+  const cap = fr.parentElement.querySelector(".cap"), wait = cap.querySelector(".kept-wait"); if (wait) wait.remove();
+  if (d.none) { fr.dataset.got = "none"; fr.hidden = true; cap.textContent = "That kept page has no instrument here."; }
+  else { fr.dataset.got = d.h; fr.hidden = false; fr.style.height = d.h + "px"; }
+}
+addEventListener("message", ev => {
+  const d = ev.data; if (!d || typeof d !== "object" || !d.keptDemo) return;
+  if (ev.origin !== location.origin && !(location.protocol === "file:" && ev.origin === "null")) return;
+  const fr = [...document.querySelectorAll(".kept iframe")].find(f => f.contentWindow === ev.source); if (!fr) return;
+  if ("go" in d) {
+    const to = typeof d.go === "string" && /^#[\w-]+$/.test(d.go) && document.getElementById(d.go.slice(1));
+    if (to) { if (location.hash === d.go) to.scrollIntoView(); else location.hash = d.go; }
+    return;
+  }
+  keptGot(fr, d.none ? { none: true } : { h: Math.max(0, Math.ceil(+d.h) || 0) });
+});
 
 /* ============================================================
    Wiring

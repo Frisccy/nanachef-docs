@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Land Scene Field Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a surveyor's field guide. Sticky index on the left, one column of prose,
+   each system gets a live instrument (canvas + knobs) that runs the same math as the C#. */
+:root {
+  --paper: #eceee8;      /* overcast, the fog's own grey pulled toward moss */
+  --sheet: #f7f8f4;
+  --ink: #1d2421;
+  --muted: #5b6660;
+  --line: #cdd3cb;
+  --moss: #4d6a37;       /* accent: hilltops, stems */
+  --amber: #b0601a;      /* low land, hotspots, tears */
+  --water: #2f78a0;      /* pools, falls, mist */
+  --wood: #7a5a3c;
+  --code-bg: #e3e6de;
+  --display: "Young Serif", "Iowan Old Style", Georgia, serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #141816; --sheet: #1b201d; --ink: #e2e6df; --muted: #97a39b; --line: #2e3631;
+    --moss: #9fc283; --amber: #e39a4f; --water: #79bde0; --wood: #b8906a; --code-bg: #232a26;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #141816; --sheet: #1b201d; --ink: #e2e6df; --muted: #97a39b; --line: #2e3631;
+  --moss: #9fc283; --amber: #e39a4f; --water: #79bde0; --wood: #b8906a; --code-bg: #232a26;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 16px/1.6 var(--body);
+  padding-inline: 16px;
+}
+a { color: var(--moss); }
+code, kbd, .mono { font-family: var(--mono); font-size: 0.88em; }
+code { background: var(--code-bg); padding: 0.05em 0.35em; border-radius: 3px; }
+kbd { border: 1px solid var(--line); border-bottom-width: 2px; padding: 0 0.35em; border-radius: 3px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.15; text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(1.6rem, 3.4vw, 2.1rem); }
+h3 { font-size: 1.2rem; margin-top: 1.6rem; }
+p { margin: 0; }
+
+.wrap {
+  display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px;
+  max-width: 1180px; margin: 0 auto; padding-block: 32px 96px;
+}
+nav.toc {
+  position: sticky; top: calc(env(safe-area-inset-top, 0px) + 20px); align-self: start;
+  font-size: 13px; line-height: 1.3; max-height: calc(100vh - 40px); overflow-y: auto;
+}
+nav.toc .grp { color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; font-size: 11px; margin: 18px 0 6px; }
+nav.toc .grp:first-child { margin-top: 0; }
+nav.toc a { display: block; color: var(--ink); text-decoration: none; padding: 3px 0 3px 10px; border-left: 2px solid var(--line); }
+nav.toc a:hover, nav.toc a:focus-visible { border-left-color: var(--moss); color: var(--moss); }
+main { min-width: 0; display: flex; flex-direction: column; gap: 72px; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 36px; align-items: start; }
+.hero h1 { font-size: clamp(2.4rem, 6vw, 3.8rem); }
+.hero .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+.hero .lede { font-size: 1.1rem; margin-top: 16px; max-width: 58ch; }
+.hero .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px 20px; margin-top: 24px; font-variant-numeric: tabular-nums; }
+.hero .facts div { border-top: 1px solid var(--line); padding-top: 6px; }
+.hero .facts b { display: block; font-family: var(--display); font-weight: 400; font-size: 1.5rem; }
+.hero .facts span { color: var(--muted); font-size: 13px; }
+
+section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 24px; }
+section > p, section > ul, section > ol, .prose { max-width: 68ch; }
+section ul, section ol { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); }
+.part { border-top: 2px solid var(--ink); padding-top: 14px; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+.part span { font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.part h2 { font-size: clamp(1.9rem, 4.2vw, 2.6rem); }
+.file { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+.file code { background: none; padding: 0; color: var(--ink); }
+
+/* Instruments: the one framed object type on the page. */
+.inst { background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) 240px; align-items: start; }
+.inst.wide { grid-template-columns: 1fr; }
+.inst canvas { width: 100%; height: auto; display: block; border-radius: 3px; touch-action: none; }
+.inst .cap { font-size: 13px; color: var(--muted); grid-column: 1 / -1; }
+.canvases { display: grid; gap: 10px; min-width: 0; }
+.canvases.two { grid-template-columns: 1fr 1fr; }
+.knobs { display: flex; flex-direction: column; gap: 10px; font-size: 13px; min-width: 0; }
+.knob { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+.knob label { color: var(--muted); }
+.knob output { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.knob input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--moss); }
+.knob select { grid-column: 1 / -1; font: inherit; padding: 4px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.checks label { display: flex; gap: 6px; align-items: center; }
+button { font: 500 13px var(--body); background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px; cursor: pointer; }
+button:hover { border-color: var(--moss); }
+:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+.readout { font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--muted); font-variant-numeric: tabular-nums; white-space: pre-wrap; min-height: 5.5em; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; counter-reset: step; }
+.flow div { border-left: 2px solid var(--moss); padding: 2px 0 2px 10px; font-size: 13.5px; }
+.flow div b { display: block; font-family: var(--mono); font-weight: 500; font-size: 12.5px; }
+.flow div.air { border-left-color: var(--water); }
+.flow div.draw { border-left-color: var(--amber); }
+
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 13.5px; min-width: 520px; width: 100%; }
+th, td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+td.n { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+pre.formula { font-family: var(--mono); font-size: 13px; background: var(--code-bg); padding: 12px 14px; border-radius: 4px; overflow-x: auto; margin: 0; line-height: 1.5; max-width: 68ch; }
+.note { font-size: 14px; color: var(--muted); max-width: 68ch; border-left: 2px solid var(--line); padding-left: 12px; }
+
+@media (max-width: 900px) {
+  .wrap { grid-template-columns: 1fr; gap: 24px; }
+  nav.toc { position: static; max-height: none; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  nav.toc .grp { width: 100%; margin: 8px 0 0; }
+  nav.toc a { border-left: 0; padding: 2px 0; }
+  .hero { grid-template-columns: 1fr; }
+  .inst { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) { .canvases.two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <div class="grp">Overview</div>
+  <a href="#top">The patch</a>
+  <a href="#pipeline">Rebuild order</a>
+  <div class="grp">I · Ground</div>
+  <a href="#perlin">Perlin noise</a>
+  <a href="#cliffs">Cliffs</a>
+  <a href="#mesh">Mesh &amp; collider</a>
+  <div class="grp">II · Scatter</div>
+  <a href="#biomes">Biomes</a>
+  <a href="#rocks">Rocks</a>
+  <a href="#stems">Stems</a>
+  <div class="grp">III · Goblets</div>
+  <a href="#goblet">Goblet shape</a>
+  <a href="#tears">Tears &amp; water</a>
+  <a href="#vines">Vines</a>
+  <a href="#falls">Falls &amp; splash</a>
+  <a href="#ripples">Ripples</a>
+  <div class="grp">IV · Air</div>
+  <a href="#fog">Distance fog</a>
+  <a href="#mist">Bowl mist</a>
+  <a href="#order">Draw order</a>
+  <div class="grp">V · Scene</div>
+  <a href="#spawn">Spawn</a>
+  <a href="#preview">Preview &amp; tools</a>
+  <a href="#files">Files</a>
+</nav>
+
+<main>
+<header class="hero" id="top">
+  <div>
+    <div class="kicker">Nanachef · Assets/Scenes/Land.unity</div>
+    <h1>The Land scene, layer by layer</h1>
+    <p class="lede">One seeded Perlin field becomes cliffs. Biomes and rocks are scattered across it, and goblets grow in the low land. Every goblet is a wooden cup holding a pool. The pool pours through torn lips into the goblets below, and fog covers the rest. Each instrument on this page runs the same formulas as the C#, set to the numbers saved in the scene.</p>
+    <div class="facts">
+      <div><b>320 m</b><span>patch, 5 × 5 squares of 64 m</span></div>
+      <div><b>1280²</b><span>drawn quads (0.25 m)</span></div>
+      <div><b id="fact-stems">…</b><span>goblets on this seed</span></div>
+      <div><b id="fact-rocks">…</b><span>rock spots</span></div>
+    </div>
+  </div>
+  <div class="inst wide" style="padding:10px">
+    <canvas id="map" width="560" height="560" aria-label="Top-down map of the land patch"></canvas>
+    <div class="legend" id="map-legend"></div>
+    <div class="readout" id="map-readout">Hover the map for height, biome and climate.</div>
+  </div>
+</header>
+
+<section id="map-controls" aria-label="Map knobs">
+  <div class="inst wide">
+    <div class="knobs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 20px">
+      <div class="knob"><label for="k-seed">Land seed</label><output id="o-seed"></output><input type="range" id="k-seed" min="0" max="64" step="1"></div>
+      <div class="knob"><label for="k-scale">Scale (m per hill)</label><output id="o-scale"></output><input type="range" id="k-scale" min="10" max="160" step="1"></div>
+      <div class="knob"><label for="k-amp">Amplitude (m)</label><output id="o-amp"></output><input type="range" id="k-amp" min="2" max="40" step="0.5"></div>
+      <div class="knob"><label for="k-oct">Octaves</label><output id="o-oct"></output><input type="range" id="k-oct" min="1" max="8" step="1"></div>
+      <div class="knob"><label for="k-sharp">Cliff sharpness</label><output id="o-sharp"></output><input type="range" id="k-sharp" min="1" max="20" step="0.1"></div>
+      <div class="knob"><label for="k-hot">Stem hotspot (m)</label><output id="o-hot"></output><input type="range" id="k-hot" min="0" max="16" step="0.25"></div>
+      <div class="knob"><label for="k-mode">Map shows</label><select id="k-mode"><option value="radar">Height (radar colours)</option><option value="splat">Biome splat</option><option value="field">Raw Perlin (Field01)</option></select></div>
+      <div class="knob"><span style="color:var(--muted)">Overlays</span><span></span>
+        <div class="checks" style="grid-column:1/-1">
+          <label><input type="checkbox" id="ov-stems" checked> goblets</label>
+          <label><input type="checkbox" id="ov-rocks" checked> rocks</label>
+          <label><input type="checkbox" id="ov-spawn" checked> spawn</label>
+        </div>
+      </div>
+      <div class="knob" style="align-self:end"><button id="k-reset" type="button">Back to the scene values</button></div>
+    </div>
+    <p class="cap">These knobs drive every instrument below. The defaults are the scene's own: seed 8, scale 80, amplitude 18, 8 octaves, sharpness 16.8, and the stem layer's hotspot at 8 m. Goblets and rocks are recomputed a moment after you stop dragging, using the full-resolution candidate grids (640² for stems, 210² for rocks).</p>
+  </div>
+</section>
+
+<section id="pipeline">
+  <div class="eyebrow">Overview</div>
+  <h2>What rebuilds what</h2>
+  <p>Nothing in the land is saved as geometry. Every layer is a pure function of its Inspector numbers. <code>Land.Rebuild</code> is the one entry point: it builds the mesh, then calls <code>RefreshFromLand()</code> on every <code>ILandDependent</code>. Each layer hashes the knobs it reads into a stamp and skips the work when the stamp hasn't changed. That is why enabling three components in one frame builds the mesh once.</p>
+  <div class="flow">
+    <div><b>Land.Rebuild</b>Height mesh, 1 m collider, biome splat texture</div>
+    <div><b>BiomeLayer</b>Climate per point, rock positions</div>
+    <div><b>BiomeDraw</b>One prefab per rock from the band's folder</div>
+    <div><b>StemLayer</b>Stem points in the low land</div>
+    <div><b>StemDraw</b>Wood and vine meshes built on worker threads, colliders baked in a job</div>
+    <div><b>GobletFall.Settle</b>Rays down from each tear, chained fills</div>
+    <div class="air"><b>GobletFog / Ripples</b>Mist per wet bowl, rings where she wades</div>
+    <div class="air"><b>DistanceFog</b>Closed-form haze and the camera far plane</div>
+    <div class="draw"><b>GobletFallStage</b>Pools, falls, then mist, drawn after the fog</div>
+  </div>
+  <p class="note">Two rules hold everywhere. Heavy loops go through <code>LandThreads.For</code>, which is <code>Parallel.For</code> in the editor and a plain loop in WebGL, where there is no thread pool. Anything that runs on a worker takes a snapshot struct (<code>LandKnobs</code>, <code>LandSurface</code>, <code>GobletShape</code>) and never touches the Unity API.</p>
+</section>
+
+<div class="part" id="ground"><span>Part I</span><h2>Ground</h2></div>
+
+<section id="perlin">
+  <div class="eyebrow">PerlinSampler.cs</div>
+  <h2>Seeded Perlin noise</h2>
+  <p><code>Mathf.PerlinNoise</code> can't take a seed, so two layers calling it would read the same field. <code>PerlinSampler</code> is plain C# gradient noise with a seed in the hash. Every layer in the land calls <code>PerlinSampler.Sample(seed, x, z, octaves)</code>. They differ only in the seed or salt they add and the scale they divide by.</p>
+  <ol>
+    <li><b>Lattice.</b> Floor <code>(x, z)</code> to a grid cell. Each of the four corners hashes <code>(x0, z0, seed)</code> with three large odd multipliers, then an xor-shift and a multiply to mix.</li>
+    <li><b>Gradients.</b> The low two bits of the hash pick one of four diagonal gradients: <code>x+z</code>, <code>−x+z</code>, <code>x−z</code>, <code>−x−z</code>. Each corner's value is that gradient dotted with the offset from the corner.</li>
+    <li><b>Fade.</b> Corners are blended with the quintic <code>6t⁵ − 15t⁴ + 10t³</code>. A cubic fade leaves a crease along the lattice lines. Toggle it below to see the crease.</li>
+    <li><b>Octaves.</b> Octave <i>k</i> uses seed <code>seed + k·1013</code>, twice the frequency, half the amplitude (persistence 0.5). The sum is divided by the total weight, multiplied by 1.5 (diagonal gradients peak under 1), and clamped to [−1, 1].</li>
+  </ol>
+  <div class="inst">
+    <div class="canvases two">
+      <canvas id="perlin-field" width="400" height="400" aria-label="One octave of noise with lattice and gradients"></canvas>
+      <canvas id="perlin-slice" width="400" height="400" aria-label="Octave contributions along one line"></canvas>
+    </div>
+    <div class="knobs">
+      <div class="knob"><label for="p-oct">Octaves summed</label><output id="po-oct"></output><input type="range" id="p-oct" min="1" max="8" step="1" value="4"></div>
+      <div class="knob"><label for="p-zoom">Cells shown</label><output id="po-zoom"></output><input type="range" id="p-zoom" min="2" max="10" step="1" value="4"></div>
+      <div class="checks"><label><input type="checkbox" id="p-cubic"> cubic fade (creased)</label></div>
+      <div class="checks"><label><input type="checkbox" id="p-arrows" checked> gradient arrows</label></div>
+      <p class="readout" id="p-read"></p>
+    </div>
+    <p class="cap">Left: one octave in noise space, with lattice lines and each corner's gradient. Right: a slice through the middle row, with each octave's weighted contribution in grey and the normalised sum in moss.</p>
+  </div>
+  <div class="tablewrap"><table><tbody>
+    <tr><th>Who samples</th><th>Seed</th><th>Divide by</th><th>Octaves</th></tr>
+    <tr><td>Land height (<code>Field01</code>)</td><td class="n">seed</td><td class="n">scale</td><td class="n">octaves</td></tr>
+    <tr><td>Biome temperature / moisture</td><td class="n">seed+50011 / +70001</td><td class="n">biomeScale</td><td class="n">1</td></tr>
+    <tr><td>Rock clumps</td><td class="n">seed+90001</td><td class="n">rockScale</td><td class="n">rockOctaves</td></tr>
+    <tr><td>Stem noise</td><td class="n">stem seed</td><td class="n">stem scale</td><td class="n">stem octaves</td></tr>
+    <tr><td>Stem scatter, jitter x, jitter z</td><td class="n">stem seed+51011 (+1013, +2026)</td><td class="n">scatterScale</td><td class="n">2</td></tr>
+  </tbody></table></div>
+</section>
+
+<section id="cliffs">
+  <div class="eyebrow">LandRecipe.cs</div>
+  <h2>From noise to cliffs</h2>
+  <p><code>LandRecipe</code> is read top to bottom. Each layer takes ground x, z and the height so far, and returns the next height. Today there is one height layer, <code>BaseCliffs</code>. Stems, rocks and spawn read <code>BaseHeight</code>, and they never walk the mesh.</p>
+  <pre class="formula">t      = Perlin(seed, x/scale, z/scale, octaves) · 0.5 + 0.5      // Field01, 0..1
+lip    = 0.5
+band   = clamp(1/sharpness, 0.08, 0.5);   foot = lip − band
+shaped = t ≥ lip  ? lerp(0.55, 1, (t−lip)/(1−lip))               // rolling hilltop
+       : t ≤ foot ? 0                                            // flat low land
+       :            smoothstep((t−foot)/band) · 0.55              // the cliff face
+height = lerp(t, shaped, clamp01(sharpness − 1)) · amplitude</pre>
+  <p>Sharpness 1 leaves the noise alone, and the full curve is in by 2. Past that, sharpness only narrows the band between foot and lip, so the same 55% drop happens over less ground. A heightfield can't overhang, so this only steepens the slope. Everything under the foot is exactly 0 m. That flat floor is where the goblets grow.</p>
+  <div class="inst">
+    <div class="canvases">
+      <canvas id="cliff-curve" width="720" height="300" aria-label="Cliff shaping curve"></canvas>
+      <canvas id="cliff-slice" width="720" height="240" aria-label="Terrain cross-section"></canvas>
+    </div>
+    <div class="knobs">
+      <div class="knob"><label for="c-row">Slice at z (m)</label><output id="co-row"></output><input type="range" id="c-row" min="-160" max="160" step="1" value="0"></div>
+      <p class="readout" id="c-read"></p>
+      <p style="font-size:13px;color:var(--muted)">Sharpness and amplitude are the map knobs at the top of the page.</p>
+    </div>
+    <p class="cap">Top: <code>Cliff(t)</code> in moss against the untouched noise (dashed), with the foot and lip marked. Bottom: one row of the patch, raw noise × amplitude (dashed) against the shaped ground. Amber shows where the ground is under the stem hotspot.</p>
+  </div>
+</section>
+
+<section id="mesh">
+  <div class="eyebrow">Land.cs</div>
+  <h2>Mesh, collider and splat</h2>
+  <p>The patch is <code>Tiles = 5</code> squares of <code>Tile = 64 m</code>, centred on the origin, so ground runs from −160 m to +160 m. <code>cells</code> quads per side (the scene uses 1280, 0.25 m) are filled row by row on worker threads. Each vertex is <code>HeightAt(x, z)</code> and UV is the 0..1 position on the patch. Normals are averaged per vertex, so near and far ground share one smooth light.</p>
+  <p>PhysX cooks for minutes past about two million triangles, so the collider is a second mesh. It keeps every <i>n</i>-th drawn vertex, about one per metre, capped at 900 000 triangles. The stride is bumped to divide the drawn grid evenly, so collider vertices land exactly on drawn vertices, far edge included. After every refill the collider is set to null and assigned again, or PhysX won't recook the same mesh object.</p>
+  <p><code>SurfaceAt</code> answers "what does the drawn triangle look like here?". It finds the quad, picks the lower-left or upper-right triangle by <code>tx + tz ≤ 1</code>, interpolates on that face and returns the face normal. Rocks and goblet roots sit on this instead of the smooth height between samples. <code>LandSurface</code> is the same query copied into a struct, so vine growth on worker threads can use it.</p>
+  <div class="inst">
+    <div class="tablewrap" id="mesh-table"></div>
+    <div class="knobs">
+      <div class="knob"><label for="m-cells">cells</label><output id="mo-cells"></output><input type="range" id="m-cells" min="4" max="1280" step="4" value="1280"></div>
+      <p style="font-size:13px;color:var(--muted)">Runs <code>Land.CollisionCells</code> as written. OnValidate clamps cells to 4…1280.</p>
+    </div>
+  </div>
+  <p>The same rebuild paints the ground colour. <code>BiomeRecipe.Paint</code> fills a 640 × 640 texture, 128 texels per square, and sets it as <code>_BaseMap</code> on a URP Lit material with smoothness 0.08. The texture is only repainted when the seed, biome scale, feather or band colours change.</p>
+</section>
+
+<div class="part" id="scatter"><span>Part II</span><h2>Scatter</h2></div>
+
+<section id="biomes">
+  <div class="eyebrow">BiomeRecipe.cs · BiomeLayer.cs</div>
+  <h2>Biomes live in climate space</h2>
+  <p>A biome is a region of the map, not a height band. Two one-octave Perlin samples of the land seed, salted and divided by <code>biomeScale</code>, give each ground point a temperature and a moisture in 0..1. Each band owns a point in that square. With four bands they're fixed corners: moss cool and wet, desert hot and dry, plain mild, snow cold. With any other count they sit on a circle of radius 0.32 around the centre. The Land scene has three bands (Moss, Desert, Plain), so it uses the circle.</p>
+  <pre class="formula">w_i = exp(−|climate − centre_i|² / (2·feather²))     // feather ≥ 0.08
+splat colour = Σ w_i·colour_i / Σ w_i;   biome = argmax w_i</pre>
+  <div class="inst">
+    <canvas id="climate" width="520" height="520" aria-label="Temperature and moisture square"></canvas>
+    <div class="knobs">
+      <div class="knob"><label for="b-scale">Biome scale (m)</label><output id="bo-scale"></output><input type="range" id="b-scale" min="4" max="160" step="1" value="50"></div>
+      <div class="knob"><label for="b-feather">Feather</label><output id="bo-feather"></output><input type="range" id="b-feather" min="0.08" max="0.45" step="0.01" value="0.18"></div>
+      <div class="knob"><label for="b-count">Bands</label><select id="b-count"><option value="3">3 · the scene (Moss, Desert, Plain)</option><option value="4">4 · default slots (corners)</option></select></div>
+      <p class="readout" id="b-read">Hover the map to see a point's climate here.</p>
+    </div>
+    <p class="cap">Temperature runs left to right and moisture bottom to top. Each band's centre is ringed and the field is its blended splat colour. Grey dots are 400 climate samples from the current patch, so you can see how much of the square this seed actually reaches.</p>
+  </div>
+</section>
+
+<section id="rocks">
+  <div class="eyebrow">BiomeRecipe.Collect · BiomeDraw.cs</div>
+  <h2>Rocks grow in clumps</h2>
+  <ol>
+    <li><b>Candidates.</b> 42 cells per 64 m square, 210 per side, each jittered by up to 85% of a cell with a hash of <code>(seed, x, z)</code>.</li>
+    <li><b>Gate.</b> The rock noise (<code>seed + 90001</code>, <code>rockScale</code>, <code>rockOctaves</code>) must clear <code>lerp(0.78, 0.38, density)</code> of the candidate's biome. Loud noise grows a clump. Quiet ground stays bare.</li>
+    <li><b>Loudest first.</b> Survivors are sorted by noise. A rock is kept only if no kept rock of its own biome sits inside its gap, and no rock of any biome sits inside 1.6 m. The gap shrinks from the band's <code>spacing</code> to about a third of it as the noise rises (squared), so the peak of a clump packs tight.</li>
+    <li><b>Size.</b> Scale is geometric, <code>min · (max/min)^t</code>, so small rocks stay in the mix. At most 48 rocks per square (1200 in all).</li>
+    <li><b>Draw.</b> <code>BiomeDraw</code> takes prefab <code>variant % count</code> from the band's folder, fits its longest side to <code>size × scale</code>, yaws it and plants it on <code>SurfaceAt</code>. Folders are the labels: drop a prefab into <code>Assets/Land/Biomes/Moss</code> and the next rebuild can place it. <code>RockLibrary</code> (editor) splits the rock packs into one prefab per mesh and sorts the stylised ones by material name.</li>
+  </ol>
+  <p class="note">The scene sets density 1 on all three bands, so the gate is 0.38 everywhere. Desert's spacing is 44 m and its size 9.11, so desert rocks are sparse boulders. Moss is 3 m apart at 0.55.</p>
+</section>
+
+<section id="stems">
+  <div class="eyebrow">StemRecipe.cs · StemLayer.cs</div>
+  <h2>Where goblets may stand</h2>
+  <p>Stems belong to the low land. <code>StemRecipe.Collect</code> scans a 640 × 640 grid (0.5 m) and runs each cell through five filters:</p>
+  <ol>
+    <li><b>Hotspot.</b> <code>BaseHeight</code> must be under <code>hotspotThreshold</code>. An altitude mask is 1 below it and eases to 0 over a shoulder of <code>max(0.4, 8% of threshold)</code>.</li>
+    <li><b>Placement noise.</b> <code>(stemNoise + (scatter − 0.5)·0.5) · mask</code>, clamped. Stem noise is the layer's own seed, or a painted map when one is assigned: its brightest channel, with the bottom-left pixel at the south-west corner. Scatter is a second Perlin field, not a finer octave of the first.</li>
+    <li><b>Threshold.</b> Below <code>noiseThreshold</code> the cell is dropped. The scene uses 0, so every low cell is a candidate and spacing alone decides.</li>
+    <li><b>Strongest first, with spacing.</b> Candidates are sorted by placement noise. Each needs <code>spacing × lerp(1.28, 0.78, scatter)</code> of clear ground (faded by the mask), measured against the larger of its gap and the neighbour's. Bunches form where scatter is high.</li>
+    <li><b>Settle.</b> The kept point drifts by up to 36% of spacing along two more scatter fields. It tries the full nudge, then half, then none, and skips any spot that climbs above the hotspot or crowds a neighbour.</li>
+  </ol>
+  <p>Size comes from how far the point is from the cliff face. <code>ClearanceToFace</code> casts 16 rays in 0.35 m steps out to <code>cliffReach</code> and stops at the first sample between foot and lip, or at a jump across the band. Width eases from <code>minWidth</code> at the face to <code>maxWidth</code> in the open. Height is pinned to <code>minHeight</code> on the face. A short step away (22% of the reach) is enough for a per-point roll to pick anything up to <code>maxHeight</code>, so neighbours differ. A goblet never grows a thick bowl into the mountain.</p>
+  <div class="inst">
+    <canvas id="stem-zoom" width="640" height="640" aria-label="Stem candidates and kept points on one square"></canvas>
+    <div class="knobs">
+      <div class="knob"><label for="s-tile">Square</label><select id="s-tile"></select></div>
+      <div class="knob"><label for="s-spacing">Spacing (m)</label><output id="so-spacing"></output><input type="range" id="s-spacing" min="2" max="24" step="0.5" value="8"></div>
+      <div class="knob"><label for="s-thr">Noise threshold</label><output id="so-thr"></output><input type="range" id="s-thr" min="0" max="1" step="0.01" value="0"></div>
+      <div class="knob"><label for="s-scatter">Scatter scale (m)</label><output id="so-scatter"></output><input type="range" id="s-scatter" min="1" max="48" step="1" value="16"></div>
+      <div class="knob"><label for="s-reach">Cliff reach (m)</label><output id="so-reach"></output><input type="range" id="s-reach" min="0.5" max="20" step="0.5" value="7"></div>
+      <p class="readout" id="s-read"></p>
+    </div>
+    <p class="cap">One 64 m square. Shading is placement noise inside the hotspot and hillshade outside it. Each kept stem is drawn at its bowl radius (neck × width × rim scale), with its spacing ring dashed. Moss dots are wide open-ground stems, amber dots are thin ones near the face.</p>
+  </div>
+</section>
+
+<div class="part" id="goblets"><span>Part III</span><h2>Goblets</h2></div>
+
+<section id="goblet">
+  <div class="eyebrow">StemCup.cs · GobletShape · StemDraw.cs</div>
+  <h2>How a goblet is made</h2>
+  <p><code>StemDraw</code> turns each stem point into a goblet. <code>StemCup.Make(width, height, …)</code> produces a <code>GobletShape</code>: a handful of radii and heights that the wood, the water, the falls, the mist and the ripples all read. Width scales every radius, so a thin stem grows a thin cup. Height scales only the stem.</p>
+  <pre class="formula">length   = height × stemHeight                 neckR  = width × neckRadius
+outerR   = neckR × rimScale                     wall   = neckR × RimWall(roll)
+innerR   = max(outerR − wall, neckR)
+depth    = min(bowlDepth, 1 m)   floor = clamp(wall, 0.01, 0.45·depth)   // both shrink to fit 60% of length
+cavityFloor = length − depth     cupBottom   = cavityFloor − floor
+flareBottom = max(cupBottom − (outerR − neckR), 0.3·cupBottom)</pre>
+  <p>The outline has three parts. A straight <b>neck</b> runs up to <code>flareBottom</code>. The <b>trumpet</b> then follows <code>r = neckR + (outerR−neckR)·t²</code> with height eased by <code>1−(1−t)^1.6</code>, so it leaves the neck vertical and meets the cup flat. Last comes a flat-bottomed <b>cup</b> with a thick wall. The cavity floor is a solid disk, so the basin has no hole. At the bottom, the root ring is laid in the plane of the land normal (kept at least 0.2 off horizontal), sunk 22% of the neck radius, and tapered to a spike in the soil, so the stem grows out of a slope. Rings are 72 ribs around. The tangent carries the grain direction for the <code>GobletBark</code> shader, and UV1 and UV2 carry the shape radii.</p>
+  <div class="inst">
+    <div class="canvases two">
+      <canvas id="gob-3d" width="520" height="620" aria-label="Rotating goblet"></canvas>
+      <canvas id="gob-profile" width="520" height="620" aria-label="Goblet profile with measurements"></canvas>
+    </div>
+    <div class="knobs">
+      <div class="knob"><label for="g-width">Stem width</label><output id="go-width"></output><input type="range" id="g-width" min="0.3" max="1" step="0.01" value="1"></div>
+      <div class="knob"><label for="g-height">Stem height</label><output id="go-height"></output><input type="range" id="g-height" min="0.35" max="2.2" step="0.01" value="1.2"></div>
+      <div class="knob"><label for="g-neck">neckRadius (m)</label><output id="go-neck"></output><input type="range" id="g-neck" min="0.2" max="1.2" step="0.01" value="0.66"></div>
+      <div class="knob"><label for="g-rim">rimScale</label><output id="go-rim"></output><input type="range" id="g-rim" min="1.5" max="14" step="0.1" value="9"></div>
+      <div class="knob"><label for="g-depth">bowlDepth (m)</label><output id="go-depth"></output><input type="range" id="g-depth" min="0.1" max="1" step="0.01" value="0.5"></div>
+      <div class="knob"><label for="g-roll">Lip roll (thin → thick)</label><output id="go-roll"></output><input type="range" id="g-roll" min="0" max="1" step="0.01" value="0.3"></div>
+      <div class="knob"><label for="g-seed">Tear &amp; fill seed</label><output id="go-seed"></output><input type="range" id="g-seed" min="0" max="200" step="1" value="190"></div>
+      <div class="checks"><label><input type="checkbox" id="g-vines" checked> vines (schematic)</label><label><input type="checkbox" id="g-spin" checked> spin</label></div>
+      <p class="readout" id="g-read"></p>
+    </div>
+    <p class="cap">Drag the left view to turn it. The defaults are the scene's <code>StemDraw</code> values: neck 0.66, stem height 10, bowl depth 0.5, rim 9, wall 1, break margin 46°. The seed stands in for a stem's position: it picks the tears, their heights and the fill the same way a position on the ground would.</p>
+  </div>
+</section>
+
+<section id="tears">
+  <div class="eyebrow">RimBreak · GobletWater</div>
+  <h2>Torn lips and how full the bowl is</h2>
+  <p><b>Lip thickness.</b> <code>RimWall</code> rolls a wall between <code>0.35×</code> and <code>2.6×</code> the typical <code>wallScale</code>, capped at 38% of the rim scale so a lip can't close the bowl.</p>
+  <p><b>Tears.</b> With <code>breakRim</code> on, <code>RimBreak.PickMany</code> rolls one tear (32%), two (42%) or three (26%), spaced evenly around a random origin with ±16° jitter. Each tear's width rolls too: 48% are one rib (3.6–4.6°), 30% are a stream (11–24°), and the rest are a sheet up to <code>breakMargin</code>. A one-rib tear often splits into two or three ribs with wood between, and a stream sometimes splits in two. Every piece rolls its own <b>notch</b>, the height of its sill as a fraction of the way from bowl floor to brim: 40% low (0.10–0.40), 35% middle, 25% near the brim. At most six pieces per goblet. Cut ribs lose their lip. The middle of a tear bites deepest and the cheeks stay higher, with a little per-rib jitter.</p>
+  <p><b>Fill.</b> <code>PickFill</code> makes 7% of bowls dry, 31% a puddle (0.08–0.34), 32% half full (0.38–0.74) and 30% full to the brim. Then <code>MeetTears</code> runs, because water doesn't sit above a hole. If the pool reaches any tear's sill, it drops to the lowest such sill and is marked <b>spilling</b>. A tear pours only when it is at the waterline. Tears above the water are dry wood and grow no fall. A full bowl pours from a tear even without a notch.</p>
+  <p>The pool is a flat disk scaled to <code>innerR × 0.997</code>, one of five shared meshes. Its vertex green goes from 0.86 (a puddle, paler) to 0.5 (full, deeper), and blue feathers the edge. The brim level keeps a lip of wood above the water: 8% of the depth, at most 4 cm.</p>
+</section>
+
+<section id="vines">
+  <div class="eyebrow">GobletVines.cs</div>
+  <h2>Bark is real geometry</h2>
+  <p>The wood core only shows in the grooves. The bark is a second mesh of tubes, grown from a seed hashed from the stem's position, and each tube sinks 40% of its radius into the core and tapers shut at both ends, so no open ring shows. The tubes are laid on a <code>Profile</code>, the core's outline with rounded corners, walked as (radius, height) from the foot of the neck, up the trumpet and outer wall, across the lip, down the inside and across the floor. A strand is an angle around the stem as a function of distance along that outline.</p>
+  <ul>
+    <li><b>8 trunks</b> start around the neck (radius 0.36–0.48 × neck) with a shared twist. Each forks up to <b>3 times</b> as the trumpet widens, so the strands keep covering it. At the cup they climb the outer wall and hook over the lip into the pool as <b>claws</b>, with 1–3 short twigs across the lip so the rim reads as a tangle.</li>
+    <li><b>Roots.</b> Each trunk sends a root off the neck, down onto the soil and out 3.5–7.5 neck radii along the slope, sometimes with a thinner root between. The soil is sampled from <code>LandSurface</code>, the drawn triangles, so a root bends over every slope it crosses.</li>
+    <li><b>Crowns</b> grow the other way: from the middle of the bowl floor, out across it, up the inside wall, over the lip and down the outside, between the trunks.</li>
+    <li><b>Tears.</b> A strand that would cross a tear stops at <code>BreakCut</code>, a quarter of the way up the outer wall. Roots run along the inner and outer edges of each tear, down the cheeks and across the sill, so the cut reads as ripped bark. A spilling bowl also lays roots across the sill beside each sheet. Roots at a tear are thinned on wide bowls (<code>TearScale</code>, <code>Largeness</code>) so they stay ropes and don't turn into beams.</li>
+    <li><b>Shading data.</b> Rings are ellipses flattened against the surface. Vertex red is a per-strand tint, alpha is occlusion (dark where the tube presses into the wood), and the tangent runs along the strand.</li>
+  </ul>
+  <p class="note"><code>StemDraw.Redraw</code> builds goblets in batches of 64. Wood and vines are filled into reusable <code>WoodData</code>/<code>Tubes</code> buffers on worker threads, turned into meshes on the main thread, then every <code>MeshCollider</code> is pre-cooked in parallel by a <code>Physics.BakeMesh</code> job. Only the wood gets a collider, so she can stand on a rim or in a bowl.</p>
+</section>
+
+<section id="falls">
+  <div class="eyebrow">GobletFall.cs · GobletSplash.cs</div>
+  <h2>Falls, chains and spray</h2>
+  <p>Each pouring tear gets one fall mesh: 16 rows of a closed lens-shaped cross-section, with 7 vertices across a round front and 5 across a flatter back. Its path, in the goblet's radial plane:</p>
+  <pre class="formula">0 – 0.18   across the pool, from 0.8·poolR out to the outer lip, at the waterline
+0.18–0.46  a quarter circle over the lip, radius = wall thickness (Bend)
+0.46 – 1   straight down at outerR + Bend, to where the ray hit
+           + standing waves: sin((t·waves + phase)·2π) · Bend · wave</pre>
+  <p>The lens swells with the square of the turn, so the front never rises above the water it came from. The body is <code>min(0.9·Bend, 0.22·width)</code>. <code>PourOf</code> hashes the tear's angle and width: narrow tears pinch into a thread with more waves, wide ones keep a round body and a calmer wave. Vertex colours carry fade-in (green), distance along the path (red) and the side feather (blue). UVs are in metres.</p>
+  <p><b>Settle.</b> After every collider exists, <code>GobletFall.Settle</code> casts one ray straight down from the end of each bend, skipping its own goblet (up to four hops, 48 m reach). If the ray lands inside another bowl, that bowl is <b>caught</b>. <code>CatchPour</code> raises its pool to its lowest tear, or cuts a new outlet tear if it has none (<code>RimBreak.Outlet</code>, 6–22° wide, same place every time), rebuilds its wood and vines, and marks it spilling. The loop repeats, so a chain of goblets down a slope fills in a few passes. It follows at most 16 links.</p>
+  <p><b>Splash.</b> Where a ray hits, <code>GobletSplash</code> places a Stylized Water 3 splash prefab turned to the hit normal. Its particle size is 0.55 × the foot width and its upward speed 0.9 × that size. A splash into a bowl is clipped at that bowl's waterline.</p>
+</section>
+
+<section id="ripples">
+  <div class="eyebrow">GobletRipples.cs · GobletRippleMath</div>
+  <h2>Ripples where she wades</h2>
+  <p>Every physical bone and the walk ball is a probe. A probe crossing the surface faster than <code>minSpeed</code> throws <code>splashRings</code> rings. One moving through the water drops a ring every <code>spacing</code> metres. Standing still or idle swaying leaves the water calm. Rings aren't sprites and don't move vertices. The pool shader evaluates up to 8 rings per bowl (64 live in all) as a tilt of the water's normal and a faint shade:</p>
+  <pre class="formula">behind = radius − dist            (only 0 … 1.4 m behind the front)
+env    = e^(−3.2·behind) · strength · clamp01(12·behind)
+height = sin(26·behind) · env
+fade   = 1 until 68% of life, then 1 − u²;  also 0 as the ring reaches 72→100% of the bowl
+strength = 0.55 + 0.45·smoothstep((speed − min)/(full − min))</pre>
+  <div class="inst">
+    <canvas id="ripple" width="560" height="560" aria-label="Pool ripple simulator"></canvas>
+    <div class="knobs">
+      <div class="knob"><label for="r-speed">Ring speed (m/s)</label><output id="ro-speed"></output><input type="range" id="r-speed" min="0.2" max="3" step="0.1" value="1"></div>
+      <div class="knob"><label for="r-life">Lifetime (s)</label><output id="ro-life"></output><input type="range" id="r-life" min="1" max="12" step="0.5" value="10"></div>
+      <div class="knob"><label for="r-probe">Probe speed (m/s)</label><output id="ro-probe"></output><input type="range" id="r-probe" min="0" max="4" step="0.05" value="1.6"></div>
+      <p class="readout" id="r-read"></p>
+    </div>
+    <p class="cap">A pool 5.3 m in radius, seen from above. Click to splash, or drag to wade: a ring drops every 0.18 m of drag at the probe speed you set. At or below 0.35 m/s nothing happens. Scene values: lifetime 10 s, speed 1 m/s, amplitude 0.1 m.</p>
+  </div>
+</section>
+
+<div class="part" id="air"><span>Part IV</span><h2>Air</h2></div>
+
+<section id="fog">
+  <div class="eyebrow">DistanceFog.cs · DistanceFogFeature.cs · DistanceFog.shader</div>
+  <h2>Distance fog, in closed form</h2>
+  <p>The far haze is one sample per pixel with no ray march. Exponential height fog has a closed-form integral, so the shader reads depth, rebuilds the world position of the near plane and of the surface, and gets the optical depth straight from them:</p>
+  <pre class="formula">skip the first `start` metres of the ray
+ρ(y)  = density · e^(−falloff · (y − baseY))
+τ     = density · (e^(−f·y0) − e^(−f·y1)) · dist / (f · (y1 − y0))     // rising or falling ray
+τ     = density · e^(−f·y0) · dist                                      // level ray, or f = 0: density·dist
+fog   = 1 − e^(−τ);   out = (colour·fog, fog)    // premultiplied, RGB only</pre>
+  <p><code>DistanceFogFeature</code> draws this as a fullscreen blend after transparents, and only while a <code>DistanceFog</code> component is enabled, so the hideout doesn't pick up a second fog from the shared renderer. The output is premultiplied with <code>ColorMask RGB</code> because WebXR layer compositing reads the camera alpha. On OpenGL the depth is remapped from [0,1] to the [−1,1] clip range first. Without that, a surface 1 m away reads as about 2 m.</p>
+  <p><b>The clip.</b> A fog pass can only paint over pixels that were already drawn. With <code>clipToFog</code> on, each game camera's far plane is pulled in to the distance where the haze has swallowed the view: <code>start + ln(1/cutoff)/ρ(cameraY) + pad</code>, clamped to [<code>clipMin</code>, <code>clipMax</code>]. Rocks and stems past that are never submitted. The C# <code>OpticalDepth</code> and the shader's <code>FogOpticalDepth</code> are the same expression, and they must stay that way or the plane and the pixels disagree about where the world ends. Base height follows her feet while she's in the scene. The close air around her is a small <code>SmokeVolume</code> riding 1.4 m above the walk ball, with its tint locked to the fog colour so there is one haze, not two.</p>
+  <div class="inst">
+    <div class="canvases">
+      <canvas id="fog-view" width="760" height="300" aria-label="Terrain slice seen through the fog"></canvas>
+      <canvas id="fog-curve" width="760" height="220" aria-label="Transmittance against distance"></canvas>
+    </div>
+    <div class="knobs">
+      <div class="knob"><label for="f-density">density</label><output id="fo-density"></output><input type="range" id="f-density" min="0" max="0.3" step="0.005" value="0.02"></div>
+      <div class="knob"><label for="f-falloff">heightFalloff</label><output id="fo-falloff"></output><input type="range" id="f-falloff" min="0" max="0.5" step="0.005" value="0"></div>
+      <div class="knob"><label for="f-start">start (m)</label><output id="fo-start"></output><input type="range" id="f-start" min="0" max="30" step="0.1" value="13.8"></div>
+      <div class="knob"><label for="f-cam">Camera above base (m)</label><output id="fo-cam"></output><input type="range" id="f-cam" min="-10" max="30" step="0.5" value="1.6"></div>
+      <div class="knob"><label for="f-cut">clipCutoff</label><output id="fo-cut"></output><input type="range" id="f-cut" min="0.001" max="0.2" step="0.001" value="0.015"></div>
+      <p class="readout" id="f-read"></p>
+    </div>
+    <p class="cap">Top: a slice of the current land seen from the left edge, each point blended toward the scene's fog blue by the optical depth from the camera. The dashed line is the far clip. Bottom: transmittance <code>e^(−τ)</code> along a level ray, with the cutoff and the clamped far plane. Scene values: density 0.02, falloff 0, start 13.8 m, clip 18–70 m. That density swallows the view at about 224 m, so the clip sits at its 70 m cap.</p>
+  </div>
+</section>
+
+<section id="mist">
+  <div class="eyebrow">GobletFog.cs · GobletFog.shader</div>
+  <h2>Mist in the bowls</h2>
+  <p>Every wet bowl gets a faint light-blue column, ray-marched like the hideout smoke. <code>SmokeVolume</code> can't be reused because its renderer feature draws a single active room, and a bowl would take that over. So each bowl draws one shared unit cylinder, scaled by its transform.</p>
+  <ul>
+    <li><b>Size.</b> The column starts on the bowl floor and is 1.1 m tall (<code>HeadHeight</code>, the top of her body pill). Its radius is the outer lip plus 0.35 m, so it drapes the rim. Pools thinner than 5 cm get nothing, and neither do dry bowls.</li>
+    <li><b>Density.</b> Extinction is 0.75/m in the water, easing out from the waterline to head height. The rim fades over 2.88 m (or the radius, if smaller) and the caps over 0.72 m. Tint is pale blue (0.78, 0.91, 0.99), with ambient 0.7, sun gain 0.45, drifting 3D noise and no shadow fetch. The march is 12 steps under a hard cap of 16. Back faces are drawn, so the mist still works with the camera inside it.</li>
+    <li><b>Wading.</b> Her ball and bones stamp a low-res <code>SmokeField</code> (8–24 cells across, 4–12 tall) at 20 Hz while moving faster than 0.25 m/s, clearing a pocket 0.45 m past the body. The pocket loses about two thirds of itself in 3.5 s. Standing still doesn't keep it open.</li>
+    <li><b>Distance.</b> The shader applies the same <code>FogOpticalDepth</code> as the distance fog, so far bowls fade into the grey instead of staying bright blue discs.</li>
+  </ul>
+</section>
+
+<section id="order">
+  <div class="eyebrow">GobletFallStage.cs</div>
+  <h2>Why the water draws after the fog</h2>
+  <p>The fog sheet only knows the depth buffer, and falls don't write depth. A fall drawn before the fog would be tinted with the cliff behind it. So URP never draws the <code>GobletFall</code> light mode itself. <code>GobletFallStage</code> injects one pass after <code>DistanceFogFeature</code> that:</p>
+  <div class="flow">
+    <div class="draw"><b>1 · copy</b>the fogged frame, once for all falls</div>
+    <div class="draw"><b>2 · pools</b>warp that copy and replace their pixels</div>
+    <div class="draw"><b>3 · falls</b>warp it the same way</div>
+    <div class="air"><b>4 · mist</b>the bowl haze, a second list on top of the water</div>
+  </div>
+  <p>Pools and falls both carry <code>GobletFallDraw</code>, which registers them in a static list. The component is <code>[ExecuteAlways]</code> and rescans every 30 frames while the list is empty, because DontSave water survives a script reload without running <code>OnEnable</code> again.</p>
+</section>
+
+<div class="part" id="scene"><span>Part V</span><h2>Scene</h2></div>
+
+<section id="spawn">
+  <div class="eyebrow">LandSpawn.cs · LandNanachi.cs</div>
+  <h2>Where she starts</h2>
+  <p><code>LandSpawn</code> searches from the middle of the patch outward, so she starts well away from the edge of the square. Heights come from a 0.5 m grid of <code>HeightAt</code> that is only read where the search reaches. The search grows in 16 m rings. Every cell in a ring gets a score, the picks are taken again from everything scored so far, and the search stops at the first ring that holds <b>5</b> picks with a cliff view, each at least <b>10 m</b> from the others. Past <b>80 m</b> it settles for whatever it has. The far clip is 70 m at most, so the patch edge stays out of sight from anywhere within about 90 m of the middle.</p>
+  <ul>
+    <li><b>Walkable.</b> This is a hard gate. Along 16 rays out to 2.5 m, sampled every 0.25 m, no step rises or drops more than 0.25 m, and the ground stays within a 24° grade of the spawn height (plus one step). A bumpy hilltop passes. A cliff lip inside the disk fails, even if the far side levels out again. The grid rejects most cells cheaply, and <code>Stable</code> checks each pick exactly.</li>
+    <li><b>Flat</b>, 0–1. How little of that 24° grade the disk actually uses. A table-top plateau scores 1.</li>
+    <li><b>View</b>, 0–1. The nearest of the 16 rays where the ground falls 4 m below her feet, looked for between the edge of the walk disk and 14 m out. A lip just past the disk scores 1, a lip at 14 m scores 0.25, and no cliff scores 0. Goblets grow in the low ground under the cliffs, so the first frame looks down on them.</li>
+    <li><b>Middle</b>, 0–0.25. A small bonus that fades to nothing at 80 m. It only decides close calls, and on level ground with nothing to see it puts her in the middle.</li>
+  </ul>
+  <p>Picks are ranked by flat + view + middle. <code>LandNanachi</code> rolls <code>Random.value</code>, so each play starts on one of the 5. She faces her pick's cliff. A pick with no cliff falls back to the longest walkable ray, up to 8 m. If no cell anywhere is walkable, the search runs again with the reach at ×0.8 and ×0.6, then with the limits at ×1.5, then with only blockers and the edge. On the scene land it stops at the 48 m ring after about 50 000 height samples, with every pick on a 39.5 m plateau looking down a 30 m cliff.</p>
+  <p>Goblets and rocks are blockers: a goblet's roots reach 8.5 neck radii, and a rock blocks half its size. Each blocker also has a top, and ground above the top is clear, so a goblet at the foot of a cliff never blocks the lip that looks down on it. <code>LandNanachi.findSpawn</code> (on by default) moves the robot root to the rolled spot in <code>Start</code>, after the land, stems and rocks have built and before the rig scripts read the root. It turns her toward the view and opens the cinema on the same heading with <code>NanachiFollowCamera.FaceStart</code>. Turn it off to keep the pose placed in the scene. On the map, the arrows run the same search on a 1 m grid with the same blockers. The white arrow is the best pick, and the dashed circle is the ring where the search stopped.</p>
+  <p><code>LandNanachi</code> sits on the robot root and runs before <code>SphereMover</code>. She has no bed, no hideout and no hands on props: she stands, the cinema camera follows, and she walks. <kbd>Space</kbd> toggles debug flight. The walk ball becomes a kinematic puppet that <kbd>WASD</kbd> moves along the lens, <kbd>E</kbd>/<kbd>Q</kbd> raise and lower at 4 m/s, and <kbd>Shift</kbd> multiplies speed by 3. Her bones are pinned to the ghost so nothing knocks her down in the air. <kbd>Space</kbd> again hands her back to physics wherever she is.</p>
+</section>
+
+<section id="preview">
+  <div class="eyebrow">LandScene · LandPreview · LandFlyCamera · LandMapHud · Editor</div>
+  <h2>The preview scene and its tools</h2>
+  <ul>
+    <li><b><code>LandScene.IsOpen</code></b> is true when the active scene is named <code>Land</code>. Hideout publishers install themselves after every scene load, and they check this to stay out.</li>
+    <li><b><code>LandPreview</code></b> runs at execution order −1000 and destroys anything that installed before the scene name was known: the HUD, pause menu, recall, hints, objectives, debug HUD, prop tidy, grab sim, the WebXR bridge and manager, and the EventSystem.</li>
+    <li><b><code>LandFlyCamera</code></b> is a temporary free camera: <kbd>WASD</kbd> at 12 m/s, <kbd>Shift</kbd> ×2.5, mouse look while locked, click to lock, <kbd>Esc</kbd> to release. It reads the Input Manager because the hideout silences the Input System keyboard on play.</li>
+    <li><b><code>LandMapHud</code></b> bakes a 192² radar texture (hillshade, moss → olive → stone by height, rocks tinted by biome, stems as dark-rimmed green dots) and hands it to React as the <code>landMap</code> global. <code>react/src/panels/LandHud.tsx</code> places it in the lower left. The camera wedge is the one moving part. React draws <code>.radar-mark</code> once, and <code>LateUpdate</code> moves that node directly, so the tree doesn't re-render every frame.</li>
+    <li><b>Inspectors.</b> <code>LandEditor</code>, <code>BiomeLayerEditor</code> and <code>StemLayerEditor</code> show a live noise preview (<code>LayerNoisePreview</code>). The stem inspector's <b>Bake noise map</b> writes <code>Assets/Land/StemNoise.png</code> from the seed so it can be painted. <b>Use the seed again</b> clears it. Painted maps are read on the main thread, so a painted layer skips the parallel scan.</li>
+  </ul>
+</section>
+
+<section id="files">
+  <div class="eyebrow">Assets/Scripts/Land</div>
+  <h2>Files</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>File</th><th>Role</th><th>Reads</th><th>Writes</th></tr></thead>
+    <tbody>
+      <tr><td><code>PerlinSampler</code></td><td>Seeded fractal gradient noise</td><td>seed, x, z, octaves</td><td>−1..1</td></tr>
+      <tr><td><code>LandRecipe</code></td><td>Field01 → cliff curve → height</td><td>LandKnobs</td><td>metres</td></tr>
+      <tr><td><code>Land</code></td><td>Mesh, collider, splat, dependents</td><td>Inspector knobs</td><td>Mesh, MeshCollider, BiomeSplat</td></tr>
+      <tr><td><code>LandThreads</code></td><td>Parallel.For, or a plain loop in WebGL</td><td>—</td><td>—</td></tr>
+      <tr><td><code>BiomeRecipe</code> / <code>BiomeLayer</code></td><td>Climate blend, splat pixels, rock spots</td><td>Land, BiomeKnobs</td><td>Rocks list</td></tr>
+      <tr><td><code>BiomeDraw</code></td><td>Instances rock prefabs</td><td>Rocks, band folders</td><td>child objects</td></tr>
+      <tr><td><code>StemRecipe</code> / <code>StemLayer</code></td><td>Hotspot, noise, spacing, cliff clearance</td><td>BaseHeight, StemKnobs, noise map</td><td>StemPoint list</td></tr>
+      <tr><td><code>StemDraw</code></td><td>Builds every goblet in parallel batches</td><td>StemPoints, materials</td><td>Stem objects</td></tr>
+      <tr><td><code>StemCup</code></td><td>GobletShape, RimBreak, GobletWater, wood mesh</td><td>shape, rims</td><td>wood, water disk, falls</td></tr>
+      <tr><td><code>GobletVines</code></td><td>Trunks, forks, claws, crowns, roots, tear roots</td><td>shape, rims, soil</td><td>bark mesh</td></tr>
+      <tr><td><code>GobletFall</code></td><td>Lens-shaped fall, ray settle, chain fill</td><td>shape, rim, physics</td><td>fall meshes, landings</td></tr>
+      <tr><td><code>GobletSplash</code></td><td>Spray where a fall lands</td><td>landing, foot width</td><td>emitter</td></tr>
+      <tr><td><code>GobletRipples</code></td><td>Probe rings to shader globals</td><td>bones, ball</td><td>_GobletRipple*</td></tr>
+      <tr><td><code>GobletFog</code></td><td>Mist column per wet bowl</td><td>shape, her motion</td><td>SmokeField, property block</td></tr>
+      <tr><td><code>GobletFallStage</code></td><td>Copy frame, draw pools, falls, mist</td><td>GobletFallDraw.All</td><td>render pass</td></tr>
+      <tr><td><code>DistanceFog</code> / <code>…Feature</code></td><td>Closed-form haze, far clip</td><td>her feet, cameras</td><td>fullscreen blend, farClipPlane</td></tr>
+      <tr><td><code>LandSpawn</code> / <code>LandNanachi</code></td><td>Middle-out search for flat cliff-view spots, one of 5 rolled; debug flight</td><td>HeightAt, stems, rocks</td><td>her start pose, cinema heading</td></tr>
+      <tr><td><code>LandScene</code> / <code>LandPreview</code></td><td>Scene gate, removes intruders</td><td>active scene</td><td>—</td></tr>
+      <tr><td><code>LandFlyCamera</code> / <code>LandMapHud</code></td><td>Free camera, React radar</td><td>Land, stems, rocks</td><td>landMap texture</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">This page is <code>docs/index.html</code>, one file with no dependencies. Its JavaScript ports <code>PerlinSampler</code>, <code>LandRecipe</code>, <code>BiomeRecipe</code>, <code>StemRecipe</code>, <code>LandSpawn</code>, <code>StemCup.Make</code>, <code>RimBreak</code>, <code>GobletWater</code>, the fall path, <code>GobletRippleMath</code> and <code>DistanceFog</code> line for line, including the integer hashes. The same seed gives the same land here as in Unity. It simplifies three things: stems stand on <code>BaseHeight</code> rather than the drawn triangle, the per-rib break jitter is left out, and the vines are drawn as schematic strands, not tubes.</p>
+</section>
+</main>
+</div>
+<script>
+"use strict";
+/* ============================================================
+   Ports of the Land C#. Names match the source so they can be diffed.
+   ============================================================ */
+const SPAN = 320, HALF = 160, TILE = 64, TILES = 5;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const clamp01 = v => clamp(v, 0, 1);
+const lerp = (a, b, t) => a + (b - a) * clamp01(t);          // Mathf.Lerp clamps t
+const smoothU = (from, to, t) => { t = clamp01(t); t = -2 * t * t * t + 3 * t * t; return to * t + from * (1 - t); }; // Mathf.SmoothStep
+const invLerp = (a, b, v) => a !== b ? clamp01((v - a) / (b - a)) : 0;
+const repeat01 = v => v - Math.floor(v);
+
+/* ---------- PerlinSampler ---------- */
+function phash(x, z, seed) {
+  let h = (Math.imul(x, 374761393) + Math.imul(z, 668265263) + Math.imul(seed, 1442695041)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+const fadeQuintic = t => t * t * t * (t * (t * 6 - 15) + 10);
+const fadeCubic = t => t * t * (3 - 2 * t);
+function grad(h, x, z) {
+  switch (h & 3) { case 0: return x + z; case 1: return -x + z; case 2: return x - z; default: return -x - z; }
+}
+function noise1(seed, x, z, fade = fadeQuintic) {
+  const x0 = Math.floor(x), z0 = Math.floor(z), fx = x - x0, fz = z - z0;
+  const u = fade(fx), v = fade(fz);
+  const n00 = grad(phash(x0, z0, seed), fx, fz);
+  const n10 = grad(phash(x0 + 1, z0, seed), fx - 1, fz);
+  const n01 = grad(phash(x0, z0 + 1, seed), fx, fz - 1);
+  const n11 = grad(phash(x0 + 1, z0 + 1, seed), fx - 1, fz - 1);
+  const a = n00 + (n10 - n00) * u, b = n01 + (n11 - n01) * u;
+  return a + (b - a) * v;
+}
+function sample(seed, x, z, octaves) {
+  octaves = clamp(octaves | 0, 1, 8);
+  let sum = 0, amp = 1, freq = 1, w = 0;
+  for (let o = 0; o < octaves; o++) { sum += amp * noise1(seed + o * 1013, x * freq, z * freq); w += amp; amp *= 0.5; freq *= 2; }
+  return clamp(sum / w * 1.5, -1, 1);
+}
+
+/* ---------- LandRecipe ---------- */
+function field01(x, z, k) {
+  const s = k.scale < 1 ? 1 : k.scale, o = k.octaves < 1 ? 1 : k.octaves;
+  return sample(k.seed, x / s, z / s, o) * 0.5 + 0.5;
+}
+function cliffMarks(sharp) {
+  const lip = 0.5, band = clamp(1 / Math.max(1, sharp), 0.08, 0.5);
+  return { foot: lip - band, lip };
+}
+function cliff(t, sharp) {
+  t = clamp01(t);
+  const k = Math.max(1, sharp), m = cliffMarks(sharp), band = m.lip - m.foot;
+  let shaped;
+  if (t >= m.lip) shaped = lerp(0.55, 1, (t - m.lip) / (1 - m.lip));
+  else if (t <= m.foot) shaped = 0;
+  else shaped = smoothU(0, 1, (t - m.foot) / band) * 0.55;
+  return lerp(t, shaped, clamp01(k - 1));
+}
+const baseHeight = (x, z, k) => cliff(field01(x, z, k), k.cliffSharpness) * Math.max(0, k.amplitude);
+
+/* ---------- BiomeRecipe ---------- */
+function bhash(seed, x, z, salt) {
+  let h = (Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ Math.imul(seed + salt * 1013, 1442695041)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+const bhash01 = (s, x, z, salt) => (bhash(s, x, z, salt) & 0xFFFFFF) / 16777215;
+function climate(seed, x, z, scale) {
+  const s = scale < 1 ? 1 : scale;
+  return [sample(seed + 50011, x / s, z / s, 1) * 0.5 + 0.5, sample(seed + 70001, x / s, z / s, 1) * 0.5 + 0.5];
+}
+const rock01 = (seed, x, z, scale, oct) => { const s = scale < 1 ? 1 : scale; return sample(seed + 90001, x / s, z / s, Math.max(1, oct)) * 0.5 + 0.5; };
+function center(i, n) {
+  if (n === 4) return [[0.28, 0.80], [0.84, 0.20], [0.62, 0.55], [0.16, 0.28]][i];
+  const a = (i + 0.5) / Math.max(1, n) * Math.PI * 2;
+  return [0.5 + 0.32 * Math.cos(a), 0.5 + 0.32 * Math.sin(a)];
+}
+function weightsAt(temp, moist, bk, w) {
+  const n = bk.bands.length, f = bk.feather < 0.08 ? 0.08 : bk.feather, s2 = f * f * 2;
+  let sum = 0, best = 0, bestW = -1;
+  for (let i = 0; i < n; i++) {
+    const c = center(i, n), dt = temp - c[0], dm = moist - c[1];
+    const v = Math.exp(-(dt * dt + dm * dm) / s2); w[i] = v; sum += v;
+    if (v > bestW) { bestW = v; best = i; }
+  }
+  if (sum <= 0.0001) { w.fill(0); w[0] = 1; return 0; }
+  for (let i = 0; i < n; i++) w[i] /= sum;
+  return best;
+}
+function dominant(seed, x, z, bk, w) { const c = climate(seed, x, z, bk.biomeScale); return weightsAt(c[0], c[1], bk, w); }
+function rockScale(lo, hi, t) { if (lo < 0.05) lo = 0.05; if (hi < lo) hi = lo; if (hi <= lo * 1.0001) return lo; return lo * Math.pow(hi / lo, clamp01(t)); }
+function collectRocks(k, bk) {
+  const n = bk.bands.length, w = new Float64Array(n), Cells = 42 * TILES, step = SPAN / Cells;
+  let lo = bk.minScale, hi = bk.maxScale; if (hi < lo) { const s = lo; lo = hi; hi = s; }
+  const cands = [];
+  for (let z = 0; z < Cells; z++) for (let x = 0; x < Cells; x++) {
+    const jx = bhash01(k.seed, x, z, 1) - 0.5, jz = bhash01(k.seed, x, z, 2) - 0.5;
+    const gx = -HALF + (x + 0.5 + jx * 0.85) * step, gz = -HALF + (z + 0.5 + jz * 0.85) * step;
+    if (gx < -HALF || gx > HALF || gz < -HALF || gz > HALF) continue;
+    const biome = dominant(k.seed, gx, gz, bk, w);
+    const rock = rock01(k.seed, gx, gz, bk.rockScale, bk.rockOctaves);
+    const gate = lerp(0.78, 0.38, clamp01(bk.bands[biome].density));
+    if (rock < gate) continue;
+    cands.push({ x: gx, z: gz, biome, rank: rock, scale: rockScale(lo, hi, bhash01(k.seed, x, z, 6)) });
+  }
+  cands.sort((a, b) => (b.rank - a.rank) || (a.x - b.x) || (a.z - b.z));
+  const MinGap = 1.6, minSq = MinGap * MinGap, kept = [];
+  for (const c of cands) {
+    if (kept.length >= 48 * TILES * TILES) break;
+    let full = bk.bands[c.biome].spacing; if (full < MinGap) full = MinGap;
+    const gate = lerp(0.78, 0.38, clamp01(bk.bands[c.biome].density));
+    let loud = invLerp(gate, 1, c.rank); loud *= loud;
+    const gap = lerp(full, Math.max(MinGap * 0.45, full * 0.32), loud), gapSq = gap * gap;
+    let close = false;
+    for (let i = 0; i < kept.length; i++) {
+      const dx = kept[i].x - c.x, dz = kept[i].z - c.z, d = dx * dx + dz * dz;
+      if (kept[i].biome === c.biome ? d < gapSq : d < minSq) { close = true; break; }
+    }
+    if (!close) kept.push(c);
+  }
+  return kept;
+}
+
+/* ---------- StemRecipe ---------- */
+function shash01(seed, x, z, salt) {
+  const ix = Math.round(x * 100), iz = Math.round(z * 100);
+  let h = (Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ Math.imul(seed + salt * 17, 1442695041)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return (h & 0xFFFFFF) / 16777215;
+}
+function altitudeMask(h, thr) { const sh = Math.max(0.4, thr * 0.08); return 1 - smoothU(0, 1, clamp01((h - (thr - sh)) / sh)); }
+function axis01(x, z, sk, axis) { const s = sk.scatterScale < 1 ? 1 : sk.scatterScale; return sample(sk.seed + 51011 + axis * 1013, x / s, z / s, 2) * 0.5 + 0.5; }
+function procedural01(x, z, sk) { const s = sk.scale < 1 ? 1 : sk.scale; return sample(sk.seed, x / s, z / s, Math.max(1, sk.octaves)) * 0.5 + 0.5; }
+function placement(x, z, sk, mask, scatter) { return clamp01((procedural01(x, z, sk) + (scatter - 0.5) * 0.5) * mask); }
+function localGap(spacing, scatter, mask) {
+  let mul = lerp(1.28, 0.78, clamp01(scatter)); mul = lerp(1, mul, clamp01(mask));
+  const g = spacing * mul, fl = spacing * 0.78; return g < fl ? fl : g;
+}
+function clearanceToFace(x, z, k, reach) {
+  const m = cliffMarks(k.cliffSharpness), here = field01(x, z, k);
+  if (here >= m.foot && here <= m.lip) return 0;
+  let best = reach;
+  for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI * 2 / 16, dx = Math.cos(a), dz = Math.sin(a);
+    let prev = here;
+    for (let r = 0.35; r <= reach; r += 0.35) {
+      const s = field01(x + dx * r, z + dz * r, k);
+      const onFace = s >= m.foot && s <= m.lip, jumped = (prev < m.foot && s > m.lip) || (prev > m.lip && s < m.foot);
+      if (onFace || jumped) { if (r < best) best = r; break; }
+      prev = s;
+    }
+  }
+  return best;
+}
+const floorW = m => m < 0.05 ? 0.05 : m;
+const ceilW = (mn, mx) => { const f = floorW(mn); return mx < f ? f : mx; };
+function heightNearCliff(open, mn, mx, roll) {
+  const lo = floorW(mn), hi = ceilW(mn, mx);
+  return lerp(lo, lerp(lo, hi, clamp01(roll)), smoothU(0, 1, clamp01(open / 0.22)));
+}
+function collectStems(k, sk) {
+  const Cells = 128 * TILES, step = SPAN / Cells, hot = Math.max(0, sk.hotspotThreshold), thr = clamp01(sk.noiseThreshold);
+  const cx = [], cz = [], ch = [], cn = [], cs = [], cm = [];
+  for (let z = 0; z < Cells; z++) {
+    const gz = -HALF + (z + 0.5) * step;
+    for (let x = 0; x < Cells; x++) {
+      const gx = -HALF + (x + 0.5) * step, h = baseHeight(gx, gz, k);
+      if (h >= hot) continue;
+      const mask = altitudeMask(h, hot), sc = axis01(gx, gz, sk, 0), nz = placement(gx, gz, sk, mask, sc);
+      if (nz < thr) continue;
+      cx.push(gx); cz.push(gz); ch.push(h); cn.push(nz); cs.push(sc); cm.push(mask);
+    }
+  }
+  const order = Array.from(cx.keys());
+  order.sort((a, b) => (cn[b] - cn[a]) || (cx[a] - cx[b]) || (cz[a] - cz[b]));
+  const spacing = sk.spacing < 0.5 ? 0.5 : sk.spacing, G = spacing * 1.28, grid = new Map(), kept = [];
+  const key = (x, z) => (Math.floor(x / G) + 1000) * 4096 + (Math.floor(z / G) + 1000);
+  const tooClose = (x, z, gap) => {
+    const gx = Math.floor(x / G), gz = Math.floor(z / G);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const list = grid.get((gx + i + 1000) * 4096 + (gz + j + 1000)); if (!list) continue;
+      for (const q of list) { const dx = q.x - x, dz = q.z - z, need = gap > q.gap ? gap : q.gap; if (dx * dx + dz * dz < need * need) return true; }
+    }
+    return false;
+  };
+  const inPatch = (x, z) => { const h = HALF - 0.25; return x >= -h && x <= h && z >= -h && z <= h; };
+  for (const i of order) {
+    const gap = localGap(spacing, cs[i], cm[i]);
+    if (tooClose(cx[i], cz[i], gap)) continue;
+    let x = cx[i], z = cz[i], h = ch[i];
+    const reach = spacing * 0.36 * cm[i], ox = (axis01(cx[i], cz[i], sk, 1) * 2 - 1) * reach, oz = (axis01(cx[i], cz[i], sk, 2) * 2 - 1) * reach;
+    for (let s = 0; s < 3; s++) {
+      const f = s === 0 ? 1 : s === 1 ? 0.5 : 0, tx = cx[i] + ox * f, tz = cz[i] + oz * f;
+      if (!inPatch(tx, tz)) continue;
+      const th = baseHeight(tx, tz, k); if (th >= hot) continue;
+      if (tooClose(tx, tz, spacing * 0.78)) continue;
+      x = tx; z = tz; h = th; break;
+    }
+    const q = { x, z, h, gap };
+    const kk = key(x, z); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push(q);
+    const r = sk.cliffReach < 0.5 ? 0.5 : sk.cliffReach;
+    const clear = clearanceToFace(x, z, k, r), t = smoothU(0, 1, clamp01(clear / r));
+    q.width = lerp(floorW(sk.minWidth), ceilW(sk.minWidth, sk.maxWidth), t);
+    q.height = heightNearCliff(t, sk.minHeight, sk.maxHeight, shash01(sk.seed, x, z, 11));
+    q.clear = clear;
+    kept.push(q);
+  }
+  return { kept, candidates: cx.length };
+}
+
+/* ---------- LandSpawn (1 m grid here, 0.5 m in Unity) ---------- */
+const SPAWN = { edge: 3, reach: 2.5, maxSlope: 24, maxStep: 0.25, step: 1, far: 80, view: 14, drop: 4, picks: 5, apart: 10 };
+const SPAWN_RING = 16, SPAWN_RAY = 0.25, SPAWN_RAYS = 16, MIDDLE_WEIGHT = 0.25, FAR_VIEW_FLOOR = 0.25;
+const RAY_X = [], RAY_Z = [];
+for (let r = 0; r < SPAWN_RAYS; r++) { RAY_X.push(Math.cos(r * Math.PI * 2 / SPAWN_RAYS)); RAY_Z.push(Math.sin(r * Math.PI * 2 / SPAWN_RAYS)); }
+function spawnBlocked(x, z, height, reach, blockers) {
+  for (const b of blockers) {
+    if (b.top !== 0 && height >= b.top) continue;
+    const dx = x - b.x, dz = z - b.z, keep = b.radius + reach;
+    if (dx * dx + dz * dz < keep * keep) return true;
+  }
+  return false;
+}
+function spawnStable(k, x, z, h, reach, slope, rise) {
+  const g = Math.tan(clamp(slope, 0, 89) * Math.PI / 180), far = Math.max(reach, SPAWN_RAY);
+  for (let r = 0; r < SPAWN_RAYS; r++) {
+    let last = h;
+    for (let d = SPAWN_RAY; d <= far + 1e-4; d += SPAWN_RAY) {
+      const hh = baseHeight(x + RAY_X[r] * d, z + RAY_Z[r] * d, k);
+      if (Math.abs(hh - last) > rise || Math.abs(hh - h) > d * g + rise) return false;
+      last = hh;
+    }
+  }
+  return true;
+}
+function longestRunYaw(k, x, z, slope, rise, blockers) {
+  const g = Math.tan(clamp(slope, 0, 89) * Math.PI / 180), start = baseHeight(x, z, k); let best = -1, yaw = 0;
+  for (let r = 0; r < SPAWN_RAYS; r++) {
+    let last = start, run = 0;
+    for (let d = SPAWN_RAY; d <= 8; d += SPAWN_RAY) {
+      const px = x + RAY_X[r] * d, pz = z + RAY_Z[r] * d;
+      if (Math.abs(px) > HALF || Math.abs(pz) > HALF) break;
+      const hh = baseHeight(px, pz, k);
+      if (Math.abs(hh - last) > rise || Math.abs(hh - start) > d * g + rise) break;
+      if (spawnBlocked(px, pz, hh, 0.3, blockers)) break;
+      last = hh; run = d;
+    }
+    if (run > best) { best = run; yaw = Math.atan2(RAY_X[r], RAY_Z[r]); }
+  }
+  return yaw;
+}
+// The search grid, read on first use, so the rings only pay for the ground they reach.
+function spawnGrid(k, step) {
+  const half = Math.floor(HALF / step + 1e-4), side = half * 2 + 1, heights = new Float64Array(side * side).fill(NaN);
+  return { step, at(ix, iz) {
+    if (ix < -half || ix > half || iz < -half || iz > half) return NaN;
+    const i = (iz + half) * side + ix + half; let h = heights[i];
+    if (h !== h) { h = baseHeight(ix * step, iz * step, k); heights[i] = h; }
+    return h;
+  } };
+}
+// Flat: how little of the allowed grade the walk disk uses. View: the nearest ray that falls `drop` below her past the reach.
+function spawnRate(g, ix, iz, h, reach, grade, rise, kn) {
+  const step = g.step, gridRise = rise * step / SPAWN_RAY, walk = Math.floor(reach / step + 1e-4);
+  let lean = 0, samples = 0;
+  for (let r = 0; r < SPAWN_RAYS; r++) {
+    let last = h;
+    for (let j = 1; j <= walk; j++) {
+      const hh = g.at(Math.round(ix + RAY_X[r] * j), Math.round(iz + RAY_Z[r] * j)); if (hh !== hh) return null;
+      const d = j * step;
+      if (Math.abs(hh - last) > gridRise || Math.abs(hh - h) > d * grade + rise) return null;
+      lean += Math.abs(hh - h) / d; samples++; last = hh;
+    }
+  }
+  const view = Math.max(kn.view, reach + step), look = Math.floor(view / step + 1e-4), drop = Math.max(0.01, kn.drop);
+  let nearest = Infinity, yaw = 0;
+  for (let r = 0; r < SPAWN_RAYS; r++) {
+    for (let j = walk + 1; j <= look; j++) {
+      const d = j * step; if (d >= nearest) break;
+      const hh = g.at(Math.round(ix + RAY_X[r] * j), Math.round(iz + RAY_Z[r] * j)); if (hh !== hh) break;
+      if (hh < h - drop) { nearest = d; yaw = Math.atan2(RAY_X[r], RAY_Z[r]); break; }
+    }
+  }
+  const flat = samples === 0 || grade <= 0 ? 1 : 1 - clamp01(lean / samples / grade);
+  const seen = nearest < Infinity ? 1 - (1 - FAR_VIEW_FLOOR) * clamp01((nearest - reach) / (view - reach)) : 0;
+  return { x: ix * step, z: iz * step, h, flat, view: seen, yaw, walk: 0 };
+}
+function spawnPick(k, cells, kn, reach, slope, rise, want) {
+  cells.sort((a, b) => (b.score - a.score) || (a.fromMiddle - b.fromMiddle) || (a.x - b.x) || (a.z - b.z));
+  const spots = [], apartSq = Math.max(0, kn.apart) ** 2;
+  for (const c of cells) {
+    if (spots.length >= want) break;
+    if (spots.some(q => (q.x - c.x) ** 2 + (q.z - c.z) ** 2 < apartSq)) continue;
+    if (c.walk === 0) c.walk = spawnStable(k, c.x, c.z, c.h, reach, slope, rise) ? 1 : -1;
+    if (c.walk > 0) spots.push(c);
+  }
+  return spots;
+}
+// Rings of 16 m from the middle outward. Stops at the first ring with `picks` spots that see a cliff, or past `far`.
+function spawnSearch(k, g, kn, blockers, reachShare, limitShare) {
+  const step = g.step, half = HALF - clamp(kn.edge, 0, SPAN * 0.45), reach = Math.max(0, kn.reach * reachShare);
+  const slope = clamp(kn.maxSlope * limitShare, 1, 89), rise = Math.max(0.01, kn.maxStep * limitShare), grade = Math.tan(slope * Math.PI / 180);
+  const far = kn.far > 0 ? kn.far : SPAN, want = Math.max(1, kn.picks), side = Math.floor(half / step + 1e-4), cells = [];
+  let spots = [], radius = 0;
+  for (let ring = 1; ; ring++) {
+    const inner = (ring - 1) * SPAWN_RING, outer = ring * SPAWN_RING; if (inner > half * 1.4143) break;
+    const m = Math.min(side, Math.ceil(outer / step));
+    for (let iz = -m; iz <= m; iz++) for (let ix = -m; ix <= m; ix++) {
+      const fromMiddle = Math.hypot(ix, iz) * step; if (fromMiddle > outer || (ring > 1 && fromMiddle <= inner)) continue;
+      const h = g.at(ix, iz); if (h !== h || spawnBlocked(ix * step, iz * step, h, reach, blockers)) continue;
+      const c = spawnRate(g, ix, iz, h, reach, grade, rise, kn); if (!c) continue;
+      c.fromMiddle = fromMiddle; c.score = c.flat + c.view + MIDDLE_WEIGHT * (1 - clamp01(fromMiddle / far));
+      cells.push(c);
+    }
+    spots = spawnPick(k, cells, kn, reach, slope, rise, want); radius = outer;
+    if (spots.filter(p => p.view > 0).length >= want || (outer >= far && spots.length)) break;
+  }
+  for (const p of spots) if (!(p.view > 0)) p.yaw = longestRunYaw(k, p.x, p.z, slope, rise, blockers);
+  return { spots, radius };
+}
+function findSpawn(k, blockers = []) {
+  const g = spawnGrid(k, SPAWN.step), reaches = [1, 0.8, 0.6, 0.6, 0], limits = [1, 1, 1, 1.5, 100];
+  for (let p = 0; p < reaches.length; p++) {
+    const r = spawnSearch(k, g, SPAWN, blockers, reaches[p], limits[p]);
+    if (r.spots.length) return { spots: r.spots, radius: r.radius, pass: p };
+  }
+  return null;
+}
+// What LandNanachi hands the search: goblet roots out to 8.5 necks, rocks half their size, each with its top.
+function spawnBlockers(k) {
+  const list = [];
+  for (const s of S.stems) list.push({ x: s.x, z: s.z, radius: SCENE.draw.neckRadius * s.width * 8.5, top: s.h + SCENE.draw.stemHeight * s.height });
+  for (const r of S.rocks) {
+    const band = S.biome.bands[r.biome], size = (band ? band.size : 1) * r.scale;
+    list.push({ x: r.x, z: r.z, radius: size * 0.5, top: baseHeight(r.x, r.z, k) + size });
+  }
+  return list;
+}
+
+/* ---------- StemCup: GobletShape, RimBreak, GobletWater ---------- */
+function makeShape(width, height, neckRadius, stemHeight, bowlDepth, rimScale, wallScale) {
+  neckRadius = neckRadius < 0.01 ? 0.48 : neckRadius; stemHeight = stemHeight < 0.05 ? 10 : stemHeight;
+  bowlDepth = clamp(bowlDepth, 0.1, 1); rimScale = rimScale < 1.05 ? 9 : rimScale;
+  let wall0 = wallScale <= 0 ? 1.6 : wallScale; wall0 = clamp(wall0, 0.02, rimScale * 0.4); wallScale = wall0;
+  width = Math.max(0.01, width); height = Math.max(0.01, height);
+  const length = height * stemHeight, neckR = width * neckRadius, outerR = neckR * rimScale, wall = neckR * wallScale;
+  const innerR = Math.max(outerR - wall, neckR);
+  let depth = Math.min(bowlDepth, 1), floorThick = wall;
+  if (floorThick > depth * 0.45) floorThick = depth * 0.45; if (floorThick < 0.01) floorThick = 0.01;
+  const topSpan = depth + floorThick, maxTop = length * 0.6;
+  if (topSpan > maxTop && topSpan > 1e-4) { const f = maxTop / topSpan; depth *= f; floorThick *= f; }
+  const cavityFloor = length - depth; let cupBottom = cavityFloor - floorThick; if (cupBottom < 0.05) cupBottom = 0.05;
+  let flareBottom = cupBottom - (outerR - neckR); if (flareBottom < cupBottom * 0.3) flareBottom = cupBottom * 0.3;
+  return { width, height, length, neckR, outerR, innerR, cupBottom, cavityFloor, flareBottom, wall, fill: 1, spilling: false };
+}
+function flare(s, t) { t = clamp01(t); return [s.neckR + (s.outerR - s.neckR) * t * t, lerp(s.flareBottom, s.cupBottom, 1 - Math.pow(1 - t, 1.6))]; }
+function rimWall(roll, typical, rimScale) {
+  if (typical < 0.02) typical = 1.6;
+  let thin = Math.max(0.22, typical * 0.35), thick = typical * 2.6, cap = rimScale * 0.38;
+  if (cap < thin + 0.15) cap = thin + 0.15; if (thick > cap) thick = cap; if (thick < thin) thick = thin;
+  return lerp(thin, thick, roll);
+}
+const D2R = Math.PI / 180;
+function degrees(a, m) { m = clamp(m, 0, 160); return { open: m > 0.5, angle: a * D2R, margin: m * D2R, notch: 0 }; }
+function notchOf(r) { if (r < 0.40) return lerp(0.10, 0.40, r / 0.40); if (r < 0.75) return lerp(0.40, 0.72, (r - 0.40) / 0.35); return lerp(0.74, 0.97, (r - 0.75) / 0.25); }
+function notched(a, w, r) { const rim = degrees(a, w); rim.notch = notchOf(r); return rim; }
+function widthDegrees(roll, wide) {
+  if (roll < 0.48) return lerp(3.6, 4.6, roll / 0.48);
+  if (roll < 0.78) { const hi = Math.min(wide, 24), lo = Math.min(11, hi); return lerp(lo, hi, (roll - 0.48) / 0.3); }
+  return lerp(Math.min(wide, 29), wide, (roll - 0.78) / 0.22);
+}
+function pickMany(seed, px, pz, margin) {
+  const h = s => shash01(seed, px, pz, s);
+  const cr = h(1), count = cr < 0.32 ? 1 : cr < 0.74 ? 2 : 3, origin = h(2) * 360, wide = Math.max(14, margin), list = [];
+  for (let i = 0; i < count; i++) {
+    const width = widthDegrees(h(8 + i), wide), angle = origin + 360 / count * i + (h(16 + i) - 0.5) * 32;
+    const roll = h(24 + i), hr = h(70 + i);
+    let pieces = 1;
+    if (width <= 5) pieces = roll < 0.38 ? 1 : roll < 0.74 ? 2 : 3; else if (width <= 24 && roll >= 0.7) pieces = 2;
+    if (pieces <= 1) { list.push(notched(angle, width, hr)); continue; }
+    const piece = width <= 5 ? width : Math.max(4.2, width * 0.4), gap = width <= 5 ? 6.4 : 7, step = piece + gap, start = angle - step * (pieces - 1) * 0.5;
+    for (let p = 0; p < pieces && list.length < 6; p++) list.push(notched(start + p * step, piece, repeat01(hr + 0.41 * p)));
+  }
+  return list;
+}
+function pickFill(seed, px, pz) {
+  const r = shash01(seed, px, pz, 41);
+  if (r < 0.07) return 0; if (r < 0.38) return lerp(0.08, 0.34, (r - 0.07) / 0.31); if (r < 0.70) return lerp(0.38, 0.74, (r - 0.38) / 0.32); return 1;
+}
+function surfaceY(s) { const d = s.length - s.cavityFloor; if (d <= 0) return s.cavityFloor; let lip = Math.min(d * 0.08, 0.04); if (lip > d * 0.45) lip = d * 0.45; return s.length - lip; }
+const holdsWater = s => s.fill > 0.02;
+const spills = s => s.spilling || s.fill >= 0.92;
+function poolEnds(s) { const brim = surfaceY(s); let low = s.cavityFloor + 0.015; if (low > brim) low = brim; return [low, brim]; }
+function levelY(s) { const brim = surfaceY(s); if (s.fill >= 1) return brim; if (s.fill <= 0) return s.cavityFloor; const [lo, top] = poolEnds(s); return lerp(lo, top, s.fill); }
+function fillForLevel(s, y) { const [lo, brim] = poolEnds(s); if (y >= brim - 0.004 || brim - lo < 1e-4) return 1; if (y <= lo) return 0.05; return clamp((y - lo) / (brim - lo), 0.05, 0.999); }
+function deltaAngleDeg(a, b) { let d = repeat01((b - a) / 360) * 360; if (d > 180) d -= 360; return d; }
+function breakJitter(rim, rad) { const n = Math.sin(rim.angle * 17.13 + rad * 91.7) * 43758.5453; return n - Math.floor(n); }
+function notchHeight(s, rim) {
+  const brim = surfaceY(s); let span = brim - s.cavityFloor; if (span < 0.02) span = 0.02;
+  const lowest = s.cavityFloor + span * (rim.notch > 0.001 ? 0.06 : 0.2);
+  let y = rim.notch > 0.001 ? lerp(s.cavityFloor, brim, rim.notch) : brim - span * 0.55;
+  return Math.min(Math.max(y, lowest), brim - 0.01);
+}
+function breakFloor(s, rim, rad) {
+  const water = surfaceY(s); let span = water - s.cavityFloor; if (span < 0.02) span = 0.02;
+  let deep = rim.notch > 0.001 ? notchHeight(s, rim) : water - span * 0.55;
+  let shallow = rim.notch > 0.001 ? deep + span * 0.1 : water - span * 0.12;
+  const lowest = s.cavityFloor + span * (rim.notch > 0.001 ? 0.06 : 0.2);
+  if (deep < lowest) deep = lowest; if (shallow < deep) shallow = deep; if (shallow > water - 0.004) shallow = water - 0.004;
+  const half = rim.margin * 0.5, delta = Math.abs(deltaAngleDeg(rim.angle / D2R, rad / D2R)) * D2R;
+  const along = half > 1e-5 ? clamp01(delta / half) : 0;
+  let bite = lerp(1, 0.18, along * along) * lerp(0.82, 1, breakJitter(rim, rad));
+  let y = lerp(shallow, deep, bite); if (y < lowest) y = lowest; if (y > water - 0.002) y = water - 0.002;
+  return y;
+}
+const pourLip = (s, rim) => breakFloor(s, rim, rim.angle);
+function meetTears(s, rims) {
+  if (!holdsWater(s)) return; const lvl = levelY(s); let out = Infinity;
+  for (const r of rims) { if (!r.open || r.notch <= 0.001) continue; const sill = pourLip(s, r); if (sill <= lvl + 0.02 && sill < out) out = sill; }
+  if (out === Infinity) return; s.fill = fillForLevel(s, out); s.spilling = true;
+}
+function pours(s, rim) { if (!rim.open || !spills(s)) return false; if (rim.notch <= 0.001) return true; return pourLip(s, rim) <= levelY(s) + 0.03; }
+const covers = (rim, rad) => rim.open && rim.margin > 0 && Math.abs(deltaAngleDeg(rim.angle / D2R, rad / D2R)) <= rim.margin / D2R * 0.5;
+
+/* ---------- GobletFall path ---------- */
+const bend = s => Math.max(0.001, s.outerR - s.innerR);
+function unitHash(angle, margin, salt) {
+  let h = (Math.imul(Math.round(angle * 1000), 374761393) ^ Math.imul(Math.round(margin * 1000), 668265263) ^ Math.imul(salt * 17, 1442695041)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h & 0xFFFFFF) / 16777215;
+}
+function pourOf(rim) {
+  const deg = rim.margin / D2R, narrow = 1 - clamp01((deg - 4) / 30);
+  const u = unitHash(rim.angle, rim.margin, 1), v = unitHash(rim.angle, rim.margin, 2), w = unitHash(rim.angle, rim.margin, 3);
+  return { pinch: lerp(0.9, 0.42, narrow) * lerp(0.85, 1, u), body: lerp(1, 0.55, narrow) * lerp(0.82, 1, v),
+    wave: lerp(0.03, 0.08, w) * lerp(1, 1.2, narrow), waves: lerp(3, 4.5, u) + narrow * 1.2, phase: rim.angle * 0.37 + v };
+}
+const ease = (a, b, t) => { const x = clamp01((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+function fallPath(s, t, endY, pour) {
+  const spill = levelY(s), b = bend(s), lipR = s.outerR, fallR = lipR + b, poolR = s.innerR * 0.997 * 0.8;
+  let r, y;
+  if (t <= 0.18) { const e = ease(0, 1, t / 0.18); r = lerp(poolR, lipR, e); y = spill + 0.01 * (1 - e); }
+  else if (t <= 0.46) { const th = (t - 0.18) / 0.28 * Math.PI * 0.5; r = lipR + b * Math.sin(th); y = spill - b * (1 - Math.cos(th)); }
+  else { r = fallR; y = lerp(spill - b, endY, (t - 0.46) / 0.54); }
+  const fallen = clamp01((t - 0.18) / 0.82);
+  r += Math.sin((t * pour.waves + pour.phase) * Math.PI * 2) * b * pour.wave * fallen;
+  return [r, y];
+}
+
+/* ---------- GobletRippleMath ---------- */
+function rippleAt(dist, radius, strength) {
+  const behind = radius - dist; if (strength <= 1e-4 || behind < 0 || behind > 1.4) return null;
+  const env = Math.exp(-behind * 3.2) * strength * clamp01(behind * 12);
+  const s = Math.sin(behind * 26), c = Math.cos(behind * 26);
+  return { h: s * env, dh: env * (c * 26 - s * 3.2) };
+}
+function rippleFade(age, life, radius, reach) {
+  if (age < 0 || life <= 0 || reach <= 0 || radius >= reach || age >= life) return 0;
+  const u = age / life; let t = 1; if (u > 0.68) { const q = (u - 0.68) / 0.32; t = 1 - q * q; }
+  return t * (1 - clamp01((radius / reach - 0.72) / 0.28));
+}
+const rippleIntensity = (pace, still, full) => pace <= still ? 0 : (() => { const t = clamp01((pace - still) / Math.max(full - still, 1e-4)); return 0.55 + 0.45 * t * t * (3 - 2 * t); })();
+
+/* ---------- DistanceFog ---------- */
+const fogExp = x => Math.exp(clamp(x, -20, 20));
+function opticalDepth(from, to, density, falloff, baseY, start) {
+  let sx = to[0] - from[0], sy = to[1] - from[1], sz = to[2] - from[2], dist = Math.hypot(sx, sy, sz);
+  if (dist < 1e-4 || density <= 0 || start >= dist) return 0;
+  let f = from;
+  if (start > 0) { const k = start / dist; f = [from[0] + sx * k, from[1] + sy * k, from[2] + sz * k]; sx = to[0] - f[0]; sy = to[1] - f[1]; sz = to[2] - f[2]; dist = Math.hypot(sx, sy, sz); }
+  if (falloff < 1e-4) return density * dist;
+  const y0 = f[1] - baseY, y1 = to[1] - baseY, dy = y1 - y0;
+  if (Math.abs(dy) < 1e-3) return density * fogExp(-falloff * y0) * dist;
+  return density * (fogExp(-falloff * y0) - fogExp(-falloff * y1)) * dist / (falloff * dy);
+}
+function clipDistance(density, falloff, camY, baseY, start, cutoff, pad, minD, maxD) {
+  if (density <= 1e-4) return null;
+  const lo = Math.max(1, minD), hi = Math.max(lo, maxD), rho = density * fogExp(-Math.max(0, falloff) * (camY - baseY));
+  const reach = rho <= 1e-5 ? hi : Math.max(0, start) + (-Math.log(clamp(cutoff, 1e-4, 0.5)) / rho) + Math.max(0, pad);
+  return { far: clamp(reach, lo, hi), reach };
+}
+
+/* ============================================================
+   Page state and helpers
+   ============================================================ */
+const SCENE = {
+  land: { seed: 8, scale: 80, amplitude: 18, octaves: 8, cliffSharpness: 16.8 },
+  biome: { biomeScale: 50, rockScale: 30, rockOctaves: 8, feather: 0.18, minScale: 0.4, maxScale: 2.5 },
+  bands3: [
+    { label: "Moss", color: [0.114, 0.086, 0.037], density: 1, spacing: 3, size: 0.55 },
+    { label: "Desert", color: [0.005, 0.113, 0.052], density: 1, spacing: 44, size: 9.11 },
+    { label: "Plain", color: [0.236, 0.173, 0.0], density: 1, spacing: 10.19, size: 0.85 }],
+  bands4: [
+    { label: "Moss", color: [0.42, 0.55, 0.28], density: 0.22, spacing: 3.2, size: 0.75 },
+    { label: "Desert", color: [0.72, 0.48, 0.30], density: 0.16, spacing: 3.6, size: 1.05 },
+    { label: "Plain", color: [0.73, 0.64, 0.38], density: 0.12, spacing: 4.0, size: 0.85 },
+    { label: "Snow", color: [0.86, 0.88, 0.90], density: 0.10, spacing: 4.5, size: 1.0 }],
+  stem: { seed: 6, scale: 12.38, octaves: 6, hotspotThreshold: 8, noiseThreshold: 0, spacing: 8, minWidth: 0.3, maxWidth: 1, minHeight: 0.35, maxHeight: 2.2, cliffReach: 7, scatterScale: 16 },
+  draw: { neckRadius: 0.66, stemHeight: 10, bowlDepth: 0.5, rimScale: 9, wallScale: 1, breakMargin: 46 }
+};
+const S = {
+  land: { ...SCENE.land }, biome: { ...SCENE.biome, bands: SCENE.bands3 }, stem: { ...SCENE.stem },
+  stems: [], candidates: 0, rocks: [], spawn: null, hover: null
+};
+const $ = id => document.getElementById(id);
+function tok(name) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const m = v.match(/^#([0-9a-f]{6})$/i); if (!m) return [128, 128, 128];
+  const n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255];
+}
+const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const lin255 = c => [c[0] * 255, c[1] * 255, c[2] * 255];
+let T = {};
+function readTokens() { for (const n of ["paper", "sheet", "ink", "muted", "line", "moss", "amber", "water", "wood", "code-bg"]) T[n] = tok("--" + n); T.dark = (T.paper[0] + T.paper[1] + T.paper[2]) < 300; }
+function bind(id, out, fmt, onInput) {
+  const el = $(id), o = out ? $(out) : null;
+  const show = () => { if (o) o.textContent = fmt(+el.value); };
+  el.addEventListener("input", () => { show(); onInput(+el.value); }); show();
+  return el;
+}
+function debounce(fn, ms) { let t = 0; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+const f1 = v => v.toFixed(1), f2 = v => v.toFixed(2), f0 = v => String(Math.round(v));
+function canvasCtx(id) { const c = $(id); return [c, c.getContext("2d")]; }
+function mapToCanvas(c, e) { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * c.width, (e.clientY - r.top) / r.height * c.height]; }
+
+/* ============================================================
+   Map
+   ============================================================ */
+const MAPN = 280;
+let H = new Float32Array(MAPN * MAPN), F = new Float32Array(MAPN * MAPN);
+function computeHeights() {
+  const k = S.land, step = SPAN / MAPN;
+  for (let j = 0; j < MAPN; j++) { const z = -HALF + (j + 0.5) * step; for (let i = 0; i < MAPN; i++) { const x = -HALF + (i + 0.5) * step, t = field01(x, z, k); F[j * MAPN + i] = t; H[j * MAPN + i] = cliff(t, k.cliffSharpness) * k.amplitude; } }
+}
+const RADAR = { moss: [0.13, 0.20, 0.13], olive: [0.40, 0.45, 0.24], stone: [0.78, 0.74, 0.62], basin: [0.40, 0.15, 0.04], amber: [0.93, 0.58, 0.16] };
+function radarGround(h, span, thr) {
+  const t = clamp01(h / span);
+  const low = mix(RADAR.moss, RADAR.olive, smoothU(0, 1, clamp01(t / 0.5)));
+  const g = mix(low, RADAR.stone, smoothU(0, 1, clamp01((t - 0.45) / 0.55)));
+  const shore = smoothU(0, 1, clamp01((h - (thr - 0.55)) / 0.75));
+  const pool = mix(RADAR.basin, RADAR.amber, smoothU(0, 1, clamp01(h / Math.max(0.01, thr))));
+  return mix(pool, g, shore);
+}
+function drawMap() {
+  const [c, ctx] = canvasCtx("map"), W = c.width, mode = $("k-mode").value, img = ctx.createImageData(MAPN, MAPN);
+  const k = S.land, bk = S.biome, span = k.amplitude > 0.001 ? k.amplitude : 1, thr = S.stem.hotspotThreshold, w = new Float64Array(bk.bands.length);
+  const ny = 5.5 * 192 / MAPN, step = SPAN / MAPN;
+  for (let j = 0; j < MAPN; j++) for (let i = 0; i < MAPN; i++) {
+    const idx = j * MAPN + i, h = H[idx];
+    const dx = H[j * MAPN + Math.min(MAPN - 1, i + 1)] - H[j * MAPN + Math.max(0, i - 1)];
+    const dz = H[Math.min(MAPN - 1, j + 1) * MAPN + i] - H[Math.max(0, j - 1) * MAPN + i];
+    const len = Math.hypot(dx, ny, dz), ndl = (-dx * -0.5 + ny * 0.78 + -dz * -0.38) / len, shade = lerp(0.74, 1.1, ndl * 0.5 + 0.5);
+    let col;
+    if (mode === "field") { const t = F[idx]; col = [t, t, t]; }
+    else if (mode === "splat") {
+      const x = -HALF + (i + 0.5) * step, z = -HALF + (j + 0.5) * step, cl = climate(k.seed, x, z, bk.biomeScale);
+      weightsAt(cl[0], cl[1], bk, w); col = [0, 0, 0];
+      for (let b = 0; b < bk.bands.length; b++) { const bc = bk.bands[b].color; col[0] += bc[0] * w[b]; col[1] += bc[1] * w[b]; col[2] += bc[2] * w[b]; }
+      col = mix(col, [1, 1, 1], 0.12);
+    } else col = radarGround(h, span, thr);
+    const o = ((MAPN - 1 - j) * MAPN + i) * 4, sh = mode === "field" ? 1 : shade;
+    img.data[o] = clamp(col[0] * sh * 255, 0, 255); img.data[o + 1] = clamp(col[1] * sh * 255, 0, 255); img.data[o + 2] = clamp(col[2] * sh * 255, 0, 255); img.data[o + 3] = 255;
+  }
+  const off = document.createElement("canvas"); off.width = off.height = MAPN; off.getContext("2d").putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, W);
+  const px = W / SPAN, toX = x => (x + HALF) * px, toY = z => (HALF - z) * px;
+  // Square grid (5 × 5 of 64 m)
+  ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1;
+  for (let t = 1; t < TILES; t++) { const p = t * TILE * px; ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, W); ctx.moveTo(0, p); ctx.lineTo(W, p); ctx.stroke(); }
+  if ($("ov-rocks").checked) for (const r of S.rocks) {
+    const bc = lin255(bk.bands[r.biome] ? bk.bands[r.biome].color : [1, 1, 1]);
+    ctx.fillStyle = css(mix(bc, [255, 255, 255], 0.35), 0.85); ctx.beginPath(); ctx.arc(toX(r.x), toY(r.z), Math.max(1.2, 0.9 * r.scale), 0, 7); ctx.fill();
+  }
+  if ($("ov-stems").checked) for (const s of S.stems) {
+    const rr = Math.max(1.6, SCENE.draw.neckRadius * s.width * SCENE.draw.rimScale * px);
+    ctx.fillStyle = "rgba(107,230,102,0.85)"; ctx.strokeStyle = "rgba(10,10,8,0.8)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(toX(s.x), toY(s.z), rr, 0, 7); ctx.fill(); ctx.stroke();
+  }
+  if ($("ov-spawn").checked && S.spawn) {
+    // The ring the search stopped at, then every pick. A play rolls one of them; the first is the best.
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(toX(0), toY(0), S.spawn.radius * px, 0, 7); ctx.stroke(); ctx.restore();
+    S.spawn.spots.forEach((p, i) => {
+      const scale = i === 0 ? 1 : 0.75;
+      ctx.save(); ctx.translate(toX(p.x), toY(p.z)); ctx.rotate(p.yaw); ctx.scale(scale, scale);
+      ctx.fillStyle = i === 0 ? "#fff" : "rgba(255,255,255,0.6)"; ctx.strokeStyle = "#111"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(7, 7); ctx.lineTo(0, 3); ctx.lineTo(-7, 7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    });
+  }
+  if (S.hover) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(toX(S.hover[0]), toY(S.hover[1]), 6, 0, 7); ctx.stroke(); }
+  const leg = $("map-legend");
+  const items = mode === "splat" ? bk.bands.map(b => [css(lin255(b.color)), b.label]) : mode === "field" ? [["#000", "0"], ["#fff", "1"]] :
+    [[css(lin255(RADAR.moss)), "low ground"], [css(lin255(RADAR.stone)), "peaks"], [css(lin255(RADAR.amber)), "under stem hotspot"]];
+  leg.innerHTML = items.map(i => `<span><i style="background:${i[0]}"></i>${i[1]}</span>`).join("") +
+    `<span><i style="background:#6be666"></i>goblet (bowl size)</span><span><i style="background:#ddd"></i>rock</span><span>▲ spawn picks &amp; heading (white is best)</span><span>┄ search ring</span><span>grid: 64 m squares</span>`;
+}
+function hoverInfo(x, z) {
+  const k = S.land, bk = S.biome, t = field01(x, z, k), h = cliff(t, k.cliffSharpness) * k.amplitude, cl = climate(k.seed, x, z, bk.biomeScale);
+  const w = new Float64Array(bk.bands.length), b = weightsAt(cl[0], cl[1], bk, w), m = cliffMarks(k.cliffSharpness);
+  const part = t >= m.lip ? "hilltop" : t <= m.foot ? "low land (flat 0 m)" : "cliff face";
+  const hot = h < S.stem.hotspotThreshold ? `under hotspot, mask ${altitudeMask(h, S.stem.hotspotThreshold).toFixed(2)}` : "above hotspot";
+  return { t, h, cl, b, w, text: `x ${x.toFixed(1)}  z ${z.toFixed(1)} m\nField01 ${t.toFixed(3)} → ${part}\nheight ${h.toFixed(2)} m, ${hot}\nclimate T ${cl[0].toFixed(2)}  M ${cl[1].toFixed(2)} → ${bk.bands[b].label} ${(w[b] * 100).toFixed(0)}%` };
+}
+function wireMap() {
+  const c = $("map");
+  c.addEventListener("pointermove", e => {
+    const [px, py] = mapToCanvas(c, e), x = px / c.width * SPAN - HALF, z = HALF - py / c.height * SPAN;
+    S.hover = [x, z]; const info = hoverInfo(x, z); $("map-readout").textContent = info.text; $("b-read").textContent = info.text.split("\n")[3];
+    drawMap(); drawClimate(info.cl);
+  });
+  c.addEventListener("pointerleave", () => { S.hover = null; drawMap(); drawClimate(null); });
+  for (const id of ["k-mode", "ov-stems", "ov-rocks", "ov-spawn"]) $(id).addEventListener("change", drawMap);
+}
+
+/* ============================================================
+   Recompute scheduling
+   ============================================================ */
+let scatterJob = 0;
+function recomputeScatter() {
+  const job = ++scatterJob;
+  $("fact-stems").textContent = "…"; $("fact-rocks").textContent = "…";
+  setTimeout(() => {
+    if (job !== scatterJob) return;
+    const st = collectStems(S.land, S.stem); S.stems = st.kept; S.candidates = st.candidates;
+    setTimeout(() => {
+      if (job !== scatterJob) return;
+      S.rocks = collectRocks(S.land, S.biome);
+      S.spawn = findSpawn(S.land, spawnBlockers(S.land));
+      $("fact-stems").textContent = S.stems.length; $("fact-rocks").textContent = S.rocks.length;
+      drawMap(); drawStemZoom(); drawClimate(null);
+    }, 0);
+    $("fact-stems").textContent = S.stems.length; drawMap(); drawStemZoom();
+  }, 30);
+}
+const recomputeScatterSoon = debounce(recomputeScatter, 300);
+function landChanged() { computeHeights(); drawMap(); drawCliff(); drawFog(); drawPerlin(); recomputeScatterSoon(); }
+
+/* ============================================================
+   Perlin instrument
+   ============================================================ */
+function drawPerlin() {
+  const [c, ctx] = canvasCtx("perlin-field"), W = c.width, Z = +$("p-zoom").value, cubic = $("p-cubic").checked, fade = cubic ? fadeCubic : fadeQuintic, seed = S.land.seed;
+  const N = 200, img = ctx.createImageData(N, N), lo = T.dark ? [30, 36, 33] : [70, 80, 74], hi = T.dark ? [220, 228, 215] : [246, 247, 242];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const v = clamp01(noise1(seed, (i + 0.5) / N * Z, (j + 0.5) / N * Z, fade) * 0.75 + 0.5), col = mix(lo, hi, v), o = ((N - 1 - j) * N + i) * 4;
+    img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+  }
+  const off = document.createElement("canvas"); off.width = off.height = N; off.getContext("2d").putImageData(img, 0, 0);
+  ctx.drawImage(off, 0, 0, W, W);
+  const cell = W / Z; ctx.strokeStyle = css(T.amber, 0.7); ctx.lineWidth = 1;
+  for (let t = 1; t < Z; t++) { ctx.beginPath(); ctx.moveTo(t * cell, 0); ctx.lineTo(t * cell, W); ctx.moveTo(0, t * cell); ctx.lineTo(W, t * cell); ctx.stroke(); }
+  if ($("p-arrows").checked) {
+    ctx.strokeStyle = css(T.amber); ctx.fillStyle = css(T.amber); ctx.lineWidth = 2;
+    const L = Math.min(cell * 0.32, 26);
+    for (let gz = 0; gz <= Z; gz++) for (let gx = 0; gx <= Z; gx++) {
+      const h = phash(gx, gz, seed) & 3, d = [[1, 1], [-1, 1], [1, -1], [-1, -1]][h], x0 = gx * cell, y0 = W - gz * cell;
+      const ex = x0 + d[0] * L * 0.707, ey = y0 - d[1] * L * 0.707;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(ex, ey); ctx.stroke();
+      const a = Math.atan2(ey - y0, ex - x0); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - 7 * Math.cos(a - 0.5), ey - 7 * Math.sin(a - 0.5)); ctx.lineTo(ex - 7 * Math.cos(a + 0.5), ey - 7 * Math.sin(a + 0.5)); ctx.fill();
+    }
+  }
+  const zRow = Z * 0.5 + 0.37; ctx.strokeStyle = css(T.moss); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0, W - zRow / Z * W); ctx.lineTo(W, W - zRow / Z * W); ctx.stroke(); ctx.setLineDash([]);
+
+  const [c2, g] = canvasCtx("perlin-slice"), W2 = c2.width, H2 = c2.height, oct = +$("p-oct").value;
+  g.fillStyle = css(T.sheet); g.fillRect(0, 0, W2, H2);
+  const yOf = v => H2 / 2 - v * (H2 * 0.42);
+  g.strokeStyle = css(T.line); g.lineWidth = 1; for (const v of [-1, 0, 1]) { g.beginPath(); g.moveTo(0, yOf(v)); g.lineTo(W2, yOf(v)); g.stroke(); }
+  let wsum = 0; for (let o = 0, a = 1; o < oct; o++, a *= 0.5) wsum += a;
+  for (let o = 0, amp = 1, fr = 1; o < oct; o++, amp *= 0.5, fr *= 2) {
+    g.strokeStyle = css(T.muted, 0.35 + 0.5 * (1 - o / 8)); g.lineWidth = 1; g.beginPath();
+    for (let i = 0; i <= W2; i++) { const x = i / W2 * Z, v = amp * noise1(seed + o * 1013, x * fr, zRow * fr, fade) / wsum * 1.5; i ? g.lineTo(i, yOf(v)) : g.moveTo(i, yOf(v)); }
+    g.stroke();
+  }
+  g.strokeStyle = css(T.moss); g.lineWidth = 2.5; g.beginPath();
+  for (let i = 0; i <= W2; i++) {
+    const x = i / W2 * Z; let sum = 0; for (let o = 0, amp = 1, fr = 1; o < oct; o++, amp *= 0.5, fr *= 2) sum += amp * noise1(seed + o * 1013, x * fr, zRow * fr, fade);
+    const v = clamp(sum / wsum * 1.5, -1, 1); i ? g.lineTo(i, yOf(v)) : g.moveTo(i, yOf(v));
+  }
+  g.stroke();
+  g.fillStyle = css(T.muted); g.font = "12px " + getComputedStyle(document.body).fontFamily;
+  g.fillText("+1", 6, yOf(1) - 4); g.fillText("−1", 6, yOf(-1) + 14); g.fillText(`slice at z = ${zRow.toFixed(2)} (noise units)`, 6, H2 - 8);
+  $("p-read").textContent = `seed ${seed}, ${oct} octave${oct > 1 ? "s" : ""}\nweights ${Array.from({ length: oct }, (_, o) => (Math.pow(0.5, o) / wsum * 1.5).toFixed(3)).join(" ")}\nfade ${cubic ? "3t²−2t³ (cubic)" : "6t⁵−15t⁴+10t³"}`;
+}
+
+/* ============================================================
+   Cliff instrument
+   ============================================================ */
+function drawCliff() {
+  const k = S.land, m = cliffMarks(k.cliffSharpness), [c, g] = canvasCtx("cliff-curve"), W = c.width, Hh = c.height, pad = 34;
+  const X = t => pad + t * (W - pad - 12), Y = v => Hh - pad - v * (Hh - pad - 14);
+  g.fillStyle = css(T.sheet); g.fillRect(0, 0, W, Hh);
+  // Histogram of Field01 across the patch
+  const bins = new Float32Array(60); for (let i = 0; i < F.length; i++) bins[Math.min(59, F[i] * 60 | 0)]++;
+  const bmax = Math.max(...bins); g.fillStyle = css(T.line, 0.9);
+  for (let b = 0; b < 60; b++) { const hgt = bins[b] / bmax * (Hh - pad - 14) * 0.5; g.fillRect(X(b / 60), Y(0) - hgt, (W - pad - 12) / 60 - 1, hgt); }
+  g.fillStyle = css(T.amber, 0.12); g.fillRect(X(m.foot), Y(1), X(m.lip) - X(m.foot), Y(0) - Y(1));
+  g.strokeStyle = css(T.line); g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(1), Y(0)); g.moveTo(X(0), Y(0)); g.lineTo(X(0), Y(1)); g.stroke();
+  g.setLineDash([5, 4]); g.strokeStyle = css(T.muted); g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(1), Y(1)); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = css(T.moss); g.lineWidth = 2.5; g.beginPath();
+  for (let i = 0; i <= 400; i++) { const t = i / 400, v = cliff(t, k.cliffSharpness); i ? g.lineTo(X(t), Y(v)) : g.moveTo(X(t), Y(v)); } g.stroke();
+  g.fillStyle = css(T.ink); g.font = "12px " + getComputedStyle(document.body).fontFamily;
+  g.fillText(`foot ${m.foot.toFixed(3)}`, X(m.foot) - 30, Y(1) - 2 + 12); g.fillText(`lip 0.5`, X(m.lip) + 4, Y(1) + 10);
+  g.fillStyle = css(T.muted); g.fillText("Field01 t →", X(1) - 70, Hh - 10); g.fillText("0", X(0) - 4, Hh - 20); g.fillText("1", X(1) - 4, Hh - 20);
+  g.fillText("shaped", 4, Y(1) + 4); g.fillText("0.55", 4, Y(0.55) + 4);
+  g.strokeStyle = css(T.line); g.setLineDash([2, 3]); g.beginPath(); g.moveTo(X(0), Y(0.55)); g.lineTo(X(1), Y(0.55)); g.stroke(); g.setLineDash([]);
+  g.fillText("grey bars: how often each t occurs on this patch", X(0.02), Y(0.5) - 60 > 20 ? 24 : 24);
+
+  const row = +$("c-row").value, [c2, s] = canvasCtx("cliff-slice"), W2 = c2.width, H2 = c2.height, amp = Math.max(0.5, k.amplitude), hot = S.stem.hotspotThreshold;
+  const X2 = x => (x + HALF) / SPAN * W2, Y2 = h => H2 - 18 - h / (amp * 1.05) * (H2 - 30);
+  s.fillStyle = css(T.sheet); s.fillRect(0, 0, W2, H2);
+  s.fillStyle = css(T.amber, 0.14); s.fillRect(0, Y2(hot), W2, Y2(0) - Y2(hot));
+  const pts = []; for (let i = 0; i <= W2; i++) { const x = i / W2 * SPAN - HALF, t = field01(x, row, k); pts.push([t * amp, cliff(t, k.cliffSharpness) * amp]); }
+  s.beginPath(); s.moveTo(0, H2); pts.forEach((p, i) => s.lineTo(i, Y2(p[1]))); s.lineTo(W2, H2); s.closePath(); s.fillStyle = css(T.moss, 0.25); s.fill();
+  s.strokeStyle = css(T.moss); s.lineWidth = 2; s.beginPath(); pts.forEach((p, i) => i ? s.lineTo(i, Y2(p[1])) : s.moveTo(i, Y2(p[1]))); s.stroke();
+  s.setLineDash([5, 4]); s.strokeStyle = css(T.muted); s.lineWidth = 1; s.beginPath(); pts.forEach((p, i) => i ? s.lineTo(i, Y2(p[0])) : s.moveTo(i, Y2(p[0]))); s.stroke(); s.setLineDash([]);
+  s.fillStyle = css(T.muted); s.font = "12px " + getComputedStyle(document.body).fontFamily;
+  s.fillText(`${amp} m`, 4, Y2(amp) + 4); s.fillText(`hotspot ${hot} m`, W2 - 100, Y2(hot) - 4); s.fillText("−160 m", 4, H2 - 4); s.fillText("+160 m", W2 - 50, H2 - 4);
+  let low = 0, face = 0; for (let i = 0; i < F.length; i++) { if (F[i] <= m.foot) low++; else if (F[i] < m.lip) face++; }
+  $("c-read").textContent = `band ${(m.lip - m.foot).toFixed(3)} of t\nlow land ${(low / F.length * 100).toFixed(1)}% of patch\ncliff face ${(face / F.length * 100).toFixed(1)}%\nhilltops ${(100 - (low + face) / F.length * 100).toFixed(1)}%`;
+}
+
+/* ============================================================
+   Mesh table
+   ============================================================ */
+function collisionCells(v) {
+  if (v < 4) v = 4;
+  const maxCells = Math.floor(Math.sqrt(900000 * 0.5)), drawn = SPAN / v;
+  let stride = Math.max(1, Math.ceil(1 / Math.max(drawn, 1e-4)));
+  while (stride < v && Math.floor(v / stride) > maxCells) stride++;
+  let b = stride; while (b < v && v % b !== 0) b++;
+  if (b < v && Math.floor(v / b) >= 4 && Math.floor(v / b) <= maxCells) stride = b;
+  const cells = Math.floor(v / stride); return cells < 4 ? v : cells;
+}
+function drawMesh() {
+  const v = +$("m-cells").value, verts = (v + 1) * (v + 1), tris = 2 * v * v, cc = collisionCells(v), stride = Math.max(1, Math.floor(v / cc));
+  const n = x => x.toLocaleString("en-US");
+  $("mesh-table").innerHTML = `<table style="min-width:0"><tbody>
+    <tr><th colspan="2">Drawn mesh</th><th colspan="2">Collider</th></tr>
+    <tr><td>quad size</td><td class="n">${(SPAN / v).toFixed(3)} m</td><td>cells</td><td class="n">${cc} (every ${stride}${stride > 1 ? "th" : ""} vertex)</td></tr>
+    <tr><td>vertices</td><td class="n">${n(verts)}</td><td>quad size</td><td class="n">${(SPAN / cc).toFixed(3)} m</td></tr>
+    <tr><td>triangles</td><td class="n">${n(tris)}</td><td>triangles</td><td class="n">${n(2 * cc * cc)}</td></tr>
+    <tr><td>index format</td><td class="n">${verts > 65535 ? "UInt32" : "UInt16"}</td><td>under cap</td><td class="n">${2 * cc * cc <= 900000 ? "yes, ≤ 900,000" : "no"}</td></tr>
+  </tbody></table>`;
+}
+
+/* ============================================================
+   Climate instrument
+   ============================================================ */
+let climateSamples = [];
+function drawClimate(pt) {
+  const [c, g] = canvasCtx("climate"), W = c.width, pad = 30, bk = S.biome, n = bk.bands.length, N = 104, w = new Float64Array(n);
+  g.fillStyle = css(T.sheet); g.fillRect(0, 0, W, W);
+  const img = g.createImageData(N, N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    weightsAt((i + 0.5) / N, (j + 0.5) / N, bk, w); let col = [0, 0, 0];
+    for (let b = 0; b < n; b++) { const bc = bk.bands[b].color; col[0] += bc[0] * w[b]; col[1] += bc[1] * w[b]; col[2] += bc[2] * w[b]; }
+    const o = ((N - 1 - j) * N + i) * 4; img.data[o] = col[0] * 255; img.data[o + 1] = col[1] * 255; img.data[o + 2] = col[2] * 255; img.data[o + 3] = 255;
+  }
+  const off = document.createElement("canvas"); off.width = off.height = N; off.getContext("2d").putImageData(img, 0, 0);
+  const S2 = W - pad - 10; g.drawImage(off, pad, 10, S2, S2);
+  const X = t => pad + t * S2, Y = m => 10 + (1 - m) * S2;
+  if (!climateSamples.length || climateSamples.seed !== S.land.seed + ":" + bk.biomeScale) {
+    climateSamples = []; climateSamples.seed = S.land.seed + ":" + bk.biomeScale;
+    for (let i = 0; i < 400; i++) { const x = bhash01(3, i, 7, 1) * SPAN - HALF, z = bhash01(3, i, 7, 2) * SPAN - HALF; climateSamples.push(climate(S.land.seed, x, z, bk.biomeScale)); }
+  }
+  g.fillStyle = "rgba(235,235,230,0.55)"; for (const s of climateSamples) { g.beginPath(); g.arc(X(s[0]), Y(s[1]), 2, 0, 7); g.fill(); }
+  g.font = "600 12px " + getComputedStyle(document.body).fontFamily;
+  for (let b = 0; b < n; b++) {
+    const cc = center(b, n); g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(X(cc[0]), Y(cc[1]), 7, 0, 7); g.stroke();
+    g.strokeStyle = "#000"; g.lineWidth = 1; g.beginPath(); g.arc(X(cc[0]), Y(cc[1]), 9, 0, 7); g.stroke();
+    const label = bk.bands[b].label, tw = g.measureText(label).width;
+    g.fillStyle = css(T.sheet, 0.9); g.fillRect(X(cc[0]) + 12, Y(cc[1]) - 9, tw + 8, 18); g.fillStyle = css(T.ink); g.fillText(label, X(cc[0]) + 16, Y(cc[1]) + 4);
+  }
+  if (pt) { g.strokeStyle = css(T.amber); g.lineWidth = 3; g.beginPath(); g.arc(X(pt[0]), Y(pt[1]), 6, 0, 7); g.stroke(); }
+  g.fillStyle = css(T.muted); g.font = "12px " + getComputedStyle(document.body).fontFamily;
+  g.fillText("temperature →", W - 110, W - 6); g.save(); g.translate(14, W / 2 + 40); g.rotate(-Math.PI / 2); g.fillText("moisture →", 0, 0); g.restore();
+}
+
+/* ============================================================
+   Stem zoom instrument
+   ============================================================ */
+let tileIndex = -1;
+function fillTileSelect() {
+  const sel = $("s-tile"); if (sel.options.length) return;
+  for (let tz = TILES - 1; tz >= 0; tz--) for (let tx = 0; tx < TILES; tx++) {
+    const o = document.createElement("option"); o.value = tz * TILES + tx;
+    o.textContent = `x ${-HALF + tx * TILE}…${-HALF + (tx + 1) * TILE}, z ${-HALF + tz * TILE}…${-HALF + (tz + 1) * TILE}`; sel.appendChild(o);
+  }
+  sel.addEventListener("change", () => { tileIndex = +sel.value; drawStemZoom(); });
+}
+function drawStemZoom() {
+  fillTileSelect();
+  if (tileIndex < 0 && S.stems.length) {
+    const counts = new Array(TILES * TILES).fill(0);
+    for (const s of S.stems) counts[clamp(Math.floor((s.z + HALF) / TILE), 0, 4) * TILES + clamp(Math.floor((s.x + HALF) / TILE), 0, 4)]++;
+    tileIndex = counts.indexOf(Math.max(...counts)); $("s-tile").value = tileIndex;
+  }
+  const ti = Math.max(0, tileIndex), tx = ti % TILES, tz = Math.floor(ti / TILES), x0 = -HALF + tx * TILE, z0 = -HALF + tz * TILE;
+  const [c, g] = canvasCtx("stem-zoom"), W = c.width, N = 200, img = g.createImageData(N, N), k = S.land, sk = S.stem, hot = sk.hotspotThreshold, step = TILE / N;
+  const hts = new Float32Array((N + 2) * (N + 2));
+  for (let j = -1; j <= N; j++) for (let i = -1; i <= N; i++) hts[(j + 1) * (N + 2) + i + 1] = baseHeight(x0 + (i + 0.5) * step, z0 + (j + 0.5) * step, k);
+  const hi = T.dark ? [58, 66, 60] : [214, 218, 208], lo = T.dark ? [22, 26, 24] : [150, 156, 146];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const h = hts[(j + 1) * (N + 2) + i + 1], x = x0 + (i + 0.5) * step, z = z0 + (j + 0.5) * step; let col;
+    if (h < hot) { const mask = altitudeMask(h, hot), p = placement(x, z, sk, mask, axis01(x, z, sk, 0)); col = mix(mix(T.sheet, T.amber, 0.25), T.moss, p * 0.85); }
+    else { const dx = hts[(j + 1) * (N + 2) + i + 2] - hts[(j + 1) * (N + 2) + i], dz = hts[(j + 2) * (N + 2) + i + 1] - hts[j * (N + 2) + i + 1]; const l = clamp01(0.6 + (-dx * 0.5 + dz * 0.4) * 1.6); col = mix(lo, hi, l); }
+    const o = ((N - 1 - j) * N + i) * 4; img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+  }
+  const off = document.createElement("canvas"); off.width = off.height = N; off.getContext("2d").putImageData(img, 0, 0);
+  g.drawImage(off, 0, 0, W, W);
+  const px = W / TILE, X = x => (x - x0) * px, Y = z => W - (z - z0) * px;
+  let n = 0, wsum = 0, near = 0;
+  for (const s of S.stems) {
+    if (s.x < x0 - 8 || s.x > x0 + TILE + 8 || s.z < z0 - 8 || s.z > z0 + TILE + 8) continue;
+    const inside = s.x >= x0 && s.x < x0 + TILE && s.z >= z0 && s.z < z0 + TILE; if (inside) { n++; wsum += s.width; if (s.clear < sk.cliffReach) near++; }
+    const bowl = SCENE.draw.neckRadius * s.width * SCENE.draw.rimScale * px;
+    g.setLineDash([4, 4]); g.strokeStyle = css(T.ink, 0.45); g.lineWidth = 1; g.beginPath(); g.arc(X(s.x), Y(s.z), s.gap / 2 * px, 0, 7); g.stroke(); g.setLineDash([]);
+    const col = mix(T.amber, T.moss, clamp01((s.width - sk.minWidth) / Math.max(0.01, sk.maxWidth - sk.minWidth)));
+    g.fillStyle = css(col, 0.35); g.strokeStyle = css(col); g.lineWidth = 2; g.beginPath(); g.arc(X(s.x), Y(s.z), bowl, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = css(T.ink); g.beginPath(); g.arc(X(s.x), Y(s.z), 2.5, 0, 7); g.fill();
+  }
+  $("s-read").textContent = `patch: ${S.candidates.toLocaleString("en-US")} candidates → ${S.stems.length} stems\nthis square: ${n} stems, ${near} within cliff reach\nmean width ${(n ? wsum / n : 0).toFixed(2)}`;
+}
+
+/* ============================================================
+   Goblet instrument
+   ============================================================ */
+const G = { yaw: 0.6, pitch: 0.42, drag: null, spin: true };
+function gobletState() {
+  const d = SCENE.draw, width = +$("g-width").value, height = +$("g-height").value, neck = +$("g-neck").value, rim = +$("g-rim").value, depth = +$("g-depth").value;
+  const roll = +$("g-roll").value, gs = +$("g-seed").value, px = gs * 1.73 - 60.25, pz = gs * 0.91 + 12.5;
+  const wall = rimWall(roll, d.wallScale, rim);
+  const s = makeShape(width, height, neck, d.stemHeight, depth, rim, wall);
+  s.fill = pickFill(S.stem.seed, px, pz);
+  const rims = pickMany(S.stem.seed, px, pz, d.breakMargin);
+  const fill0 = s.fill; meetTears(s, rims);
+  return { s, rims, wall, fill0, px, pz };
+}
+function profilePoints(s) {
+  // (r, y, part) up the outside, over the lip, down the inside and in across the floor.
+  const P = [];
+  for (let i = 0; i <= 3; i++) P.push([s.neckR, s.flareBottom * i / 3, "neck"]);
+  for (let i = 1; i <= 12; i++) { const f = flare(s, i / 12); P.push([f[0], f[1], "flare"]); }
+  for (let i = 1; i <= 3; i++) P.push([s.outerR, lerp(s.cupBottom, s.length, i / 3), "wall"]);
+  for (let i = 1; i <= 2; i++) P.push([lerp(s.outerR, s.innerR, i / 2), s.length, "rim"]);
+  for (let i = 1; i <= 3; i++) P.push([s.innerR, lerp(s.length, s.cavityFloor, i / 3), "inner"]);
+  for (let i = 1; i <= 2; i++) P.push([s.innerR * (1 - i / 2), s.cavityFloor, "floor"]);
+  return P;
+}
+function drawGoblet() {
+  const st = gobletState(), s = st.s, rims = st.rims;
+  draw3D(st); drawProfile(st);
+  const tears = rims.map(r => `${(repeat01(r.angle / (2 * Math.PI)) * 360).toFixed(0)}° ${(r.margin / D2R).toFixed(1)}° wide, sill ${(pourLip(s, r) - s.cavityFloor).toFixed(2)} m${pours(s, r) ? " ← pours" : ""}`);
+  $("g-read").textContent =
+`length ${s.length.toFixed(2)} m   neckR ${s.neckR.toFixed(2)}
+outerR ${s.outerR.toFixed(2)}   innerR ${s.innerR.toFixed(2)}
+wall ${(s.outerR - s.innerR).toFixed(2)} m (${st.wall.toFixed(2)} × neck)
+flare ${s.flareBottom.toFixed(2)} → ${s.cupBottom.toFixed(2)} m
+bowl ${(s.length - s.cavityFloor).toFixed(2)} m deep
+fill roll ${st.fill0.toFixed(2)} → ${s.fill.toFixed(2)}${s.spilling ? " (seated on a tear)" : st.fill0 >= 0.92 ? " (brim, spills)" : ""}
+${rims.length} tear piece${rims.length === 1 ? "" : "s"}:
+  ${tears.join("\n  ")}`;
+}
+function draw3D(st) {
+  const s = st.s, rims = st.rims, [c, g] = canvasCtx("gob-3d"), W = c.width, Hh = c.height, RIBS = 72;
+  g.fillStyle = css(T.sheet); g.fillRect(0, 0, W, Hh);
+  const cy = Math.cos(G.yaw), sy = Math.sin(G.yaw), cp = Math.cos(G.pitch), sp = Math.sin(G.pitch);
+  const groundR = Math.max(s.outerR * 1.25, s.neckR * 9);
+  const up = s.length * cp + s.outerR * Math.abs(sp), down = groundR * Math.abs(sp);
+  const sc = Math.min(W * 0.92 / (2 * groundR), Hh * 0.88 / (up + down));
+  const ox = W / 2, oy = Hh * 0.5 + (up - down) * sc * 0.5;
+  const proj = (x, y, z) => { const rx = x * cy - z * sy, rz = x * sy + z * cy, ry = y * cp - rz * sp, dz = y * sp + rz * cp; return [ox + rx * sc, oy - ry * sc, dz]; };
+  const L = (() => { const l = [-0.4, 0.8, 0.45], m = Math.hypot(...l); return l.map(v => v / m); })();
+  const wood = T.wood, water = T.water;
+  // Ground disc and roots, drawn first.
+  g.beginPath(); for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2, p = proj(Math.cos(a) * groundR, 0, Math.sin(a) * groundR); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }
+  g.fillStyle = css(mix(T.sheet, T.moss, 0.18)); g.fill(); g.strokeStyle = css(T.line); g.stroke();
+  const rng = mulberry(st.px * 131 + st.pz * 7 | 0), origin = rng() * Math.PI * 2, sector = Math.PI * 2 / 8;
+  if ($("g-vines").checked) {
+    g.strokeStyle = css(mix(wood, T.ink, 0.35)); g.lineCap = "round";
+    for (let k = 0; k < 8; k++) {
+      const th = origin + k * sector + (rng() - 0.5) * 0.4 * sector, reach = s.neckR * (3.5 + rng() * 4), dr = (rng() - 0.5) * sector * 0.7;
+      g.lineWidth = Math.max(1.5, s.neckR * 0.4 * sc * 0.5); g.beginPath();
+      for (let i = 0; i <= 12; i++) { const t = i / 12, r = s.neckR * 0.9 + (reach - s.neckR) * t, a = th + dr * t, p = proj(Math.cos(a) * r, 0.02, Math.sin(a) * r); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }
+      g.stroke();
+    }
+  }
+  // Which ribs are torn, and the sill height there.
+  const ribFloor = new Float32Array(RIBS).fill(Infinity);
+  for (let r = 0; r < RIBS; r++) {
+    const mid = (r + 0.5) / RIBS * Math.PI * 2;
+    for (const rim of rims) {
+      const holds = Math.floor(repeat01(rim.angle / (Math.PI * 2)) * RIBS) === r;
+      if (covers(rim, mid) || holds) ribFloor[r] = Math.min(ribFloor[r], breakFloor(s, rim, covers(rim, mid) ? mid : rim.angle));
+    }
+  }
+  const P = profilePoints(s), faces = [], lvl = levelY(s), wet = holdsWater(s);
+  const pushQuad = (pts, col, alpha = 1) => {
+    const q = pts.map(p => proj(p[0], p[1], p[2]));
+    const e1 = [pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]], e2 = [pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1], pts[pts.length - 1][2] - pts[0][2]];
+    let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const m = Math.hypot(...n) || 1; n = n.map(v => v / m);
+    const lit = 0.38 + 0.62 * Math.abs(n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+    faces.push({ q, z: q.reduce((a, p) => a + p[2], 0) / q.length, col: col.map(v => v * lit), alpha });
+  };
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[i], b = P[i + 1], part = b[2];
+    for (let r = 0; r < RIBS; r++) {
+      const a0 = r / RIBS * Math.PI * 2, a1 = (r + 1) / RIBS * Math.PI * 2, fl = ribFloor[r];
+      let ya = a[1], yb = b[1];
+      if (fl < Infinity && (part === "wall" || part === "inner" || part === "rim")) {
+        if (part === "rim") continue;
+        const lo = Math.min(ya, yb), hi = Math.max(ya, yb); if (lo >= fl) continue;
+        if (hi > fl) { if (ya > yb) ya = fl; else yb = fl; }
+      }
+      if (wet && (part === "floor" || (part === "inner" && Math.max(ya, yb) <= lvl + 1e-3))) continue;
+      if (wet && part === "inner" && Math.min(ya, yb) < lvl) { if (ya < yb) ya = lvl; else yb = lvl; }
+      const col = part === "floor" || part === "inner" ? mix(wood, T.ink, 0.25) : wood;
+      pushQuad([[Math.cos(a0) * a[0], ya, Math.sin(a0) * a[0]], [Math.cos(a1) * a[0], ya, Math.sin(a1) * a[0]], [Math.cos(a1) * b[0], yb, Math.sin(a1) * b[0]], [Math.cos(a0) * b[0], yb, Math.sin(a0) * b[0]]], col);
+    }
+  }
+  // Sills and cheeks of each tear.
+  for (let r = 0; r < RIBS; r++) {
+    const fl = ribFloor[r]; if (fl === Infinity) continue;
+    const a0 = r / RIBS * Math.PI * 2, a1 = (r + 1) / RIBS * Math.PI * 2;
+    pushQuad([[Math.cos(a0) * s.outerR, fl, Math.sin(a0) * s.outerR], [Math.cos(a1) * s.outerR, fl, Math.sin(a1) * s.outerR], [Math.cos(a1) * s.innerR, fl, Math.sin(a1) * s.innerR], [Math.cos(a0) * s.innerR, fl, Math.sin(a0) * s.innerR]], mix(wood, T.amber, 0.35));
+    for (const [nb, ang] of [[(r + RIBS - 1) % RIBS, a0], [(r + 1) % RIBS, a1]]) {
+      if (ribFloor[nb] !== Infinity) continue;
+      pushQuad([[Math.cos(ang) * s.outerR, fl, Math.sin(ang) * s.outerR], [Math.cos(ang) * s.innerR, fl, Math.sin(ang) * s.innerR], [Math.cos(ang) * s.innerR, s.length, Math.sin(ang) * s.innerR], [Math.cos(ang) * s.outerR, s.length, Math.sin(ang) * s.outerR]], mix(wood, T.amber, 0.35));
+    }
+  }
+  // Pool as wedges.
+  if (wet) {
+    const R = s.innerR * 0.997;
+    for (let r = 0; r < RIBS; r += 2) {
+      const a0 = r / RIBS * Math.PI * 2, a1 = (r + 2) / RIBS * Math.PI * 2, q = [proj(0, lvl, 0), proj(Math.cos(a0) * R, lvl, Math.sin(a0) * R), proj(Math.cos(a1) * R, lvl, Math.sin(a1) * R)];
+      faces.push({ q, z: (q[1][2] + q[2][2]) / 2 * 0.98 + q[0][2] * 0.02, col: mix(water, [255, 255, 255], 0.25 - s.fill * 0.2), alpha: 0.92 });
+    }
+  }
+  // Falls.
+  for (const rim of rims) {
+    if (!pours(s, rim)) continue;
+    const pour = pourOf(rim), foot = (s.outerR + bend(s)) * rim.margin * pour.pinch, rows = 28;
+    let prev = null;
+    for (let i = 0; i <= rows; i++) {
+      const t = i / rows, p = fallPath(s, t, 0.06, pour), wid = lerp(rim.margin * p[0] * 0.9, foot, clamp01((t - 0.18) / 0.4)), d = wid / 2 / Math.max(p[0], 0.01);
+      const cur = [[Math.cos(rim.angle - d) * p[0], p[1], Math.sin(rim.angle - d) * p[0]], [Math.cos(rim.angle + d) * p[0], p[1], Math.sin(rim.angle + d) * p[0]]];
+      if (prev) pushQuad([prev[0], prev[1], cur[1], cur[0]], mix(water, [255, 255, 255], 0.35), 0.85);
+      prev = cur;
+    }
+  }
+  faces.sort((a, b) => a.z - b.z);
+  for (const f of faces) {
+    g.beginPath(); f.q.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
+    g.fillStyle = css(f.col, f.alpha); g.fill(); g.strokeStyle = css(f.col, f.alpha); g.lineWidth = 0.6; g.stroke();
+  }
+  // Vine trunks, schematic: 8 trunks, forking 3 times on the trumpet, claws over the lip.
+  if ($("g-vines").checked) {
+    const cut = lerp(s.cupBottom, s.length, 0.25), twist = (rng() - 0.5) * 1.2, strands = [];
+    const grow = (th, d, fromT, width) => {
+      const pts = [];
+      const forkAt = d < 3 ? 0.2 + d * 0.25 : 2;
+      const path = [];
+      for (let i = 0; i <= 8; i++) path.push([s.neckR, s.flareBottom * i / 8, -1]);
+      for (let i = 1; i <= 20; i++) { const f = flare(s, i / 20); path.push([f[0], f[1], i / 20]); }
+      for (let i = 1; i <= 6; i++) path.push([s.outerR, lerp(s.cupBottom, s.length, i / 6), 2]);
+      path.push([lerp(s.outerR, s.innerR, 0.5), s.length + 0.02, 3]); path.push([s.innerR, s.length - 0.05, 3]);
+      return { th, d, fromT, width, path, forkAt };
+    };
+    const lay = (sd, startIdx, th0, side) => {
+      const pts = []; let th = th0;
+      for (let i = startIdx; i < sd.path.length; i++) {
+        const p = sd.path[i], ft = p[2];
+        if (side !== 0 && ft >= 0) th = th0 + side * sector / Math.pow(2, sd.d + 1) * clamp01((ft - sd.fromT) / 0.2);
+        const thT = th + twist * p[1] / s.length;
+        if (p[1] > cut && rims.some(r => covers(r, thT) || Math.abs(deltaAngleDeg(r.angle / D2R, thT / D2R)) < 6)) break;
+        pts.push([p[0] * 1.015, p[1], thT, p[2]]);
+        if (sd.d < 3 && ft >= sd.forkAt && ft < 2 && ft >= 0) {
+          for (const sgn of [-1, 1]) { const ch = grow(th, sd.d + 1, ft, sd.width * 0.72); lay(ch, i, th, sgn); }
+          break;
+        }
+      }
+      strands.push({ pts, width: sd.width });
+    };
+    for (let k = 0; k < 8; k++) { const th = origin + k * sector; lay(grow(th, 0, 0, s.neckR * 0.42), 0, th, 0); }
+    g.lineCap = "round"; g.lineJoin = "round";
+    for (const st2 of strands) {
+      g.strokeStyle = css(mix(wood, T.ink, 0.45)); g.lineWidth = Math.max(1, st2.width * sc * 0.55);
+      let drawing = false; g.beginPath();
+      for (const p of st2.pts) {
+        const x = Math.cos(p[2]) * p[0], z = Math.sin(p[2]) * p[0], front = (x * sy + z * cy) > -0.15 * p[0] || p[3] === 3;
+        const q = proj(x, p[1], z);
+        if (front) { drawing ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); drawing = true; } else drawing = false;
+      }
+      g.stroke();
+    }
+  }
+  g.fillStyle = css(T.muted); g.font = "12px " + getComputedStyle(document.body).fontFamily;
+  g.fillText(`${s.length.toFixed(1)} m tall · drag to turn`, 10, Hh - 10);
+}
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function drawProfile(st) {
+  const s = st.s, [c, g] = canvasCtx("gob-profile"), W = c.width, Hh = c.height;
+  g.fillStyle = css(T.sheet); g.fillRect(0, 0, W, Hh);
+  const yLo = Math.max(0, s.cupBottom - 2.4), yHi = s.length + 1.1, xR = s.outerR + bend(s) + 1.2;
+  const sc = Math.min((W - 40) / (2 * xR), (Hh - 70) / (yHi - yLo)), cx = W / 2, base = Hh - 40;
+  const X = r => cx + r * sc, Y = y => base - (y - yLo) * sc;
+  const side = sign => {
+    g.beginPath(); g.moveTo(cx, Y(yLo)); g.lineTo(X(sign * s.neckR), Y(yLo)); g.lineTo(X(sign * s.neckR), Y(s.flareBottom));
+    for (let i = 1; i <= 30; i++) { const f = flare(s, i / 30); g.lineTo(X(sign * f[0]), Y(f[1])); }
+    g.lineTo(X(sign * s.outerR), Y(s.length)); g.lineTo(X(sign * s.innerR), Y(s.length)); g.lineTo(X(sign * s.innerR), Y(s.cavityFloor)); g.lineTo(cx, Y(s.cavityFloor)); g.closePath();
+    g.fillStyle = css(T.wood, 0.85); g.fill();
+  };
+  side(-1); side(1);
+  const lvl = levelY(s);
+  if (holdsWater(s)) { g.fillStyle = css(T.water, 0.75); g.fillRect(X(-s.innerR * 0.997), Y(lvl), 2 * s.innerR * 0.997 * sc, Y(s.cavityFloor) - Y(lvl)); }
+  // Lowest pouring tear, shown on the right wall.
+  const pourRims = st.rims.filter(r => pours(s, r)), shown = pourRims.length ? pourRims : st.rims.slice().sort((a, b) => pourLip(s, a) - pourLip(s, b)).slice(0, 1);
+  if (shown.length) {
+    const rim = shown[0], sill = pourLip(s, rim);
+    g.fillStyle = css(T.sheet); g.fillRect(X(s.innerR) - 0.5, Y(s.length) - 1, (s.outerR - s.innerR) * sc + 1, Y(sill) - Y(s.length) + 1);
+    g.strokeStyle = css(T.amber); g.lineWidth = 2; g.setLineDash([4, 3]); g.strokeRect(X(s.innerR), Y(s.length), (s.outerR - s.innerR) * sc, Y(sill) - Y(s.length)); g.setLineDash([]);
+    if (pours(s, rim)) {
+      const pour = pourOf(rim); g.strokeStyle = css(T.water); g.lineWidth = Math.max(2, pourOf(rim).body * 5); g.beginPath();
+      for (let i = 0; i <= 80; i++) { const p = fallPath(s, i / 80, yLo, pour); i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])); }
+      g.stroke();
+    }
+  }
+  g.setLineDash([3, 4]); g.strokeStyle = css(T.muted); g.lineWidth = 1; g.beginPath(); g.moveTo(cx, Y(yLo)); g.lineTo(cx, Y(yHi)); g.stroke(); g.setLineDash([]);
+  g.font = "15px " + getComputedStyle(document.body).fontFamily;
+  const tag = (y, text, col, dy = -4) => { g.strokeStyle = css(col, 0.6); g.lineWidth = 1; g.beginPath(); g.moveTo(8, Y(y)); g.lineTo(X(-s.neckR) - 4, Y(y)); g.stroke(); g.fillStyle = css(col); g.fillText(text, 8, Y(y) + dy); };
+  tag(s.length, `length ${s.length.toFixed(2)}`, T.ink); tag(s.cavityFloor, `cavityFloor ${s.cavityFloor.toFixed(2)}`, T.ink, 15);
+  tag(s.cupBottom, `cupBottom ${s.cupBottom.toFixed(2)}`, T.muted, 30); if (s.flareBottom > yLo) tag(s.flareBottom, `flareBottom ${s.flareBottom.toFixed(2)}`, T.muted);
+  if (holdsWater(s)) { g.fillStyle = css(T.water); g.fillText(`water ${lvl.toFixed(2)} (fill ${s.fill.toFixed(2)})`, X(-s.innerR * 0.6), Y(lvl) - 5); }
+  const rTag = (r, y, text) => { g.fillStyle = css(T.ink); g.beginPath(); g.arc(X(r), Y(y), 3, 0, 7); g.fill(); g.fillText(text, X(r) - g.measureText(text).width / 2, Y(y) - 8); };
+  rTag(s.outerR, s.length + 0.55, `outerR ${s.outerR.toFixed(2)}`); rTag(-s.innerR, s.length + 0.55, `innerR ${s.innerR.toFixed(2)}`);
+  g.fillStyle = css(T.muted); g.fillText(`neckR ${s.neckR.toFixed(2)}${yLo > 0 ? `   stem continues ${yLo.toFixed(1)} m down` : ""}`, X(s.neckR) + 6, base + 20);
+  if (shown.length) { g.fillStyle = css(T.amber); const lbl = pours(s, shown[0]) ? "pouring tear" : "lowest tear (dry)"; g.fillText(lbl, W - g.measureText(lbl).width - 8, Y(s.length) + 22); }
+}
+function wireGoblet() {
+  const c = $("gob-3d");
+  c.addEventListener("pointerdown", e => { G.drag = [e.clientX, e.clientY, G.yaw, G.pitch]; c.setPointerCapture(e.pointerId); });
+  c.addEventListener("pointermove", e => { if (!G.drag) return; G.yaw = G.drag[2] + (e.clientX - G.drag[0]) * 0.01; G.pitch = clamp(G.drag[3] + (e.clientY - G.drag[1]) * 0.006, -0.1, 1.2); draw3D(gobletState()); });
+  c.addEventListener("pointerup", () => { G.drag = null; });
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches; if (reduce) $("g-spin").checked = false;
+  let last = 0, cached = null, visible = true;
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(c);
+  const tick = t => {
+    if ($("g-spin").checked && !G.drag && visible && t - last > 33) { G.yaw += 0.006 * (t - last) / 16; last = t; cached = cached || gobletState(); draw3D(cached); }
+    if (!$("g-spin").checked) last = t;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  for (const id of ["g-width", "g-height", "g-neck", "g-rim", "g-depth", "g-roll", "g-seed"]) $(id).addEventListener("input", () => { cached = null; drawGoblet(); });
+  $("g-vines").addEventListener("change", () => { cached = null; drawGoblet(); });
+}
+
+/* ============================================================
+   Ripples
+   ============================================================ */
+const R = { rings: [], last: null, dragAcc: 0, running: false, R: 5.3 };
+function kickRipple() { if (!R.running) { R.running = true; requestAnimationFrame(drawRipple); } }
+function addRing(x, z, strength, delay = 0) { R.rings.push({ x, z, s: strength, t0: performance.now() / 1000 + delay }); if (R.rings.length > 16) R.rings.shift(); kickRipple(); }
+function drawRipple() {
+  const [c, g] = canvasCtx("ripple"), W = c.width, N = 150, img = g.createImageData(N, N), now = performance.now() / 1000;
+  const speed = +$("r-speed").value, life = +$("r-life").value, amp = 0.1, base = T.water, deep = mix(T.water, [0, 0, 0], 0.35), rim = T.wood, paper = T.sheet;
+  const live = R.rings.map(r => { const age = now - r.t0, rad = Math.max(0, age) * speed; return { ...r, age, rad, fade: rippleFade(age, life, rad, R.R) }; }).filter(r => r.age < 0 || r.fade > 0);
+  R.rings = R.rings.filter(r => now - r.t0 < life);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = ((i + 0.5) / N * 2 - 1) * (R.R + 0.8), z = ((j + 0.5) / N * 2 - 1) * (R.R + 0.8), d0 = Math.hypot(x, z), o = (j * N + i) * 4;
+    let col;
+    if (d0 > R.R + 0.6) col = paper; else if (d0 > R.R) col = rim;
+    else {
+      let h = 0, sx = 0, sz = 0;
+      for (const r of live) { if (r.age < 0) continue; const dx = x - r.x, dz = z - r.z, d = Math.hypot(dx, dz), a = rippleAt(d, r.rad, r.s * r.fade); if (!a) continue; h += a.h; const inv = d > 1e-4 ? 1 / d : 0; sx += -a.dh * inv * dx; sz += -a.dh * inv * dz; }
+      const tilt = clamp((sx * -0.6 + sz * 0.8) * amp * 1.1, -0.6, 0.6);
+      col = mix(mix(base, deep, clamp01(d0 / R.R) * 0.4), [255, 255, 255], clamp01(0.08 + tilt + h * amp * 0.3 * 3));
+    }
+    img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+  }
+  const off = document.createElement("canvas"); off.width = off.height = N; off.getContext("2d").putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, W, W);
+  $("r-read").textContent = `${live.length} live ring${live.length === 1 ? "" : "s"}\nprobe strength ${rippleIntensity(+$("r-probe").value, 0.35, 2.5).toFixed(2)}\n(0 at or below 0.35 m/s)`;
+  if (live.length) requestAnimationFrame(drawRipple); else R.running = false;
+}
+function wireRipple() {
+  const c = $("ripple"), toM = e => { const [px, py] = mapToCanvas(c, e); return [(px / c.width * 2 - 1) * (R.R + 0.8), (py / c.height * 2 - 1) * (R.R + 0.8)]; };
+  c.addEventListener("pointerdown", e => {
+    c.setPointerCapture(e.pointerId); const p = toM(e), st = rippleIntensity(+$("r-probe").value, 0.35, 2.5);
+    if (st > 0 && Math.hypot(p[0], p[1]) < R.R) { addRing(p[0], p[1], st); addRing(p[0], p[1], st * 0.8, 0.12); }
+    R.last = p; R.dragAcc = 0; kickRipple();
+  });
+  c.addEventListener("pointermove", e => {
+    if (!R.last) return; const p = toM(e), d = Math.hypot(p[0] - R.last[0], p[1] - R.last[1]); R.dragAcc += d; R.last = p;
+    const st = rippleIntensity(+$("r-probe").value, 0.35, 2.5);
+    if (R.dragAcc >= 0.18 && st > 0 && Math.hypot(p[0], p[1]) < R.R) { R.dragAcc = 0; addRing(p[0], p[1], st); }
+  });
+  c.addEventListener("pointerup", () => { R.last = null; });
+  addRing(-1.2, 0.8, 1); addRing(1.6, -1.1, 0.8, 0.9);
+}
+
+/* ============================================================
+   Fog
+   ============================================================ */
+const FOGCOL = [0.086, 0.346, 0.533];
+function drawFog() {
+  const density = +$("f-density").value, falloff = +$("f-falloff").value, start = +$("f-start").value, camOff = +$("f-cam").value, cutoff = +$("f-cut").value;
+  const k = S.land, camX = -HALF + 2, baseY = baseHeight(camX, 0, k), camY = baseY + camOff, clip = clipDistance(density, falloff, camY, baseY, start, cutoff, 3, 18, 70);
+  const [c, g] = canvasCtx("fog-view"), W = c.width, Hh = c.height, N = 380, M = 150, img = g.createImageData(N, M);
+  const yMax = Math.max(k.amplitude * 1.2, camY + 4), yMin = -2, fogc = lin255(FOGCOL);
+  const hts = []; for (let i = 0; i < N; i++) hts.push(baseHeight(-HALF + (i + 0.5) / N * SPAN, 0, k));
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+    const x = -HALF + (i + 0.5) / N * SPAN, y = yMax - (j + 0.5) / M * (yMax - yMin), o = (j * N + i) * 4, dist = Math.hypot(x - camX, y - camY);
+    let col;
+    if (clip && x - camX > clip.far) col = fogc;
+    else if (y <= hts[i]) {
+      const shade = 0.55 + 0.45 * clamp01(1 - (hts[i] - y) / 6);
+      col = mix(T.moss, [60, 50, 40], 0.3).map(v => v * shade);
+      const tau = opticalDepth([camX, camY, 0], [x, y, 0], density, falloff, baseY, start), fog = clamp01(1 - Math.exp(-tau));
+      col = mix(col, fogc, fog);
+    } else {
+      const tau = opticalDepth([camX, camY, 0], [x, y, 0], density, falloff, baseY, start), fog = clamp01(1 - Math.exp(-tau));
+      col = mix(T.sheet, fogc, Math.max(fog, 0.15));
+    }
+    img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+  }
+  const off = document.createElement("canvas"); off.width = N; off.height = M; off.getContext("2d").putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, W, Hh);
+  const X = x => (x + HALF) / SPAN * W, Y = y => (yMax - y) / (yMax - yMin) * Hh;
+  g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.beginPath(); g.arc(X(camX), Y(camY), 5, 0, 7); g.fill(); g.stroke();
+  g.font = "12px " + getComputedStyle(document.body).fontFamily; g.fillStyle = "#fff";
+  g.fillText("camera", X(camX) + 8, Y(camY) - 6);
+  if (clip) { g.setLineDash([6, 4]); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(camX + clip.far), 0); g.lineTo(X(camX + clip.far), Hh); g.stroke(); g.setLineDash([]); g.fillText(`far clip ${clip.far.toFixed(1)} m`, X(camX + clip.far) + 6, 16); }
+  g.setLineDash([2, 3]); g.strokeStyle = "rgba(255,255,255,0.6)"; g.beginPath(); g.moveTo(X(camX + start), Y(camY) - 10); g.lineTo(X(camX + start), Y(camY) + 10); g.stroke(); g.setLineDash([]);
+
+  const [c2, h] = canvasCtx("fog-curve"), W2 = c2.width, H2 = c2.height, pad = 34, D = 250;
+  const X2 = d => pad + d / D * (W2 - pad - 10), Y2 = v => H2 - 24 - v * (H2 - 40);
+  h.fillStyle = css(T.sheet); h.fillRect(0, 0, W2, H2);
+  h.strokeStyle = css(T.line); h.lineWidth = 1; h.beginPath(); h.moveTo(X2(0), Y2(0)); h.lineTo(X2(D), Y2(0)); h.moveTo(X2(0), Y2(0)); h.lineTo(X2(0), Y2(1)); h.stroke();
+  h.fillStyle = css(T.muted); h.font = "12px " + getComputedStyle(document.body).fontFamily;
+  for (const d of [0, 50, 100, 150, 200, 250]) h.fillText(`${d}`, X2(d) - 8, H2 - 6);
+  h.fillText("1", 14, Y2(1) + 4); h.fillText("0", 14, Y2(0) + 4); h.fillText("metres from camera", X2(D) - 120, Y2(1) + 12);
+  h.setLineDash([4, 3]); h.strokeStyle = css(T.amber); h.beginPath(); h.moveTo(X2(0), Y2(cutoff)); h.lineTo(X2(D), Y2(cutoff)); h.stroke(); h.setLineDash([]);
+  h.fillStyle = css(T.amber); h.fillText(`cutoff ${cutoff}`, X2(D) - 70, Y2(cutoff) - 4);
+  h.strokeStyle = css(T.water); h.lineWidth = 2.5; h.beginPath();
+  for (let i = 0; i <= 300; i++) { const d = i / 300 * D, v = Math.exp(-opticalDepth([0, camY, 0], [d, camY, 0], density, falloff, baseY, start)); i ? h.lineTo(X2(d), Y2(v)) : h.moveTo(X2(d), Y2(v)); }
+  h.stroke();
+  if (clip) { h.strokeStyle = css(T.ink); h.lineWidth = 1.5; h.beginPath(); h.moveTo(X2(clip.far), Y2(0)); h.lineTo(X2(clip.far), Y2(1)); h.stroke(); h.fillStyle = css(T.ink); h.fillText(`far ${clip.far.toFixed(1)} m`, X2(clip.far) + 4, Y2(0.92)); }
+  $("f-read").textContent = clip
+    ? `ρ at camera ${(density * fogExp(-falloff * (camY - baseY))).toFixed(4)}/m\nswallowed at ${clip.reach.toFixed(1)} m\nfar plane ${clip.far.toFixed(1)} m${clip.reach > 70 ? " (capped)" : clip.reach < 18 ? " (floored)" : ""}\nbase = her feet, ${baseY.toFixed(2)} m`
+    : `density 0: no haze,\ncameras keep their far planes`;
+}
+
+/* ============================================================
+   Wiring
+   ============================================================ */
+function syncMapKnobs() {
+  const set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event("input")); };
+  set("k-seed", S.land.seed); set("k-scale", S.land.scale); set("k-amp", S.land.amplitude); set("k-oct", S.land.octaves); set("k-sharp", S.land.cliffSharpness); set("k-hot", S.stem.hotspotThreshold);
+}
+function init() {
+  readTokens();
+  const L = S.land;
+  for (const [id, v] of [["k-seed", L.seed], ["k-scale", L.scale], ["k-amp", L.amplitude], ["k-oct", L.octaves], ["k-sharp", L.cliffSharpness], ["k-hot", S.stem.hotspotThreshold]]) $(id).value = v;
+  bind("k-seed", "o-seed", f0, v => { L.seed = v; climateSamples = []; landChanged(); });
+  bind("k-scale", "o-scale", v => v + " m", v => { L.scale = v; landChanged(); });
+  bind("k-amp", "o-amp", v => v + " m", v => { L.amplitude = v; landChanged(); });
+  bind("k-oct", "o-oct", f0, v => { L.octaves = v; landChanged(); });
+  bind("k-sharp", "o-sharp", f1, v => { L.cliffSharpness = v; landChanged(); });
+  bind("k-hot", "o-hot", v => v + " m", v => { S.stem.hotspotThreshold = v; drawMap(); drawCliff(); recomputeScatterSoon(); });
+  $("k-reset").addEventListener("click", () => {
+    Object.assign(S.land, SCENE.land); S.stem = { ...SCENE.stem }; S.biome = { ...SCENE.biome, bands: SCENE.bands3 };
+    for (const [id, v] of [["s-spacing", 8], ["s-thr", 0], ["s-scatter", 16], ["s-reach", 7], ["b-scale", 50], ["b-feather", 0.18]]) { $(id).value = v; $(id).dispatchEvent(new Event("input")); }
+    $("b-count").value = "3"; syncMapKnobs();
+  });
+  bind("p-oct", "po-oct", f0, drawPerlin); bind("p-zoom", "po-zoom", f0, drawPerlin);
+  $("p-cubic").addEventListener("change", drawPerlin); $("p-arrows").addEventListener("change", drawPerlin);
+  bind("c-row", "co-row", v => v + " m", drawCliff);
+  bind("m-cells", "mo-cells", f0, drawMesh);
+  bind("b-scale", "bo-scale", v => v + " m", v => { S.biome.biomeScale = v; climateSamples = []; drawMap(); drawClimate(null); recomputeScatterSoon(); });
+  bind("b-feather", "bo-feather", f2, v => { S.biome.feather = v; drawMap(); drawClimate(null); recomputeScatterSoon(); });
+  $("b-count").addEventListener("change", () => { S.biome.bands = $("b-count").value === "4" ? SCENE.bands4 : SCENE.bands3; drawMap(); drawClimate(null); recomputeScatterSoon(); });
+  bind("s-spacing", "so-spacing", v => v + " m", v => { S.stem.spacing = v; recomputeScatterSoon(); });
+  bind("s-thr", "so-thr", f2, v => { S.stem.noiseThreshold = v; recomputeScatterSoon(); });
+  bind("s-scatter", "so-scatter", v => v + " m", v => { S.stem.scatterScale = v; recomputeScatterSoon(); drawStemZoom(); });
+  bind("s-reach", "so-reach", v => v + " m", v => { S.stem.cliffReach = v; recomputeScatterSoon(); });
+  for (const id of ["g-width", "g-height", "g-neck", "g-rim", "g-depth", "g-roll"]) bind(id, "go-" + id.slice(2), f2, () => {});
+  bind("g-seed", "go-seed", f0, () => {});
+  bind("r-speed", "ro-speed", v => v.toFixed(1) + " m/s", () => {}); bind("r-life", "ro-life", v => v + " s", () => {}); bind("r-probe", "ro-probe", v => v.toFixed(2) + " m/s", () => kickRipple());
+  for (const [id, fmt] of [["f-density", v => v.toFixed(3)], ["f-falloff", v => v.toFixed(3)], ["f-start", v => v.toFixed(1) + " m"], ["f-cam", v => v.toFixed(1) + " m"], ["f-cut", v => v.toFixed(3)]]) bind(id, "fo-" + id.slice(2), fmt, drawFog);
+  wireMap(); wireGoblet(); wireRipple();
+  computeHeights(); drawMap(); drawPerlin(); drawCliff(); drawMesh(); drawClimate(null); drawGoblet(); drawFog(); drawStemZoom();
+  recomputeScatter();
+  const redrawAll = () => { readTokens(); drawMap(); drawPerlin(); drawCliff(); drawClimate(null); drawGoblet(); drawFog(); drawStemZoom(); kickRipple(); };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redrawAll);
+  new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+</script>
+<script>/* kept page: ?m=MODULE shows that module's instruments alone (tools/keep.py) */
+(function () {
+  var m = new URLSearchParams(location.search).get("m");
+  if (!m) return;
+  function tell(msg) {
+    msg.keptDemo = m;
+    var local = location.protocol === "file:" || location.origin === "null";
+    if (parent !== window) parent.postMessage(msg, local ? "*" : location.origin);
+  }
+  function only() {
+    var sec = document.getElementById(m);
+    var keep = sec ? Array.prototype.slice.call(sec.querySelectorAll(".inst")) : [];
+    keep = keep.filter(function (k) { return !keep.some(function (o) { return o !== k && o.contains(k); }); });
+    if (!keep.length) { document.documentElement.style.display = "none"; tell({ none: true }); return; }
+    var path = new Set();
+    keep.forEach(function (k) { for (var e = k.parentElement; e; e = e.parentElement) path.add(e); });
+    path.forEach(function (p) {
+      Array.prototype.forEach.call(p.children, function (c) {
+        if (path.has(c) || keep.indexOf(c) >= 0 || /^(SCRIPT|STYLE|HEAD|LINK|META|TITLE)$/.test(c.tagName)) return;
+        c.style.setProperty("display", "none", "important");
+      });
+      if (p === document.documentElement) return;
+      ["margin", "padding"].forEach(function (k) { p.style.setProperty(k, "0", "important"); });
+      p.style.setProperty("display", "block", "important");
+      p.style.setProperty("max-width", "none", "important");
+      p.style.setProperty("position", "static", "important");
+    });
+    keep.forEach(function (k, i) { k.style.marginTop = i ? "12px" : "0"; });
+    if (parent !== window) document.documentElement.style.setProperty("overflow", "hidden", "important");
+    // The page's width rules (its layout breakpoints) follow the holding page's width, not the
+    // frame's, so the instruments are laid out as the live ones are (not possible from file://).
+    var rules = [];
+    try {
+      var pm = parent !== window && parent.matchMedia.bind(parent);
+      if (pm) Array.prototype.forEach.call(document.styleSheets, function (sh) {
+        try {
+          Array.prototype.forEach.call(sh.cssRules, function (r) {
+            if (r.media && /width/.test(r.media.mediaText)) rules.push([r, r.media.mediaText]);
+          });
+        } catch (e) { /* a sheet from another origin */ }
+      });
+    } catch (e) { rules = []; }
+    function follow() {
+      rules.forEach(function (x) {
+        var want = pm(x[1]).matches ? "all" : "not all";
+        if (x[0].media.mediaText !== want) x[0].media.mediaText = want;
+      });
+    }
+    if (rules.length) { follow(); addEventListener("resize", follow); }  // the frame resizes as the page does
+    keep.forEach(function (k) {
+      k.addEventListener("click", function (ev) {
+        var a = ev.target.closest && ev.target.closest('a[href^="#"]');
+        if (a) { ev.preventDefault(); tell({ go: a.getAttribute("href") }); }
+      });
+    });
+    function size() {
+      var bottom = 0;
+      keep.forEach(function (k) { bottom = Math.max(bottom, k.getBoundingClientRect().bottom + window.scrollY); });
+      tell({ h: Math.ceil(bottom) + 2 });
+    }
+    size();
+    if (window.ResizeObserver) new ResizeObserver(size).observe(document.body);
+    setTimeout(size, 600); setTimeout(size, 2000);
+  }
+  if (document.readyState === "complete") only(); else addEventListener("load", only);
+})();
+</script>
+</body>
+</html>
