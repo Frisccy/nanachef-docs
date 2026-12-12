@@ -1,0 +1,2977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nanachef — Interactive System Design Visualizer</title>
+  <style>
+    :root {
+      --bg-dark: #0f0d0b;
+      --bg-card: #181411;
+      --bg-card-hover: #221c17;
+      --bg-subtle: #14110e;
+      --border: #322920;
+      --border-bright: #524334;
+      --text-main: #f5ede0;
+      --text-muted: #a39582;
+      --text-dim: #6e6456;
+      
+      --gold: #e5b849;
+      --gold-glow: rgba(229, 184, 73, 0.25);
+      --cyan-ghost: #5ec0df;
+      --green-tidy: #7ed492;
+      --purple-smoke: #b187e8;
+      --coral-physics: #ea7a70;
+      --blue-cam: #7aa5eb;
+      --orange-cook: #f08c4a;
+      
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Navigation */
+    header {
+      background: #15110d;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      z-index: 100;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, var(--gold), #d9822b);
+      color: #120e08;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      letter-spacing: 0.05em;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
+    }
+    .brand-title span {
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      background: #0d0b09;
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 6px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .tab-btn.active {
+      background: var(--gold);
+      color: #16120b;
+      box-shadow: 0 2px 8px var(--gold-glow);
+    }
+
+    .search-wrap {
+      margin-left: auto;
+      position: relative;
+    }
+
+    .search-wrap input {
+      background: #201a14;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 12px 6px 30px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      width: 220px;
+      outline: none;
+      transition: border-color 0.2s ease, width 0.2s ease;
+    }
+
+    .search-wrap input:focus {
+      border-color: var(--gold);
+      width: 280px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      fill: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Main View Area */
+    main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tab-content {
+      display: none;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+    }
+
+    .tab-content.active {
+      display: flex;
+    }
+
+    /* Common Card Styles */
+    .panel-container {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 28px 24px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .hero-banner {
+      background: linear-gradient(135deg, rgba(229, 184, 73, 0.12) 0%, rgba(20, 16, 12, 0.6) 100%);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-text h2 {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .hero-text p {
+      color: var(--text-muted);
+      font-size: 15px;
+      max-width: 800px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    @media (max-width: 1000px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: var(--border-bright);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-gold { background: rgba(229, 184, 73, 0.2); color: var(--gold); border: 1px solid rgba(229, 184, 73, 0.4); }
+    .badge-blue { background: rgba(122, 165, 235, 0.2); color: var(--blue-cam); border: 1px solid rgba(122, 165, 235, 0.4); }
+    .badge-coral { background: rgba(234, 122, 112, 0.2); color: var(--coral-physics); border: 1px solid rgba(234, 122, 112, 0.4); }
+    .badge-green { background: rgba(126, 212, 146, 0.2); color: var(--green-tidy); border: 1px solid rgba(126, 212, 146, 0.4); }
+    .badge-purple { background: rgba(177, 135, 232, 0.2); color: var(--purple-smoke); border: 1px solid rgba(177, 135, 232, 0.4); }
+
+    .plain-english-box {
+      background: #1f1913;
+      border-left: 3px solid var(--gold);
+      padding: 12px 16px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 13.5px;
+      color: #ede2d0;
+    }
+
+    .plain-english-box strong {
+      color: var(--gold);
+    }
+
+    .code-tag {
+      font-family: var(--font-mono);
+      background: #110e0b;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--cyan-ghost);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Interactive Simulators Canvas & Controls */
+    .sim-container {
+      background: #0d0b09;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sim-canvas {
+      width: 100%;
+      height: 280px;
+      background: radial-gradient(circle at center, #1b1611 0%, #0d0b09 75%);
+      display: block;
+    }
+
+    .sim-controls {
+      background: #15110d;
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .ctrl-group label {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    input[type="range"] {
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .btn-action {
+      background: #282119;
+      color: var(--text-main);
+      border: 1px solid var(--border-bright);
+      padding: 5px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-action:hover {
+      background: var(--gold);
+      color: #120e09;
+      border-color: var(--gold);
+    }
+
+    /* Architecture Graph View */
+    #tab-map {
+      height: 100%;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    #tab-map.active {
+      display: flex;
+      flex-direction: row;
+    }
+
+    #graph-view {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+    }
+
+    #graph-canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 30% 30%, #1a140f 0%, #0d0b09 80%);
+    }
+
+    #graph-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #graph-canvas:active {
+      cursor: grabbing;
+    }
+
+    .graph-overlay-tools {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      gap: 8px;
+      background: rgba(22, 17, 13, 0.9);
+      backdrop-filter: blur(8px);
+      padding: 6px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    .graph-filter-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .graph-filter-btn.active {
+      background: #2c2217;
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+
+    .graph-sidebar {
+      background: var(--bg-card);
+      border-left: 1px solid var(--border);
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 10;
+    }
+
+    .side-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .side-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .side-section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .conn-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .conn-item {
+      background: #1f1914;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .conn-arrow {
+      color: var(--gold);
+      font-weight: bold;
+    }
+
+    /* Rosetta Stone Dictionary */
+    .dictionary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dict-entry {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 800px) {
+      .dict-entry { grid-template-columns: 1fr; gap: 10px; }
+      #graph-view { grid-template-columns: 1fr; }
+      .graph-sidebar { display: none; }
+    }
+
+    .dict-term {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .dict-meta {
+      font-size: 11px;
+      color: var(--cyan-ghost);
+      font-family: var(--font-mono);
+      margin-top: 4px;
+    }
+
+    .dict-desc p {
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .dict-analogy {
+      background: #201912;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: #dfd2be;
+      border-left: 2px solid var(--gold);
+    }
+
+    /* Interactive Live Indicator */
+    .live-pulse {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38ef7d;
+      box-shadow: 0 0 8px #38ef7d;
+      margin-right: 4px;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.4; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.15); }
+      100% { opacity: 0.4; transform: scale(0.9); }
+    }
+
+    /* Key visualizer badge */
+    .key-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      background: #2a2219;
+      border: 1px solid #4a3c2c;
+      border-bottom: 2px solid #382c1e;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Spaghetti & Glue Explorer Styles */
+    .chain-picker {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 4px 0 12px 0;
+    }
+    .chain-card-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      cursor: pointer;
+      text-align: left;
+      min-width: 230px;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chain-card-btn:hover {
+      border-color: var(--gold);
+      background: var(--bg-card-hover);
+    }
+    .chain-card-btn.active {
+      border-color: #f08c4a;
+      background: rgba(240, 140, 74, 0.12);
+      box-shadow: 0 0 12px rgba(240, 140, 74, 0.2);
+    }
+    .chain-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--text-main);
+    }
+    .chain-card-btn.active .chain-title {
+      color: #f08c4a;
+    }
+    .chain-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .flow-pipeline {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 14px 4px;
+    }
+    .flow-step {
+      background: #191410;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      min-width: 200px;
+      max-width: 250px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+    .flow-step.active-step {
+      border-color: #f08c4a;
+      box-shadow: 0 0 10px rgba(240, 140, 74, 0.25);
+    }
+    .flow-step-num {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gold);
+    }
+    .flow-step-script {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--cyan-ghost);
+      font-weight: 600;
+    }
+    .flow-step-action {
+      font-size: 12.5px;
+      color: #ede2d0;
+    }
+    .flow-step-var {
+      background: #0f0c0a;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #f08c4a;
+      border: 1px solid rgba(240, 140, 74, 0.2);
+      word-break: break-all;
+    }
+    .flow-arrow-sep {
+      color: var(--gold);
+      font-size: 20px;
+      font-weight: bold;
+      align-self: center;
+      flex-shrink: 0;
+    }
+
+    .spaghetti-gauge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #201912;
+      border: 1px solid rgba(240, 140, 74, 0.3);
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+    }
+    .gauge-bar-wrap {
+      flex: 1;
+      height: 10px;
+      background: #110e0b;
+      border-radius: 5px;
+      overflow: hidden;
+      position: relative;
+    }
+    .gauge-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #7ed492, #e5b849, #f08c4a, #ea7a70);
+      width: 82%;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header>
+    <div class="brand">
+      <span class="brand-badge">SYSTEM ARCHITECTURE</span>
+      <div class="brand-title">Nanachef <span>Engine Visualizer</span></div>
+    </div>
+
+    <div class="nav-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="tab-map">🗺️ System Map</button>
+      <button class="tab-btn" data-tab="tab-spaghetti" style="border: 1px solid rgba(240, 140, 74, 0.45); color: #f08c4a;">🍝 Spaghetti & Glue</button>
+      <button class="tab-btn" data-tab="tab-camera">🎥 Camera</button>
+      <button class="tab-btn" data-tab="tab-input">🎮 Inputs</button>
+      <button class="tab-btn" data-tab="tab-locomotion">🏃 Locomotion & Physics</button>
+      <button class="tab-btn" data-tab="tab-hands">🧤 Hands & Pickup</button>
+      <button class="tab-btn" data-tab="tab-kitchen">🍳 Kitchen & Cooking</button>
+      <button class="tab-btn" data-tab="tab-smoke">🌫️ Smoke & Mood</button>
+      <button class="tab-btn" data-tab="tab-rosetta">📖 Rosetta Stone</button>
+    </div>
+
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <input type="text" id="global-search" placeholder="Search modules, scripts, rules..." />
+    </div>
+  </header>
+
+  <!-- Main View Container -->
+  <main>
+
+    <!-- ========================================== -->
+    <!-- TAB 1: ARCHITECTURE MAP (NODE GRAPH)       -->
+    <!-- ========================================== -->
+    <section id="tab-map" class="tab-content active" style="flex-direction: row;">
+      <div id="graph-view">
+        <div id="graph-canvas-container">
+          <div class="graph-overlay-tools">
+            <button class="graph-filter-btn active" data-filter="all">All Modules</button>
+            <button class="graph-filter-btn" data-filter="input">Input & HUD</button>
+            <button class="graph-filter-btn" data-filter="camera">Camera & Look</button>
+            <button class="graph-filter-btn" data-filter="body">Locomotion & Rigs</button>
+            <button class="graph-filter-btn" data-filter="hands">Hands & Pickup</button>
+            <button class="graph-filter-btn" data-filter="kitchen">Kitchen & Props</button>
+            <span style="display:inline-block; width: 1px; height: 18px; background: var(--border); margin: 0 4px; align-self: center;"></span>
+            <button class="graph-filter-btn" id="btn-toggle-spaghetti" style="border-color: #f08c4a; color: #f08c4a; font-weight: bold;">🍝 Show Glue Chains</button>
+            <span style="display:inline-block; width: 1px; height: 18px; background: var(--border); margin: 0 4px; align-self: center;"></span>
+            <button class="graph-filter-btn" id="btn-zoom-in" title="Zoom in">➕</button>
+            <button class="graph-filter-btn" id="btn-zoom-out" title="Zoom out">➖</button>
+            <button class="graph-filter-btn" id="btn-zoom-reset" title="Reset View">⟲ Center</button>
+          </div>
+          <canvas id="graph-canvas"></canvas>
+        </div>
+
+        <aside class="graph-sidebar" id="graph-sidebar">
+          <div>
+            <span class="badge badge-gold" id="node-badge">SELECT A NODE</span>
+            <h3 class="side-title" id="node-title" style="margin-top: 6px;">Nanachef Architecture</h3>
+            <p class="side-subtitle" id="node-script">Click any node to see how it works in plain terms.</p>
+          </div>
+
+          <div class="plain-english-box" id="node-plain">
+            <strong>Golden Architectural Rule:</strong> Each moving entity has exactly <em>one writer</em>. Other systems may only read. If two scripts write to the same transform, the object jitters or teleports.
+          </div>
+
+          <div>
+            <div class="side-section-title">Why it exists (Problem Solved)</div>
+            <p id="node-why" style="font-size: 13px; color: var(--text-muted);">
+              Nanachef separates rendering, physics, and intent so VR and Desktop feel equally smooth and responsive without fighting each other.
+            </p>
+          </div>
+
+          <div>
+            <div class="side-section-title">Data Connections</div>
+            <div class="conn-list" id="node-connections">
+              <div class="conn-item"><span class="conn-arrow">➔</span> Click any circle on the canvas to inspect incoming and outgoing data flow.</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: CAMERA SUBSYSTEM                    -->
+    <!-- ========================================== -->
+    <section id="tab-camera" class="tab-content">
+      <div class="panel-container">
+        <div class="hero-banner">
+          <div class="hero-text">
+            <h2>🎥 The Camera System</h2>
+            <p>
+              Nanachef uses Cinemachine to create a smooth, floating boom arm over Nanachi's right shoulder. It automatically dodges out of your way when aiming, switches seamlessly to a close seat for VR, and tracks her chest bone so crouching never breaks framing.
+            </p>
+          </div>
+          <span class="badge badge-blue">NanachiFollowCamera.cs</span>
+        </div>
+
+        <!-- Interactive Camera Simulator -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="live-pulse"></span>
+              Live Interactive Simulator: Camera Boom & Pitch Side-Step
+            </div>
+            <span class="badge badge-gold">Interactive 2D Sim</span>
+          </div>
+
+          <p style="color: var(--text-muted); font-size: 13.5px;">
+            Adjust the <strong>Pitch Slider</strong> to look up at the ceiling or down at the cooking pot. Notice the <strong>Pitch Side-Step</strong> in action: Nanachi automatically slides to the left so her big bunny ears and body don't block what your crosshair is pointing at!
+          </p>
+
+          <div class="sim-container">
+            <canvas id="cam-sim-canvas" class="sim-canvas"></canvas>
+            <div class="sim-controls">
+              <div class="ctrl-group">
+                <label for="cam-pitch">Look Pitch:</label>
+                <input type="range" id="cam-pitch" min="-35" max="70" value="0" />
+                <span id="cam-pitch-val" class="code-tag">0°</span>
+              </div>
+              <div class="ctrl-group">
+                <label>Mode:</label>
+                <button class="btn-action" id="cam-mode-desktop">Desktop Boom (1.60m)</button>
+                <button class="btn-action" id="cam-mode-vr">VR Close Shot (1.15m)</button>
+              </div>
+              <div class="ctrl-group">
+                <label for="cam-duck">Stance:</label>
+                <button class="btn-action" id="cam-toggle-duck">Toggle Crouch / Duck</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Camera Design Deep Dive Cards -->
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🦴 Chest Bone Tracking</div>
+              <span class="badge badge-blue">Framing</span>
+            </div>
+            <div class="plain-english-box">
+              <strong>In Plain English:</strong> The camera doesn't follow the character's feet; it tethers to her <em>chest bone</em>.
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              When Nanachi crouches or trips onto the bed, her chest naturally drops toward the floor. Because Cinemachine tracks the bone itself rather than the root coordinate, the camera gracefully sinks down with her without needing any custom crouch-handling code.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🕶️ The VR Close Seat</div>
+              <span class="badge badge-purple">VR vs Desktop</span>
+            </div>
+            <div class="plain-english-box">
+              <strong>In Plain English:</strong> Desktop stands back; VR steps up close.
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              On desktop, you sit 1.6 meters back so mouse aiming can see the whole table. But in a VR headset, 1.6m feels like standing awkwardly across the room from her! The camera switches to <code class="code-tag">CM VrSeat</code> at 1.15m with a slight lift so you feel right beside her.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🪞 XrMirrorCinemachine</div>
+              <span class="badge badge-gold">Matrix Chain</span>
+            </div>
+            <div class="plain-english-box">
+              <strong>In Plain English:</strong> The headset rides the boom without fighting Cinemachine.
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              Unity XR calculates eye views relative to the camera's parent rig. Writing directly to the camera breaks in VR. So <code class="code-tag">XrMirrorCinemachine</code> moves the <em>camera rig</em> to the cinema boom's origin, and lets your head motion stack naturally on top.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: INPUT SUBSYSTEM                     -->
+    <!-- ========================================== -->
+    <section id="tab-input" class="tab-content">
+      <div class="panel-container">
+        <div class="hero-banner">
+          <div class="hero-text">
+            <h2>🎮 The Input Pipeline</h2>
+            <p>
+              One unified pipeline handles VR thumbsticks, Xbox gamepads, and Desktop keyboard & mouse. A strict priority ladder prevents ghost devices from hijacking sessions, and an ingenious fix resolves WebGL keyboard stutters.
+            </p>
+          </div>
+          <span class="badge badge-gold">GameplayInput.cs & NanachefInput.cs</span>
+        </div>
+
+        <div class="grid-2">
+          <!-- Interactive Input Hierarchy Sandbox -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="live-pulse"></span>
+                Device Priority Ladder & Deadzone Tester
+              </div>
+              <span class="badge badge-gold">Interactive</span>
+            </div>
+            <p style="color: var(--text-muted); font-size: 13px;">
+              Move the virtual stick below. Notice how the radial deadzone of <strong>0.20</strong> ignores minor stick drift, then smoothly rescales deflection to 1.0.
+            </p>
+            
+            <div class="sim-container" style="height: 230px; display: flex; flex-direction: row; align-items: center; justify-content: space-around; padding: 20px;">
+              <!-- Joystick Area -->
+              <div style="text-align: center;">
+                <div id="virtual-stick-base" style="width: 130px; height: 130px; border-radius: 50%; background: #201a14; border: 2px dashed #4d3d2e; position: relative; cursor: pointer; margin: 0 auto;">
+                  <div id="stick-deadzone-circle" style="width: 52px; height: 52px; border-radius: 50%; background: rgba(234, 122, 112, 0.15); border: 1px solid var(--coral-physics); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none;"></div>
+                  <div id="virtual-stick-nub" style="width: 44px; height: 44px; border-radius: 50%; background: var(--gold); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); box-shadow: 0 2px 10px rgba(0,0,0,0.5);"></div>
+                </div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">Drag to emulate stick</div>
+              </div>
+
+              <!-- Output Readout -->
+              <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
+                <div>Active Device: <span id="input-active-device" class="badge badge-gold">XR Thumbstick</span></div>
+                <div>Raw Input: <span id="input-raw-val" class="code-tag">(0.00, 0.00)</span></div>
+                <div>Clean Output: <span id="input-clean-val" class="code-tag" style="color: var(--green-tidy);">(0.00, 0.00)</span></div>
+                <div>Sprint Latch: <span id="input-sprint-val" class="badge badge-blue">Walk</span></div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+              <button class="btn-action" id="btn-device-xr">Simulate XR Stick</button>
+              <button class="btn-action" id="btn-device-pad">Simulate Gamepad</button>
+              <button class="btn-action" id="btn-device-kb">Simulate Keyboard (WASD)</button>
+            </div>
+          </div>
+
+          <!-- The WebGL Keyboard Repeat Fix -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">⚡ The WebGL Key-Hitch Problem & Fix</div>
+              <span class="badge badge-coral">Ingenious Hack</span>
+            </div>
+            
+            <div class="plain-english-box">
+              <strong>The Problem:</strong> When playing in a web browser, holding <span class="key-badge">W</span> sends constant operating system "key-repeat" events to Unity's new Input System, producing severe framerate micro-stutters and hitching.
+            </div>
+
+            <p style="font-size: 13px; color: var(--text-muted);">
+              <strong>The Solution in <code class="code-tag">NanachefInput.cs</code>:</strong> At startup, the game completely <em>disables (silences)</em> the Input System's virtual Keyboard device! Desktop gameplay reads directly from classic <code class="code-tag">UnityEngine.Input.GetKey()</code> which has zero stutter, while VR headsets keep running on the modern Input System actions.
+            </p>
+
+            <div style="background: #110e0b; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); font-family: var(--font-mono); font-size: 12px; color: #a9b7c6;">
+              <span style="color: #6a8759;">// Silence keyboard device to kill repeat hitches</span><br/>
+              <span style="color: #cc7832;">InputSystem.DisableDevice</span>(keyboardDevice);<br/>
+              <span style="color: #6a8759;">// Sample classic Input for smooth WASD</span><br/>
+              <span style="color: #cc7832;">bool</span> moving = Input.GetKey(KeyCode.W);
+            </div>
+          </div>
+        </div>
+
+        <!-- Priority Ladder Overview -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🪜 Device Priority: Why XR > Gamepad > Keyboard?</div>
+            <span class="badge badge-gold">Safety Policy</span>
+          </div>
+          <p style="font-size: 13.5px; color: var(--text-muted);">
+            If you play in a Meta Quest headset with a Bluetooth keyboard nearby, stray key chatter or Bluetooth pinging could take control of Nanachi and pull her away. By strictly evaluating <strong>XR Stick first</strong>, followed by <strong>Gamepad</strong>, and finally <strong>Keyboard</strong> only if no controller is active, the game guarantees that physical hands always take precedence.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: LOCOMOTION & DUAL RIG PHYSICS       -->
+    <!-- ========================================== -->
+    <section id="tab-locomotion" class="tab-content">
+      <div class="panel-container">
+        <div class="hero-banner">
+          <div class="hero-text">
+            <h2>🏃 Locomotion & Dual-Rig Physics</h2>
+            <p>
+              Nanachi is driven by two simultaneous bodies: an invisible "Ghost" puppet that poses smoothly, and a physical "Ragdoll" puppet that bumps into the hideout. At her base sits an invisible bowling ball that rolls across rugs and glides over door thresholds.
+            </p>
+          </div>
+          <span class="badge badge-coral">SphereMover.cs & DynamicPoseSyncer</span>
+        </div>
+
+        <!-- Interactive Physics Sandbox -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="live-pulse"></span>
+              Interactive Locomotion Sandbox: Step Assist & Knockdown
+            </div>
+            <span class="badge badge-coral">Live 2D Physics Sim</span>
+          </div>
+
+          <p style="color: var(--text-muted); font-size: 13.5px;">
+            Click <strong>Walk Forward</strong> to see how the bottom physics sphere rolls and uses <strong>Step Assist (0.38m)</strong> to pop up over the ledge. Click <strong>Trigger Hard Impact</strong> to watch her tumble into a limp ragdoll, and notice how the walk ball chases where she landed so her get-up starts in place!
+          </p>
+
+          <div class="sim-container">
+            <canvas id="physics-sim-canvas" class="sim-canvas"></canvas>
+            <div class="sim-controls">
+              <button class="btn-action" id="btn-phys-walk">Walk Forward</button>
+              <button class="btn-action" id="btn-phys-step">Toggle 0.35m Curb / Wall</button>
+              <button class="btn-action" id="btn-phys-knockdown" style="border-color: var(--coral-physics); color: var(--coral-physics);">💥 Trigger Hard Impact (Knockdown)</button>
+              <button class="btn-action" id="btn-phys-getup">Stand Up (GetUp)</button>
+              <button class="btn-action" id="btn-phys-reset">Reset Position</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Core Mechanics Breakdown -->
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🔮 The MoverSphere Ball</div>
+              <span class="badge badge-coral">SphereMover</span>
+            </div>
+            <div class="plain-english-box">
+              <strong>In Plain English:</strong> Instead of a stiff capsule, she rides on an invisible rolling ball.
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              A ball with <code class="code-tag">radius = 0.189m</code> touches the ground. Above it, a capsule pill stops her chest from walking into counters. Ground smoothing filters out minor floor seams so her head doesn't vibrate.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🧗 0.38m Step Assist</div>
+              <span class="badge badge-gold">Geometry Pop</span>
+            </div>
+            <div class="plain-english-box">
+              <strong>In Plain English:</strong> Little curbs become ramps; walls stop her cold.
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              Physics balls get stuck on 2cm door steps. When a step is below <code class="code-tag">maxStepHeight = 0.38m</code>, velocity is pitched upwards at 20°, smoothly popping her over the curb. If the obstacle hits her torso, the assist turns off.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🪆 Ghost vs Physical Rig</div>
+              <span class="badge badge-blue">Active Ragdoll</span>
+            </div>
+            <div class="plain-english-box">
+              <strong>In Plain English:</strong> Ghost shows how she wants to stand; Ragdoll is what hits walls.
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              <code class="code-tag">Ghost_Rig</code> has no physics and animates freely. <code class="code-tag">Physical_Rig</code> has rigidbodies connected by <code class="code-tag">ConfigurableJoint</code> springs that tirelessly pull her limbs to match the ghost!
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 5: HANDS & PICKUP                      -->
+    <!-- ========================================== -->
+    <section id="tab-hands" class="tab-content">
+      <div class="panel-container">
+        <div class="hero-banner">
+          <div class="hero-text">
+            <h2>🧤 Hands, Grabbing & Tidying</h2>
+            <p>
+              Nanachi never teleports items into an inventory. You guide her hands, she physically carries objects, and when you release them near their shelf, they glide smoothly home.
+            </p>
+          </div>
+          <span class="badge badge-gold">VrArmGuide.cs & PropHome.cs</span>
+        </div>
+
+        <div class="grid-2">
+          <!-- The Pickup State Machine -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🔄 Mouse Hand State Machine</div>
+              <span class="badge badge-blue">VrArmGuide</span>
+            </div>
+            <p style="color: var(--text-muted); font-size: 13.5px;">
+              Each arm operates independently through a strict 4-stage lifecycle:
+            </p>
+
+            <div style="display: flex; flex-direction: column; gap: 10px; margin: 10px 0;">
+              <div style="background: #1f1912; padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--text-muted);">
+                <strong>1. Idle:</strong> Arms hang naturally beside her torso, matching her walking stride.
+              </div>
+              <div style="background: #1f1912; padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--cyan-ghost);">
+                <strong>2. Reaching:</strong> You clicked a grabbable prop. The robotic walk cycle turns off, and her hand reaches towards the item using Wrist Inverse Kinematics (IK).
+              </div>
+              <div style="background: #1f1912; padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--gold);">
+                <strong>3. Carrying:</strong> Palm touches the item. It turns kinematic, anchors to her palm, and switches to the <code class="code-tag">HeldProp</code> layer.
+              </div>
+              <div style="background: #1f1912; padding: 10px 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--green-tidy);">
+                <strong>4. Placing / Gliding:</strong> If released within 0.35m of its shelf, the prop smoothsteps into its original pose and increments the room's Tidy Score!
+              </div>
+            </div>
+          </div>
+
+          <!-- Latch vs Grab & The HeldProp Layer -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🛡️ Two Brilliant Engineering Details</div>
+              <span class="badge badge-gold">Gotchas Solved</span>
+            </div>
+
+            <div class="plain-english-box">
+              <strong>1. Latch is NOT Grab:</strong>
+              <div style="margin-top: 4px; color: var(--text-muted); font-size: 13px;">
+                In VR, <em>Latch</em> means your IRL hand binds to her wrist and drags it with no teleportation. <em>Grab</em> means picking up a cup. Keeping these separate is why clenching your fist doesn't accidentally suck random kitchen spoons into your hand!
+              </div>
+            </div>
+
+            <div class="plain-english-box" style="border-left-color: var(--blue-cam); margin-top: 10px;">
+              <strong>2. The HeldProp Layer Camera Fix:</strong>
+              <div style="margin-top: 4px; color: var(--text-muted); font-size: 13px;">
+                When Nanachi carries a pan, it sits 40cm off her chest. That is directly between her and the camera boom! If the pan stayed on the default layer, the camera's wall-dodger would think the pan is a giant concrete wall and slam the camera right into the back of her head. Moving held items to <code class="code-tag">HeldProp</code> makes the camera ignore them while keeping room collisions intact!
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 6: KITCHEN & COOKING                   -->
+    <!-- ========================================== -->
+    <section id="tab-kitchen" class="tab-content">
+      <div class="panel-container">
+        <div class="hero-banner">
+          <div class="hero-text">
+            <h2>🍳 The Kitchen & Cooking Loop</h2>
+            <p>
+              Cooking in Nanachef isn't a fake UI popup—it is a physical simulation. A procedural hollow bowl is lathed at runtime so food stays inside the wok, and stove burners radiate heat to brown ingredients.
+            </p>
+          </div>
+          <span class="badge badge-orange">CookingPot.cs & PotBowl.cs</span>
+        </div>
+
+        <!-- Interactive Pot & Cooking Simulator -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="live-pulse"></span>
+              Live Kitchen Simulator: Lathed Bowl Collider & Cooking
+            </div>
+            <span class="badge badge-orange">Interactive Sim</span>
+          </div>
+
+          <p style="color: var(--text-muted); font-size: 13.5px;">
+            PhysX does not support hollow/concave colliders on dynamic bodies. Toggle between <strong>Standard Convex Mesh</strong> (food bounces off the flat lid!) and <strong>Lathed Compound Bowl</strong> (hollow ring of 16 convex boxes). Then ignite the burner to brown the onion!
+          </p>
+
+          <div class="sim-container">
+            <canvas id="kitchen-sim-canvas" class="sim-canvas"></canvas>
+            <div class="sim-controls">
+              <button class="btn-action" id="btn-toggle-lathe">Mode: Lathed Hollow Bowl (16 boxes)</button>
+              <button class="btn-action" id="btn-drop-onion">Drop Food (Onion)</button>
+              <button class="btn-action" id="btn-toggle-burner" style="border-color: var(--orange-cook); color: var(--orange-cook);">🔥 Toggle Stove Burner (Heat)</button>
+              <span id="cook-status-badge" class="badge badge-gold" style="margin-left: auto;">Status: Raw (0%)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Details -->
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🥣 Procedural PotBowl Lathe</div>
+              <span class="badge badge-orange">Physics Trick</span>
+            </div>
+            <div class="plain-english-box">
+              <strong>In Plain English:</strong> We turn a solid lid into a real hollow cup using 16 invisible blocks.
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              Unity's PhysX engine cannot simulate concave moving bodies. If you put a convex mesh on a bowl, it forms a flat "drumhead" lid across the rim and food rolls off! <code class="code-tag">PotBowl.cs</code> lathes the mesh at Awake into a circular ring of convex boxes so food drops inside.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🧅 Cookable & Color Lerp</div>
+              <span class="badge badge-green">Shader Property</span>
+            </div>
+            <div class="plain-english-box">
+              <strong>In Plain English:</strong> Heat browns food smoothly without ruining shared materials.
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              <code class="code-tag">Cookable.cs</code> tracks cook time (4 seconds). It uses a <code class="code-tag">MaterialPropertyBlock</code> to blend from raw cream to roasted golden-brown, ensuring that heating one onion doesn't cause all onions in the scene to turn brown at once.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🏆 The Cook Secret Objective</div>
+              <span class="badge badge-gold">Easter Egg</span>
+            </div>
+            <div class="plain-english-box">
+              <strong>In Plain English:</strong> The quest goal starts locked with a strike-through until you discover it.
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              Nothing tells you the wok goes on the stove or that the onion goes in the wok. If you figure it out, the row on the quest sheet uncrosses and completes! When you exit through the bed door, everything resets for the next session.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 7: SMOKE & MOOD                        -->
+    <!-- ========================================== -->
+    <section id="tab-smoke" class="tab-content">
+      <div class="panel-container">
+        <div class="hero-banner">
+          <div class="hero-text">
+            <h2>🌫️ Atmosphere, Volumetric Smoke & Mood</h2>
+            <p>
+              The hideout contains a custom raymarched volumetric smoke box. Nanachi carves a wake through the smoke as she runs, and tidying up the room gradually warms the haze from a mysterious violet into radiant golden sunlight.
+            </p>
+          </div>
+          <span class="badge badge-purple">SmokeVolume.cs & VolumetricSmokeFeature.cs</span>
+        </div>
+
+        <!-- Interactive Smoke Sandbox -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="live-pulse"></span>
+              Interactive Smoke Field & Room Tidiness Mood
+            </div>
+            <span class="badge badge-purple">Interactive Canvas</span>
+          </div>
+
+          <p style="color: var(--text-muted); font-size: 13.5px;">
+            <strong>Drag your mouse</strong> across the field to push smoke aside (simulating <code class="code-tag">SmokeField</code> clearance trails). Move the <strong>Hideout Tidiness Slider</strong> to watch the room mood shift from moody purple into clear golden light!
+          </p>
+
+          <div class="sim-container">
+            <canvas id="smoke-sim-canvas" class="sim-canvas"></canvas>
+            <div class="sim-controls">
+              <div class="ctrl-group">
+                <label for="smoke-tidy-slider">Hideout Tidy Score:</label>
+                <input type="range" id="smoke-tidy-slider" min="0" max="100" value="15" />
+                <span id="smoke-tidy-val" class="code-tag">15% (Messy Violet)</span>
+              </div>
+              <button class="btn-action" id="btn-smoke-clear">Clear Character Wake</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📦 An Authored Box, Not World Fog</div>
+              <span class="badge badge-purple">Volumetric Box</span>
+            </div>
+            <div class="plain-english-box">
+              <strong>In Plain English:</strong> The smoke lives in an adjustable 3D shoebox placed right inside the room.
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              Rather than a global fog shader, <code class="code-tag">SmokeVolume.cs</code> defines a 3D box that feathers softly towards zero at doors and windows so smoke doesn't abruptly clip through walls. The URP render feature raymarches this volume directly in camera view.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🌊 Clearance Wake Carving</div>
+              <span class="badge badge-blue">SmokeField</span>
+            </div>
+            <div class="plain-english-box">
+              <strong>In Plain English:</strong> Moving bodies stamp invisible holes that slowly seal up behind them.
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              Every physics body moving in the smoke volume stamps its position and velocity into <code class="code-tag">SmokeField</code>. The smoke parts around Nanachi and her carried pots, then gently heals over time, creating a magical living atmosphere.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 8: PLAIN ENGLISH ROSETTA STONE         -->
+    <!-- ========================================== -->
+    <section id="tab-rosetta" class="tab-content">
+      <div class="panel-container">
+        <div class="hero-banner">
+          <div class="hero-text">
+            <h2>📖 The Plain-English Rosetta Stone</h2>
+            <p>
+              Translating complex Unity and game engine concepts into everyday, intuitive terms. Search or browse any system component below.
+            </p>
+          </div>
+          <span class="badge badge-gold">Quick Reference</span>
+        </div>
+
+        <div class="dictionary-list" id="dict-container">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 9: SPAGHETTI & GLUE EXPLORER           -->
+    <!-- ========================================== -->
+    <section id="tab-spaghetti" class="tab-content">
+      <div class="panel-container">
+        <div class="hero-banner" style="background: linear-gradient(135deg, rgba(240, 140, 74, 0.15) 0%, rgba(20, 16, 12, 0.7) 100%); border-color: rgba(240, 140, 74, 0.4);">
+          <div class="hero-text">
+            <h2 style="color: #f08c4a;">🍝 The "Spaghetti & Glue" Logic Explorer</h2>
+            <p>
+              Games aren't clean enterprise microservices. Under the hood, game engines have hard physics & rendering constraints, forcing real-time "glue" code to tie systems together. Select any causality chain below to watch the reactive domino effect unfold across scripts.
+            </p>
+          </div>
+          <span class="badge" style="background: rgba(240, 140, 74, 0.2); color: #f08c4a; border: 1px solid #f08c4a;">6 REASONED HACKS</span>
+        </div>
+
+        <!-- Chain Picker Buttons -->
+        <div>
+          <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); font-weight: 700; margin-bottom: 8px;">
+            Select a Reactive Causality Chain:
+          </div>
+          <div class="chain-picker" id="chain-picker">
+            <button class="chain-card-btn active" data-chain="0">
+              <div class="chain-title">1. Tidy ➔ Room Lighting Mood</div>
+              <div class="chain-sub">PropHome ➔ PropTidyHud ➔ SmokeVolume ➔ URP Shader</div>
+            </button>
+            <button class="chain-card-btn" data-chain="1">
+              <div class="chain-title">2. Carried Pan ➔ Camera Anti-Slap</div>
+              <div class="chain-sub">VrArmGuide ➔ Grabbable ➔ HeldProp Layer ➔ Deoccluder</div>
+            </button>
+            <button class="chain-card-btn" data-chain="2">
+              <div class="chain-title">3. Bed Sleep ➔ Clatter ➔ WASD</div>
+              <div class="chain-sub">WakeFromBed ➔ 121 Props ➔ RandomPush ➔ Input ➔ GetUp</div>
+            </button>
+            <button class="chain-card-btn" data-chain="3">
+              <div class="chain-title">4. Concave Wok Lathe ➔ Secret Cook</div>
+              <div class="chain-sub">PotBowl ➔ CookingPot ➔ Cookable ➔ StoveCook ➔ HUD Quest</div>
+            </button>
+            <button class="chain-card-btn" data-chain="4">
+              <div class="chain-title">5. WebGL Key Hitch ➔ Silent Device Kill</div>
+              <div class="chain-sub">InputSystem Repeat Bug ➔ NanachefInput DisableDevice ➔ GetKey</div>
+            </button>
+            <button class="chain-card-btn" data-chain="5">
+              <div class="chain-title">6. Knockdown ➔ Ball Flop Chaser</div>
+              <div class="chain-sub">SphereMover Impact ➔ Ragdoll Collapse ➔ Ball 6m/s Chase ➔ GetUp</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Reactive Pipeline Display -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" id="chain-active-title">
+              <span class="live-pulse"></span>
+              Chain 1: How Tidy Props Shift Room Atmosphere from Purple to Golden Sunlight
+            </div>
+            <span class="badge badge-gold" id="chain-active-badge">Glue Rating: Pragmatic Genius</span>
+          </div>
+
+          <p id="chain-active-desc" style="color: var(--text-muted); font-size: 13.5px;">
+            When you place items back on shelves, the room's volumetric fog shifts from an ominous violet into warm, golden sunlight. Notice how <strong>SmokeVolume</strong> directly polls <strong>PropTidyHud</strong>'s settled share rather than creating an expensive second prop-tracker!
+          </p>
+
+          <!-- Pipeline Steps Container -->
+          <div class="flow-pipeline" id="chain-pipeline-steps">
+            <!-- Dynamically populated via JS -->
+          </div>
+        </div>
+
+        <!-- Live Interactive Sandbox for Chain 1 (Tidy -> Fog Mood Shift) -->
+        <div class="card" id="spaghetti-sim-tidy">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="live-pulse"></span>
+              Live Interactive Test: Tidy Props Slider & Real-Time Lighting Lerp
+            </div>
+            <span class="badge badge-gold">Interactive Simulator</span>
+          </div>
+
+          <p style="color: var(--text-muted); font-size: 13px;">
+            Drag the <strong>Tidy Slider</strong> below. Watch how moving this single variable triggers the cross-module cascade: <code class="code-tag">PropHome</code> marks items locked ➔ <code class="code-tag">PropTidyHud</code> recalculates parked share ➔ <code class="code-tag">SmokeVolume</code> calculates <code class="code-tag">Color.Lerp()</code> ➔ GPU Shader changes the room fog and sunlight color!
+          </p>
+
+          <div class="sim-container" style="padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <!-- Left: Lighting & Mood Preview -->
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <div id="spaghetti-room-box" style="height: 160px; border-radius: var(--radius-md); border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; background: radial-gradient(circle, rgba(123, 79, 168, 0.7) 0%, rgba(20, 16, 12, 0.95) 80%); transition: background 0.15s ease;">
+                <div style="font-size: 32px; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.6));">🏠 🍳 ☀️</div>
+                <div id="spaghetti-mood-label" style="font-weight: bold; font-size: 14px; margin-top: 6px; color: #f5ede0; text-shadow: 0 2px 4px rgba(0,0,0,0.8);">
+                  Moody Purple Hideout Haze
+                </div>
+                <div id="spaghetti-hex-badge" class="code-tag" style="position: absolute; bottom: 10px; right: 10px;">
+                  Color: #7B4FA8
+                </div>
+              </div>
+
+              <div class="ctrl-group" style="width: 100%;">
+                <label for="spaghetti-tidy-slider">Settled Props Count:</label>
+                <input type="range" id="spaghetti-tidy-slider" min="0" max="121" value="12" style="flex: 1;" />
+                <span id="spaghetti-tidy-count" class="code-tag">12 / 121 (10%)</span>
+              </div>
+            </div>
+
+            <!-- Right: Live Code & Variable Inspector -->
+            <div style="background: #110e0b; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; font-family: var(--font-mono); font-size: 11.5px; color: #a9b7c6; display: flex; flex-direction: column; gap: 6px; overflow-x: auto;">
+              <div style="color: #6a8759;">// 1. PropTidyHud.cs (runs 4x per second)</div>
+              <div>int settled = <span id="code-settled-val" style="color: #6897bb;">12</span>;</div>
+              <div>float parkedShare = <span id="code-share-val" style="color: #6897bb;">0.10f</span>;</div>
+              <div style="color: #6a8759; margin-top: 6px;">// 2. SmokeVolume.cs (Update reads HUD tally directly!)</div>
+              <div>float tidy01 = PropTidyHud.ParkedShare;</div>
+              <div>Color currentFog = Color.Lerp(</div>
+              <div style="padding-left: 14px;">new Color(0.48f, 0.31f, 0.66f), <span style="color: #808080;">// violet</span></div>
+              <div style="padding-left: 14px;">new Color(0.96f, 0.82f, 0.48f), <span style="color: #808080;">// golden sun</span></div>
+              <div style="padding-left: 14px;">tidy01);</div>
+              <div style="color: #6a8759; margin-top: 6px;">// 3. VolumetricSmokeFeature.cs (GPU Shader)</div>
+              <div>cmd.SetGlobalColor(<span style="color: #6a8759;">"_SmokeTint"</span>, <span id="code-color-val" style="color: #e5b849;">currentFog</span>);</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Interactive Sandbox for Chain 2 (The Pan Camera Slap) -->
+        <div class="card" id="spaghetti-sim-pan" style="display: none;">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="live-pulse"></span>
+              Live Test: Why Carried Props Change Layers (Camera Anti-Slap Hack)
+            </div>
+            <span class="badge badge-coral">Physics vs Camera Hack</span>
+          </div>
+
+          <p style="color: var(--text-muted); font-size: 13px;">
+            A carried pan sits 40cm in front of her chest—directly in line with the camera boom. Toggle the layer hack below to see what happens when the camera boom's obstacle-detector sees vs ignores the pan!
+          </p>
+
+          <div class="sim-container">
+            <canvas id="pan-slap-canvas" class="sim-canvas" style="height: 220px;"></canvas>
+            <div class="sim-controls">
+              <button class="btn-action" id="btn-toggle-pan-hack">Toggle HeldProp Layer Bypass (Active: ON)</button>
+              <span id="pan-slap-status" class="badge badge-green" style="margin-left: auto;">Status: Smooth Boom (Pan Ignored)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- The "Why Game Dev Has Glue" Philosophical Breakdown -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🍝 Why Does Real Game Code Look Like "Glue"?</div>
+              <span class="badge badge-gold">Architecture Reality</span>
+            </div>
+            <div class="plain-english-box">
+              <strong>The Reality:</strong> In games, physics, rendering, input, and UI all run on the same computer at 90+ frames per second.
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              Enterprise software uses layers of abstract interfaces and dependency injection because servers don't care if an HTTP call takes 15 milliseconds. In a VR game, you have <strong>11 milliseconds total</strong> per frame! If <code class="code-tag">SmokeVolume</code> created an abstract event-bus listener, registered 121 individual prop observers, and allocated memory every frame, garbage collection would stutter the VR headset. Reading <code class="code-tag">PropTidyHud.ParkedShare</code> directly is 1 line of zero-allocation code.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🛡️ The Rule That Saves It: "Single Writer"</div>
+              <span class="badge badge-blue">Crucial Pattern</span>
+            </div>
+            <div class="plain-english-box" style="border-left-color: var(--blue-cam);">
+              <strong>The Rule:</strong> "Many may read, but only ONE may write."
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted);">
+              Glue code turns into destructive, bug-ridden spaghetti when multiple scripts try to change the same object (e.g. if both the walk ball and the camera tried to rotate Nanachi). Nanachef avoids this with strict discipline:
+              <br/>• <strong>Main Camera:</strong> Only Cinemachine Brain writes. Headset only reads.
+              <br/>• <strong>Walk Ball:</strong> Only SphereMover writes. Ragdoll only follows.
+              <br/>• <strong>Held Prop:</strong> Only VrArmGuide writes while carried. PropHome only writes while gliding home.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /* ========================================================================= */
+    /* 1. DATA DEFINITIONS & ROSETTA STONE ENTRIES                               */
+    /* ========================================================================= */
+    const DICTIONARY = [
+      {
+        term: "NanachiFollowCamera",
+        script: "Assets/Scripts/NanachiFollowCamera.cs",
+        category: "camera",
+        plain: "The director of the camera. Creates an over-the-shoulder boom pole that tracks her chest bone, dodges out of the way when you pitch the camera up/down, and switches to a closer seat for VR.",
+        analogy: "Like a cameraman on roller skates holding a flexible boom pole floating over her right shoulder."
+      },
+      {
+        term: "Pitch Side-Step",
+        script: "Assets/Scripts/NanachiFollowCamera.cs:L79",
+        category: "camera",
+        plain: "When aiming up at the ceiling or down at the floor, Nanachi automatically steps to the left on screen so her ears and head don't block your crosshair.",
+        analogy: "Like a friend leaning out of the movie projector's beam so you can see the screen."
+      },
+      {
+        term: "XrMirrorCinemachine",
+        script: "Assets/Scripts/XrMirrorCinemachine.cs",
+        category: "camera",
+        plain: "Synchronizes the VR headset with the Cinemachine boom. Moves the camera's parent rig so head tracking layers smoothly without fighting Cinemachine.",
+        analogy: "Placing your VR swivel chair right where the movie camera is parked."
+      },
+      {
+        term: "GameplayInput",
+        script: "Assets/Scripts/GameplayInput.cs",
+        category: "input",
+        plain: "Samples movement and look desires once per frame. Enforces device hierarchy (XR Stick > Gamepad > Keyboard) and calculates radial deadzones.",
+        analogy: "A strict referee deciding which controller gets to drive this frame."
+      },
+      {
+        term: "NanachefInput & WebGL Fix",
+        script: "Assets/Scripts/NanachefInput.cs",
+        category: "input",
+        plain: "Disables Unity's modern Input System Keyboard device on desktop to stop key-repeat stutter in WebGL, reading smooth classic GetKey() while keeping XR on modern actions.",
+        analogy: "Muting a glitchy megaphone and speaking directly into the microphone."
+      },
+      {
+        term: "SphereMover",
+        script: "Assets/Scripts/SphereMover.cs",
+        category: "body",
+        plain: "Drives player locomotion using a rolling physics ball at her feet with step assist, ground smoothing, and impact knockdown detection.",
+        analogy: "A bowling ball riding under a robot's feet that effortlessly glides over door thresholds."
+      },
+      {
+        term: "Step Assist (0.38m)",
+        script: "Assets/Scripts/SphereMover.cs:L24",
+        category: "body",
+        plain: "When an obstacle is shorter than knee-height (0.38m), motion velocity is angled upward at 20° to pop her over without snagging.",
+        analogy: "A mini ramp that only appears for small curbs, but disappears for actual walls."
+      },
+      {
+        term: "Ghost Rig vs Physical Rig",
+        script: "Assets/Scripts/DynamicPoseSyncer.cs",
+        category: "body",
+        plain: "The Ghost Rig is an invisible animation puppet that strikes ideal poses. The Physical Rig is a ragdoll with physics joints that uses spring motors to mimic the ghost.",
+        analogy: "A master martial artist (ghost) and a student (physical ragdoll) trying their best to match every pose."
+      },
+      {
+        term: "VrArmGuide & MouseHand",
+        script: "Assets/Scripts/VrArmGuide.cs",
+        category: "hands",
+        plain: "Controls hand kinematics and pickup logic. Coordinates reach, latching onto objects, grabbing props, and carrying them.",
+        analogy: "The puppeteer controlling strings attached to her wrists."
+      },
+      {
+        term: "HeldProp Layer",
+        script: "Assets/Scripts/Kitchen/Grabbable.cs:L31",
+        category: "hands",
+        plain: "When picked up, an object switches to the HeldProp layer so the camera boom's obstacle-detector ignores it, preventing the camera from slamming into her head.",
+        analogy: "Putting on a hat that makes the carried pan invisible to the camera boom."
+      },
+      {
+        term: "PotBowl (Lathed Convex Hull)",
+        script: "Assets/Scripts/Kitchen/PotBowl.cs",
+        category: "kitchen",
+        plain: "Procedurally lathes a hollow ring of 16 convex boxes at Awake so food can physically fall into and settle inside the pot.",
+        analogy: "Building a wooden bucket out of 16 curved staves because the physics engine refuses to carve a hollow hole in a tree trunk."
+      },
+      {
+        term: "Cookable & StoveCook",
+        script: "Assets/Scripts/Kitchen/Cookable.cs",
+        category: "kitchen",
+        plain: "Heats food inside a pot placed on a lit burner, blending its color to roasted brown over 4 seconds and unlocking a secret HUD quest.",
+        analogy: "Sautéing an onion until golden brown to trigger a secret chef award."
+      },
+      {
+        term: "PropHome & Tidiness",
+        script: "Assets/Scripts/Kitchen/PropHome.cs",
+        category: "kitchen",
+        plain: "Records the authored shelf position of all 121 hideout props at Awake. If dropped within 0.35m of home, glides the prop back and bumps the room score.",
+        analogy: "Magnetic shelves that attract messy toys whenever they get close enough."
+      },
+      {
+        term: "SmokeVolume & SmokeField",
+        script: "Assets/Scripts/Smoke/SmokeVolume.cs",
+        category: "smoke",
+        plain: "An authored 3D raymarched box of fog that warms from purple haze to bright sun as you tidy up, parting naturally as Nanachi runs through it.",
+        analogy: "A mystical cloud that clears into sunshine as you clean your room."
+      }
+    ];
+
+    /* ========================================================================= */
+    /* 2. GRAPH DATA (SYSTEM MAP)                                                */
+    /* ========================================================================= */
+    const GRAPH_NODES = [
+      { id: "input_sub", label: "GameplayInput", group: "input", x: 100, y: 150, r: 24, file: "GameplayInput.cs", why: "Resolves stick priority and deadzones." },
+      { id: "nanachef_in", label: "NanachefInput", group: "input", x: 100, y: 250, r: 20, file: "NanachefInput.cs", why: "Disables WebGL keyboard hitching." },
+      { id: "sphere_mover", label: "SphereMover", group: "body", x: 280, y: 200, r: 28, file: "SphereMover.cs", why: "Rolls walk ball & pops over curbs." },
+      { id: "ghost_rig", label: "Ghost Rig", group: "body", x: 440, y: 140, r: 22, file: "DynamicPoseSyncer.cs", why: "Target poses without physics collisions." },
+      { id: "phys_ragdoll", label: "Physical Ragdoll", group: "body", x: 440, y: 260, r: 26, file: "DynamicPoseSyncer.cs", why: "Joints and limbs that bump into the room." },
+      { id: "follow_cam", label: "FollowCamera", group: "camera", x: 280, y: 380, r: 28, file: "NanachiFollowCamera.cs", why: "Boom pole tracking chest bone & side-step." },
+      { id: "xr_mirror", label: "XrMirrorCinemachine", group: "camera", x: 440, y: 440, r: 22, file: "XrMirrorCinemachine.cs", why: "Headset follows boom without matrix fight." },
+      { id: "arm_guide", label: "VrArmGuide", group: "hands", x: 590, y: 200, r: 28, file: "VrArmGuide.cs", why: "Directs hand IK, reaching, latch, & grab." },
+      { id: "grabbable", label: "Grabbable", group: "hands", x: 740, y: 140, r: 22, file: "Grabbable.cs", why: "Marker for pickups, gold hover, & held layer." },
+      { id: "prop_home", label: "PropHome", group: "kitchen", x: 880, y: 140, r: 24, file: "PropHome.cs", why: "Shelf memory & smoothstep glide back." },
+      { id: "pot_bowl", label: "CookingPot (PotBowl)", group: "kitchen", x: 740, y: 280, r: 26, file: "CookingPot.cs", why: "Lathes 16 convex boxes so food drops inside." },
+      { id: "cookable", label: "Cookable & Stove", group: "kitchen", x: 880, y: 280, r: 22, file: "Cookable.cs", why: "Browning food in hot pot unlocks secret quest." },
+      { id: "hud_react", label: "HUD / Objectives", group: "input", x: 880, y: 400, r: 24, file: "Hud.cs", why: "Draws tidy count, hints, & quest checklist." },
+      { id: "smoke_vol", label: "SmokeVolume", group: "smoke", x: 590, y: 380, r: 24, file: "SmokeVolume.cs", why: "Carves wake & shifts color as room is tidied." }
+    ];
+
+    const GRAPH_EDGES = [
+      { from: "nanachef_in", to: "input_sub", label: "kill keyboard", isGlue: true, glueNote: "NanachefInput disables InputSystem keyboard to kill WebGL repeat hitches" },
+      { from: "input_sub", to: "sphere_mover", label: "wish move" },
+      { id: "look_edge", from: "input_sub", to: "follow_cam", label: "look delta" },
+      { from: "sphere_mover", to: "ghost_rig", label: "ball pos" },
+      { from: "ghost_rig", to: "phys_ragdoll", label: "spring motors" },
+      { from: "ghost_rig", to: "follow_cam", label: "chest bone frame", dashed: true },
+      { from: "follow_cam", to: "xr_mirror", label: "CinemaState" },
+      { from: "follow_cam", to: "arm_guide", label: "view origin" },
+      { from: "arm_guide", to: "ghost_rig", label: "wrist IK" },
+      { from: "arm_guide", to: "grabbable", label: "reach & grab" },
+      { from: "grabbable", to: "follow_cam", label: "HeldProp bypass", isGlue: true, glueNote: "Carried pan switches to HeldProp layer so boom ignores it and avoids camera head-slap" },
+      { from: "grabbable", to: "prop_home", label: "Take / Release" },
+      { from: "grabbable", to: "pot_bowl", label: "drop into wok" },
+      { from: "pot_bowl", to: "cookable", label: "lathed bowl", isGlue: true, glueNote: "16 compound convex boxes hold onion inside moving wok" },
+      { from: "cookable", to: "hud_react", label: "unlock cook", isGlue: true, glueNote: "Browning triggers StoveCook static event to uncross HUD quest" },
+      { from: "prop_home", to: "hud_react", label: "tidy score" },
+      { from: "prop_home", to: "smoke_vol", label: "room mood", isGlue: true, glueNote: "SmokeVolume reads HUD settled share directly to lerp violet->gold" },
+      { from: "phys_ragdoll", to: "smoke_vol", label: "stamp wake" },
+      { from: "sphere_mover", to: "phys_ragdoll", label: "ball chase flop", isGlue: true, glueNote: "Walk ball chases collapsed ragdoll at 6m/s so get-up starts in place" }
+    ];
+
+    /* ========================================================================= */
+    /* 3. TAB NAVIGATION                                                         */
+    /* ========================================================================= */
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        tabButtons.forEach(b => b.classList.remove('active'));
+        tabContents.forEach(c => c.classList.remove('active'));
+
+        btn.classList.add('active');
+        const activeContent = document.getElementById(target);
+        if (activeContent) activeContent.classList.add('active');
+
+        // Trigger canvas resize if needed
+        window.dispatchEvent(new Event('resize'));
+        if (target === 'tab-map' && typeof resizeGraph === 'function') {
+          setTimeout(() => {
+            resizeGraph();
+            if (typeof autoCenterGraph === 'function') autoCenterGraph();
+          }, 30);
+        }
+      });
+    });
+
+    /* ========================================================================= */
+    /* 4. ROSETTA STONE POPULATION & SEARCH                                      */
+    /* ========================================================================= */
+    const dictContainer = document.getElementById('dict-container');
+    const globalSearch = document.getElementById('global-search');
+
+    function renderDictionary(filter = "") {
+      dictContainer.innerHTML = "";
+      const q = filter.toLowerCase().trim();
+
+      DICTIONARY.filter(item => {
+        return item.term.toLowerCase().includes(q) ||
+               item.script.toLowerCase().includes(q) ||
+               item.plain.toLowerCase().includes(q) ||
+               item.analogy.toLowerCase().includes(q);
+      }).forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'dict-entry';
+        card.innerHTML = `
+          <div>
+            <div class="dict-term">${item.term}</div>
+            <div class="dict-meta">${item.script}</div>
+          </div>
+          <div class="dict-desc">
+            <p>${item.plain}</p>
+            <div class="dict-analogy"><strong>Analogy:</strong> ${item.analogy}</div>
+          </div>
+        `;
+        dictContainer.appendChild(card);
+      });
+    }
+    renderDictionary();
+
+    globalSearch.addEventListener('input', (e) => {
+      renderDictionary(e.target.value);
+    });
+
+    /* ========================================================================= */
+    /* 5. INTERACTIVE SYSTEM MAP CANVAS                                          */
+    /* ========================================================================= */
+    // Canvas roundRect Polyfill for older webviews / embedded browsers
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+        if (typeof r === 'undefined') r = 4;
+        const rad = typeof r === 'number' ? r : 4;
+        this.beginPath();
+        this.moveTo(x + rad, y);
+        this.lineTo(x + w - rad, y);
+        this.arcTo(x + w, y, x + w, y + h, rad);
+        this.lineTo(x + w, y + h - rad);
+        this.arcTo(x + w, y + h, x, y + h, rad);
+        this.lineTo(x + rad, y + h);
+        this.arcTo(x, y + h, x, y, rad);
+        this.lineTo(x, y + rad);
+        this.arcTo(x, y, x + w, y, rad);
+        this.closePath();
+        return this;
+      };
+    }
+
+    const graphCanvas = document.getElementById('graph-canvas');
+    const gCtx = graphCanvas.getContext('2d');
+    let gWidth = 0, gHeight = 0;
+    let selectedNode = GRAPH_NODES[0];
+    let draggedNode = null;
+    let filterCategory = "all";
+    let panX = 0, panY = 0;
+    let zoom = 1.0;
+    let isDragging = false, dragStartX = 0, dragStartY = 0;
+    let pulseTime = 0;
+    let hasAutoCentered = false;
+    let showSpaghettiMode = false;
+
+    function autoCenterGraph() {
+      if (gWidth <= 0 || gHeight <= 0) return;
+      // Calculate node bounding box
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      GRAPH_NODES.forEach(n => {
+        minX = Math.min(minX, n.x - n.r - 20);
+        maxX = Math.max(maxX, n.x + n.r + 20);
+        minY = Math.min(minY, n.y - n.r - 20);
+        maxY = Math.max(maxY, n.y + n.r + 35);
+      });
+      const gw = maxX - minX;
+      const gh = maxY - minY;
+
+      const scaleX = (gWidth - 80) / gw;
+      const scaleY = (gHeight - 80) / gh;
+      zoom = Math.min(1.2, Math.max(0.55, Math.min(scaleX, scaleY)));
+
+      panX = (gWidth - gw * zoom) / 2 - minX * zoom;
+      panY = (gHeight - gh * zoom) / 2 - minY * zoom;
+      hasAutoCentered = true;
+    }
+
+    function resizeGraph() {
+      const container = document.getElementById('graph-canvas-container');
+      if (!container || !graphCanvas) return;
+      const rect = container.getBoundingClientRect();
+      const w = rect.width || (window.innerWidth - 360);
+      const h = rect.height || (window.innerHeight - 80);
+      if (w <= 0 || h <= 0) return;
+
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      gWidth = w;
+      gHeight = h;
+      graphCanvas.width = Math.floor(w * dpr);
+      graphCanvas.height = Math.floor(h * dpr);
+      gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (!hasAutoCentered) {
+        autoCenterGraph();
+      }
+    }
+
+    window.addEventListener('resize', resizeGraph);
+    setTimeout(resizeGraph, 50);
+
+    const GROUP_COLORS = {
+      input: { fill: "#4d3319", stroke: "#e5a049", text: "#e5a049" },
+      body: { fill: "#421e24", stroke: "#ea7a70", text: "#ea7a70" },
+      camera: { fill: "#1e304d", stroke: "#7aa5eb", text: "#7aa5eb" },
+      hands: { fill: "#3a2649", stroke: "#c493ed", text: "#c493ed" },
+      kitchen: { fill: "#42281a", stroke: "#f08c4a", text: "#f08c4a" },
+      smoke: { fill: "#2f223d", stroke: "#b187e8", text: "#b187e8" }
+    };
+
+    function drawGraph() {
+      // Keep render loop alive always
+      requestAnimationFrame(drawGraph);
+      if (!gCtx) return;
+
+      if (gWidth === 0 || gHeight === 0) {
+        resizeGraph();
+        if (gWidth === 0 || gHeight === 0) return;
+      }
+
+      pulseTime += 0.025;
+      gCtx.clearRect(0, 0, gWidth, gHeight);
+
+      gCtx.save();
+      gCtx.translate(panX, panY);
+      gCtx.scale(zoom, zoom);
+
+      // Draw Edges
+      GRAPH_EDGES.forEach(edge => {
+        const source = GRAPH_NODES.find(n => n.id === edge.from);
+        const target = GRAPH_NODES.find(n => n.id === edge.to);
+        if (!source || !target) return;
+
+        const isFiltered = filterCategory !== "all" && source.group !== filterCategory && target.group !== filterCategory;
+        const isHighlight = selectedNode && (selectedNode.id === source.id || selectedNode.id === target.id);
+
+        gCtx.beginPath();
+        gCtx.moveTo(source.x, source.y);
+        gCtx.lineTo(target.x, target.y);
+
+        if (showSpaghettiMode) {
+          if (edge.isGlue) {
+            gCtx.strokeStyle = "#f08c4a";
+            gCtx.lineWidth = 3.5;
+            gCtx.setLineDash([7, 3]);
+          } else {
+            gCtx.strokeStyle = "rgba(45, 36, 28, 0.2)";
+            gCtx.lineWidth = 1;
+            gCtx.setLineDash([]);
+          }
+        } else {
+          gCtx.strokeStyle = isFiltered ? "rgba(60, 50, 40, 0.2)" : (isHighlight ? "#e5b849" : "rgba(120, 100, 80, 0.5)");
+          gCtx.lineWidth = isHighlight ? 2.5 : 1.5;
+          if (edge.dashed) gCtx.setLineDash([5, 5]);
+          else gCtx.setLineDash([]);
+        }
+        gCtx.stroke();
+        gCtx.setLineDash([]);
+
+        // Label on glue edge in Spaghetti Mode
+        if (showSpaghettiMode && edge.isGlue) {
+          const midX = (source.x + target.x) / 2;
+          const midY = (source.y + target.y) / 2;
+          gCtx.save();
+          gCtx.fillStyle = "#ffaa5e";
+          gCtx.font = "bold 10px monospace";
+          gCtx.textAlign = "center";
+          gCtx.fillText("🍝 " + edge.label, midX, midY - 6);
+          gCtx.restore();
+        }
+
+        // Animated packet dot
+        if (!isFiltered) {
+          const t = (pulseTime % 1.5) / 1.5;
+          const px = source.x + (target.x - source.x) * t;
+          const py = source.y + (target.y - source.y) * t;
+          if (showSpaghettiMode && edge.isGlue) {
+            gCtx.fillStyle = "#ff5252";
+            gCtx.beginPath();
+            gCtx.arc(px, py, 4.5, 0, Math.PI * 2);
+            gCtx.fill();
+          } else {
+            gCtx.fillStyle = isHighlight ? "#fff" : "#e5b849";
+            gCtx.beginPath();
+            gCtx.arc(px, py, isHighlight ? 4 : 2.5, 0, Math.PI * 2);
+            gCtx.fill();
+          }
+        }
+      });
+
+      // Draw Nodes
+      GRAPH_NODES.forEach(node => {
+        const isFiltered = filterCategory !== "all" && node.group !== filterCategory;
+        const isSelected = selectedNode && selectedNode.id === node.id;
+        const theme = GROUP_COLORS[node.group] || { fill: "#222", stroke: "#666", text: "#eee" };
+
+        gCtx.save();
+        gCtx.globalAlpha = isFiltered ? 0.2 : 1.0;
+
+        // Outer glow on select
+        if (isSelected) {
+          gCtx.beginPath();
+          gCtx.arc(node.x, node.y, node.r + 7, 0, Math.PI * 2);
+          gCtx.fillStyle = "rgba(229, 184, 73, 0.35)";
+          gCtx.fill();
+        }
+
+        // Node Circle
+        gCtx.beginPath();
+        gCtx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
+        gCtx.fillStyle = theme.fill;
+        gCtx.fill();
+        gCtx.lineWidth = isSelected ? 3 : 1.8;
+        gCtx.strokeStyle = isSelected ? "#fff" : theme.stroke;
+        gCtx.stroke();
+
+        // Node Label
+        gCtx.fillStyle = isSelected ? "#ffffff" : "#f0e6d8";
+        gCtx.font = `${isSelected ? 'bold ' : ''}12px -apple-system, sans-serif`;
+        gCtx.textAlign = "center";
+        gCtx.fillText(node.label, node.x, node.y + node.r + 15);
+
+        gCtx.restore();
+      });
+
+      gCtx.restore();
+    }
+    // Kick off animation loop
+    requestAnimationFrame(drawGraph);
+
+    // Node Selection, Node Dragging & View Pan
+    graphCanvas.addEventListener('mousedown', (e) => {
+      const rect = graphCanvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      const worldX = (mouseX - panX) / zoom;
+      const worldY = (mouseY - panY) / zoom;
+
+      let found = null;
+      for (let i = GRAPH_NODES.length - 1; i >= 0; i--) {
+        const node = GRAPH_NODES[i];
+        if (filterCategory !== "all" && node.group !== filterCategory) continue;
+        const dist = Math.hypot(worldX - node.x, worldY - node.y);
+        if (dist <= node.r + 8) {
+          found = node;
+          break;
+        }
+      }
+
+      if (found) {
+        selectedNode = found;
+        draggedNode = found;
+        updateSidebar(found);
+      } else {
+        isDragging = true;
+        dragStartX = mouseX - panX;
+        dragStartY = mouseY - panY;
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      const rect = graphCanvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      if (draggedNode) {
+        draggedNode.x = (mouseX - panX) / zoom;
+        draggedNode.y = (mouseY - panY) / zoom;
+      } else if (isDragging) {
+        panX = mouseX - dragStartX;
+        panY = mouseY - dragStartY;
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      draggedNode = null;
+    });
+
+    // Mouse Wheel Zoom
+    graphCanvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = graphCanvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      const zoomFactor = e.deltaY < 0 ? 1.12 : 0.88;
+      const newZoom = Math.min(2.5, Math.max(0.35, zoom * zoomFactor));
+
+      panX = mouseX - (mouseX - panX) * (newZoom / zoom);
+      panY = mouseY - (mouseY - panY) * (newZoom / zoom);
+      zoom = newZoom;
+    }, { passive: false });
+
+    // Zoom Buttons
+    const btnZoomIn = document.getElementById('btn-zoom-in');
+    const btnZoomOut = document.getElementById('btn-zoom-out');
+    const btnZoomReset = document.getElementById('btn-zoom-reset');
+
+    if (btnZoomIn) {
+      btnZoomIn.addEventListener('click', () => {
+        const cx = gWidth / 2, cy = gHeight / 2;
+        const newZoom = Math.min(2.5, zoom * 1.25);
+        panX = cx - (cx - panX) * (newZoom / zoom);
+        panY = cy - (cy - panY) * (newZoom / zoom);
+        zoom = newZoom;
+      });
+    }
+
+    if (btnZoomOut) {
+      btnZoomOut.addEventListener('click', () => {
+        const cx = gWidth / 2, cy = gHeight / 2;
+        const newZoom = Math.max(0.35, zoom / 1.25);
+        panX = cx - (cx - panX) * (newZoom / zoom);
+        panY = cy - (cy - panY) * (newZoom / zoom);
+        zoom = newZoom;
+      });
+    }
+
+    if (btnZoomReset) {
+      btnZoomReset.addEventListener('click', () => {
+        autoCenterGraph();
+      });
+    }
+
+    function updateSidebar(node) {
+      document.getElementById('node-badge').textContent = node.group.toUpperCase();
+      document.getElementById('node-title').textContent = node.label;
+      document.getElementById('node-script').textContent = node.file;
+      document.getElementById('node-plain').innerHTML = `<strong>In Plain English:</strong> ${node.why}`;
+      document.getElementById('node-why').textContent = `File: Assets/Scripts/${node.file} — Click connected circles on the canvas to trace data flow.`;
+
+      // Connections
+      const connList = document.getElementById('node-connections');
+      connList.innerHTML = "";
+      GRAPH_EDGES.filter(e => e.from === node.id || e.to === node.id).forEach(e => {
+        const isOutgoing = e.from === node.id;
+        const otherId = isOutgoing ? e.to : e.from;
+        const otherNode = GRAPH_NODES.find(n => n.id === otherId);
+        const div = document.createElement('div');
+        div.className = "conn-item";
+        div.innerHTML = `<span class="conn-arrow">${isOutgoing ? '➔' : '⬅'}</span> <span><strong>${e.label}</strong> ${isOutgoing ? 'to' : 'from'} ${otherNode ? otherNode.label : otherId}</span>`;
+        connList.appendChild(div);
+      });
+    }
+    updateSidebar(GRAPH_NODES[0]);
+
+    // Graph Filter Buttons
+    document.querySelectorAll('.graph-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.id.startsWith('btn-zoom')) return;
+        document.querySelectorAll('.graph-filter-btn').forEach(b => {
+          if (!b.id.startsWith('btn-zoom')) b.classList.remove('active');
+        });
+        btn.classList.add('active');
+        filterCategory = btn.getAttribute('data-filter');
+      });
+    });
+
+    // Toggle Spaghetti Glue Mode on the System Map
+    const btnToggleSpaghetti = document.getElementById('btn-toggle-spaghetti');
+    if (btnToggleSpaghetti) {
+      btnToggleSpaghetti.addEventListener('click', () => {
+        showSpaghettiMode = !showSpaghettiMode;
+        if (showSpaghettiMode) {
+          btnToggleSpaghetti.style.background = "#f08c4a";
+          btnToggleSpaghetti.style.color = "#120e09";
+          document.getElementById('node-badge').textContent = "GLUE CHAINS ACTIVE";
+          document.getElementById('node-title').textContent = "Showing 6 Reactive Glue Links";
+          document.getElementById('node-script').textContent = "Spaghetti couplings highlighted in glowing orange";
+          document.getElementById('node-plain').innerHTML = "<strong>Glue Mode Active:</strong> Highlighting reactive couplings connecting unrelated systems (e.g. tidy count directly shifting smoke fog color, pan grab changing camera boom deoccluder).";
+        } else {
+          btnToggleSpaghetti.style.background = "transparent";
+          btnToggleSpaghetti.style.color = "#f08c4a";
+          updateSidebar(selectedNode);
+        }
+      });
+    }
+
+    /* ========================================================================= */
+    /* 5.5 SPAGHETTI & GLUE EXPLORER LOGIC                                       */
+    /* ========================================================================= */
+    const SPAGHETTI_CHAINS = [
+      {
+        id: "tidy_to_lighting",
+        title: "1. Tidy Props Count ➔ Volumetric Fog & Lighting Mood",
+        subtitle: "PropHome ➔ PropTidyHud ➔ Hud.cs ➔ SmokeVolume ➔ URP Shader",
+        badge: "Reactive Atmosphere Glue",
+        rating: "Pragmatic Genius",
+        desc: "When Nanachi puts props away, the hideout's atmosphere warms from an eerie violet gloom into bright golden sunlight. Instead of building an expensive event-bus where 121 props broadcast updates, SmokeVolume directly reads PropTidyHud's tally in 1 line of zero-allocation code.",
+        hasSim: "tidy",
+        steps: [
+          {
+            num: "Step 1",
+            script: "PropHome.cs",
+            action: "Prop released within 0.35m of shelf. Smoothstep glide brings it to resting transform.",
+            varName: "Locked = true; _settle = 0;"
+          },
+          {
+            num: "Step 2",
+            script: "PropTidyHud.cs",
+            action: "Runs 4 times/sec via InvokeRepeating. Iterates all PropHome instances and calculates parked ratio.",
+            varName: "ParkedShare = Count / Total; // e.g. 0.45"
+          },
+          {
+            num: "Step 3",
+            script: "Hud.cs (React)",
+            action: "PropTidyHud dispatches update to React UI to draw the live checklist number.",
+            varName: "dispatch({ type: 'props.tidy', value })"
+          },
+          {
+            num: "Step 4",
+            script: "SmokeVolume.cs",
+            action: "Update() directly polls PropTidyHud.ParkedShare and lerps the fog color from violet to golden sun!",
+            varName: "Color.Lerp(#7B4FA8, #F5D27B, tidy01)"
+          },
+          {
+            num: "Step 5",
+            script: "VolumetricSmokeFeature.cs",
+            action: "URP custom render feature passes the lerped color into the GPU raymarching shader.",
+            varName: "cmd.SetGlobalColor('_SmokeTint', color)"
+          }
+        ]
+      },
+      {
+        id: "pan_camera_hack",
+        title: "2. Carried Frying Pan ➔ Camera Face-Slap Prevention",
+        subtitle: "VrArmGuide ➔ Grabbable ➔ HeldProp Layer ➔ Cinemachine Deoccluder",
+        badge: "Physics vs Camera Mask Hack",
+        rating: "Essential Workaround",
+        desc: "A held frying pan rides 40cm off her chest. Because this is right between her and the camera boom, Cinemachine's obstacle raycast would hit the pan, think it's a room wall, and violently slam the camera into the back of her head! The fix: carried props switch to layer HeldProp, which the camera deoccluder explicitly ignores.",
+        hasSim: "pan",
+        steps: [
+          {
+            num: "Step 1",
+            script: "VrArmGuide.cs",
+            action: "Player clicks frying pan. Arm reaches and calls TryGrab().",
+            varName: "MouseHandPhase.Carrying"
+          },
+          {
+            num: "Step 2",
+            script: "Grabbable.cs",
+            action: "Recursively sets the prop and all its child colliders to layer 'HeldProp'.",
+            varName: "SetLayerRecursively(HeldLayerName)"
+          },
+          {
+            num: "Step 3",
+            script: "NanachiFollowCamera.cs",
+            action: "Cinemachine deoccluder raycast uses a LayerMask that explicitly excludes HeldProp.",
+            varName: "deoccludeMask &= ~HeldLayerBit"
+          },
+          {
+            num: "Step 4",
+            script: "CinemachineBrain",
+            action: "Raycast passes right through the carried pan to outer room walls, keeping boom at 1.6m!",
+            varName: "boomDistance = 1.60f; // No Head Slap!"
+          }
+        ]
+      },
+      {
+        id: "bed_clatter_wasd",
+        title: "3. Bed Sleep ➔ Clatter Explosion ➔ First WASD Standup",
+        subtitle: "WakeFromBed ➔ 121 Kinematic Props ➔ RandomPush ➔ Input ➔ GetUp",
+        badge: "Lifecycle & Awakening Domino",
+        rating: "Storytelling Polish",
+        desc: "At scene boot, Nanachi is asleep in bed and the screen is pitch black. All 121 props are locked kinematic so they can't fall during scene load. Clicking 'Play' unfreezes the room with a loud clatter! Nanachi stays in bed until the player touches WASD or a stick, guaranteeing the first thing in the world is player-driven.",
+        hasSim: null,
+        steps: [
+          {
+            num: "Step 1",
+            script: "WakeFromBed.cs",
+            action: "Global Volume vignette set to 100% black. All 121 props set isKinematic = true.",
+            varName: "props.ForEach(p => p.isKinematic = true)"
+          },
+          {
+            num: "Step 2",
+            script: "Hud.cs (Play Click)",
+            action: "Player clicks 'Play'. WakeFromBed opens vignette and un-freezes all props to trigger the wake-up noise.",
+            varName: "props.ForEach(p => p.isKinematic = false)"
+          },
+          {
+            num: "Step 3",
+            script: "RandomPush.cs",
+            action: "Authored props marked with RandomPush receive explosive impulse torque to scatter on the floor.",
+            varName: "rb.AddTorque(Random.insideUnitSphere * push)"
+          },
+          {
+            num: "Step 4",
+            script: "WakeFromBed.GradeTheClatter()",
+            action: "Exactly 1.0s after the crash, measures what stayed on shelves so the tidy quest only counts fallen props.",
+            varName: "GradeTheClatter(); // 1s delay"
+          },
+          {
+            num: "Step 5",
+            script: "GameplayInput.cs",
+            action: "Nanachi remains lying in bed until the player presses a move key or tilts a controller thumbstick.",
+            varName: "if (GameplayInput.Move.sqrMagnitude > 0)"
+          },
+          {
+            num: "Step 6",
+            script: "DynamicPoseSyncer.cs",
+            action: "Input detected! Triggers GetUp() to stand her up, and camera priority drops from StartCam(30) to FollowCam(10).",
+            varName: "poseSyncer.GetUp(); camera.Release();"
+          }
+        ]
+      },
+      {
+        id: "wok_lathe_cook",
+        title: "4. Concave Wok Lathe ➔ Browning Onion ➔ Secret Quest",
+        subtitle: "PotBowl ➔ CookingPot ➔ Cookable ➔ StoveCook ➔ ObjectiveHud",
+        badge: "Physics Lathe & Easter Egg",
+        rating: "Pure Physics Ingenuity",
+        desc: "PhysX will not simulate concave moving colliders (a normal convex hull acts as a flat solid lid, so food bounces off!). At Awake, PotBowl lathes 16 convex boxes into a hollow ring. When a lit burner heats the pot, the onion browns with a MaterialPropertyBlock and unlocks a secret quest.",
+        hasSim: null,
+        steps: [
+          {
+            num: "Step 1",
+            script: "CookingPot.cs / PotBowl.cs",
+            action: "At Awake, scans mesh and builds a compound ring of 16 convex box colliders, disabling the solid hull.",
+            varName: "PotBowl.Build(segments: 16, rings: 2)"
+          },
+          {
+            num: "Step 2",
+            script: "TriggerVolume.cs",
+            action: "Hollow inside allows onion Rigidbody to drop in and enter innerVolume trigger.",
+            varName: "_contents.Add(onionRb)"
+          },
+          {
+            num: "Step 3",
+            script: "StoveBurner.cs",
+            action: "Checks if wok is seated on burner grates. Calls CookingPot.HeatContents(deltaTime).",
+            varName: "pot.HeatContents(dt)"
+          },
+          {
+            num: "Step 4",
+            script: "Cookable.cs",
+            action: "Uses MaterialPropertyBlock to blend _BaseColor from raw cream to roasted brown over 4s without dirtying shared materials.",
+            varName: "block.SetColor('_BaseColor', lerpedColor)"
+          },
+          {
+            num: "Step 5",
+            script: "StoveCook.cs / ObjectiveHud.cs",
+            action: "Cookable reaches 1.0! Calls StoveCook.Cooked() which un-strikes and completes the hidden quest.",
+            varName: "ObjectiveHud.When(Cook, CookLabel, Ready)"
+          }
+        ]
+      },
+      {
+        id: "webgl_keyboard_kill",
+        title: "5. WebGL Key Hitch Stutter ➔ Silent Keyboard Device Kill",
+        subtitle: "InputSystem Repeat Bug ➔ NanachefInput DisableDevice ➔ GetKey",
+        badge: "Platform Workaround",
+        rating: "Brutal but Effective",
+        desc: "In WebGL, holding W sends constant OS key-repeat events that bombard Unity's new Input System, creating micro-stutters. NanachefInput brutally disables the Keyboard device completely at startup, sampling classic UnityEngine.Input.GetKey() for desktop while leaving VR on modern Input System actions.",
+        hasSim: null,
+        steps: [
+          {
+            num: "Step 1",
+            script: "Browser WebGL Engine",
+            action: "Holding WASD generates continuous OS key-repeat events into the browser canvas.",
+            varName: "OS keyrepeat @ 60Hz"
+          },
+          {
+            num: "Step 2",
+            script: "NanachefInput.cs",
+            action: "Runs [RuntimeInitializeOnLoadMethod(BeforeSceneLoad)] and disables the InputSystem Keyboard device.",
+            varName: "InputSystem.DisableDevice(keyboard)"
+          },
+          {
+            num: "Step 3",
+            script: "NanachefInput.cs",
+            action: "Samples smooth classic UnityEngine.Input.GetKey(KeyCode.W) with zero repeat hitches.",
+            varName: "Input.GetKey(KeyCode.W)"
+          },
+          {
+            num: "Step 4",
+            script: "GameplayInput.cs",
+            action: "Feeds move wish into SphereMover. VR headsets remain unaffected on new Input System thumbstick actions.",
+            varName: "_move = DigitalMove(w, a, s, d)"
+          }
+        ]
+      },
+      {
+        id: "knockdown_ball_chaser",
+        title: "6. Knockdown Collapse ➔ Walk Ball Chases Ragdoll",
+        subtitle: "SphereMover Impact ➔ Ragdoll Collapse ➔ Ball 6m/s Chase ➔ GetUp",
+        badge: "Physics Continuity Glue",
+        rating: "Essential Feel Polish",
+        desc: "When Nanachi trips or gets hit by a heavy falling prop, her active ragdoll disconnects and flops onto the floor. If the walk ball stayed where she tripped, pressing GetUp would violently rubber-band her across the room back to where she fell! While down, the ball chases the ragdoll's flop position at 6 m/s.",
+        hasSim: null,
+        steps: [
+          {
+            num: "Step 1",
+            script: "SphereMover.cs",
+            action: "Collision impact velocity exceeds minEmitSpeed (2.0 m/s). Knockdown event fires.",
+            varName: "if (impactSpeed > minEmitSpeed)"
+          },
+          {
+            num: "Step 2",
+            script: "DynamicPoseSyncer.cs",
+            action: "Joint spring motors turn off. Physical_Rig collapses into limp, flopping ragdoll on the rug.",
+            varName: "syncer.CollapseToRagdoll()"
+          },
+          {
+            num: "Step 3",
+            script: "SphereMover.cs",
+            action: "While down, MoverSphere ball continuously chases physical ragdoll root at 6 m/s.",
+            varName: "sphereRb.MovePosition(ragdollPos, 6f)"
+          },
+          {
+            num: "Step 4",
+            script: "DynamicPoseSyncer.cs",
+            action: "Player presses GetUp. Motors re-engage and she stands up exactly where she flopped, with no snap!",
+            varName: "syncer.GetUp() // Zero Teleport"
+          }
+        ]
+      }
+    ];
+
+    let activeChainIdx = 0;
+
+    function renderChain(idx) {
+      activeChainIdx = idx;
+      const chain = SPAGHETTI_CHAINS[idx];
+      if (!chain) return;
+
+      // Update buttons
+      document.querySelectorAll('.chain-card-btn').forEach((b, i) => {
+        if (i === idx) b.classList.add('active');
+        else b.classList.remove('active');
+      });
+
+      // Update text
+      document.getElementById('chain-active-title').innerHTML = `<span class="live-pulse"></span> ${chain.title}`;
+      document.getElementById('chain-active-badge').textContent = `Glue Rating: ${chain.rating}`;
+      document.getElementById('chain-active-desc').innerHTML = chain.desc;
+
+      // Render Pipeline Steps
+      const stepsContainer = document.getElementById('chain-pipeline-steps');
+      stepsContainer.innerHTML = "";
+      chain.steps.forEach((s, i) => {
+        const stepDiv = document.createElement('div');
+        stepDiv.className = 'flow-step active-step';
+        stepDiv.innerHTML = `
+          <span class="flow-step-num">${s.num}</span>
+          <span class="flow-step-script">${s.script}</span>
+          <div class="flow-step-action">${s.action}</div>
+          <div class="flow-step-var">${s.varName}</div>
+        `;
+        stepsContainer.appendChild(stepDiv);
+
+        if (i < chain.steps.length - 1) {
+          const arrow = document.createElement('div');
+          arrow.className = 'flow-arrow-sep';
+          arrow.textContent = '➔';
+          stepsContainer.appendChild(arrow);
+        }
+      });
+
+      // Show/hide dedicated simulators
+      const simTidy = document.getElementById('spaghetti-sim-tidy');
+      const simPan = document.getElementById('spaghetti-sim-pan');
+      if (simTidy) simTidy.style.display = chain.hasSim === 'tidy' ? 'block' : 'none';
+      if (simPan) simPan.style.display = chain.hasSim === 'pan' ? 'block' : 'none';
+    }
+
+    // Attach click handlers to chain buttons
+    document.querySelectorAll('.chain-card-btn').forEach((btn, idx) => {
+      btn.addEventListener('click', () => renderChain(idx));
+    });
+    renderChain(0);
+
+    // Interactive Tidy Slider for Chain 1
+    const spTidySlider = document.getElementById('spaghetti-tidy-slider');
+    if (spTidySlider) {
+      spTidySlider.addEventListener('input', (e) => {
+        const count = parseInt(e.target.value);
+        const total = 121;
+        const pct = Math.round((count / total) * 100);
+        const t = count / total;
+        document.getElementById('spaghetti-tidy-count').textContent = `${count} / ${total} (${pct}%)`;
+        document.getElementById('code-settled-val').textContent = count;
+        document.getElementById('code-share-val').textContent = t.toFixed(2) + 'f';
+
+        // Lerp violet (#7B4FA8) to sunny gold (#F5D27B)
+        const r = Math.round(123 + (245 - 123) * t);
+        const g = Math.round(79 + (210 - 79) * t);
+        const b = Math.round(168 + (123 - 168) * t);
+        const hex = '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+
+        document.getElementById('spaghetti-room-box').style.background = `radial-gradient(circle, rgba(${r}, ${g}, ${b}, 0.75) 0%, rgba(20, 16, 12, 0.95) 85%)`;
+        document.getElementById('spaghetti-hex-badge').textContent = `Color: ${hex}`;
+        document.getElementById('code-color-val').textContent = hex;
+
+        const moodLabel = document.getElementById('spaghetti-mood-label');
+        if (t < 0.25) {
+          moodLabel.textContent = "Moody Violet Hideout Haze (Messy Room)";
+        } else if (t < 0.75) {
+          moodLabel.textContent = "Soft Sunset Amber Fog (Tidying Up...)";
+        } else {
+          moodLabel.textContent = "Radiant Golden Sunlight (Room Tidied!)";
+        }
+      });
+    }
+
+    // Interactive Pan Slap Simulator for Chain 2
+    const panCanvas = document.getElementById('pan-slap-canvas');
+    const panCtx = panCanvas ? panCanvas.getContext('2d') : null;
+    let panHackActive = true;
+    let panBoomDist = 150;
+
+    const btnTogglePanHack = document.getElementById('btn-toggle-pan-hack');
+    if (btnTogglePanHack) {
+      btnTogglePanHack.addEventListener('click', () => {
+        panHackActive = !panHackActive;
+        btnTogglePanHack.textContent = panHackActive 
+          ? "Toggle HeldProp Layer Bypass (Active: ON)" 
+          : "Toggle HeldProp Layer Bypass (Active: OFF - Buggy!)";
+        btnTogglePanHack.style.borderColor = panHackActive ? "var(--border-bright)" : "var(--coral-physics)";
+        
+        const status = document.getElementById('pan-slap-status');
+        if (panHackActive) {
+          status.textContent = "Status: Smooth Boom (Pan Ignored)";
+          status.className = "badge badge-green";
+        } else {
+          status.textContent = "💥 GLITCH: Camera Slammed Into Head!";
+          status.className = "badge badge-coral";
+        }
+      });
+    }
+
+    function drawPanSim() {
+      requestAnimationFrame(drawPanSim);
+      if (!panCtx || !panCanvas) return;
+      const w = panCanvas.width = panCanvas.clientWidth;
+      const h = panCanvas.height = panCanvas.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      panCtx.clearRect(0, 0, w, h);
+
+      const groundY = h * 0.8;
+      const chestX = w * 0.45;
+      const chestY = groundY - 65;
+
+      // Draw Floor Ground
+      panCtx.beginPath();
+      panCtx.moveTo(0, groundY);
+      panCtx.lineTo(w, groundY);
+      panCtx.strokeStyle = "#42362b";
+      panCtx.lineWidth = 3;
+      panCtx.stroke();
+
+      // Draw Nanachi
+      panCtx.fillStyle = "#e5b849";
+      panCtx.beginPath();
+      panCtx.roundRect(chestX - 16, chestY - 24, 32, 70, 14);
+      panCtx.fill();
+
+      // Ears
+      panCtx.fillStyle = "#d49a37";
+      panCtx.beginPath();
+      panCtx.ellipse(chestX - 8, chestY - 44, 5, 20, -0.15, 0, Math.PI * 2);
+      panCtx.ellipse(chestX + 8, chestY - 44, 5, 20, 0.15, 0, Math.PI * 2);
+      panCtx.fill();
+
+      // Carried Frying Pan (40px in front of chest)
+      const panX = chestX + 42;
+      const panY = chestY + 10;
+      panCtx.fillStyle = panHackActive ? "#777" : "#ea7a70";
+      panCtx.beginPath();
+      panCtx.ellipse(panX, panY, 18, 7, 0, 0, Math.PI * 2);
+      panCtx.fill();
+      panCtx.strokeStyle = "#222";
+      panCtx.lineWidth = 2;
+      panCtx.stroke();
+      // Handle
+      panCtx.beginPath();
+      panCtx.moveTo(panX - 18, panY);
+      panCtx.lineTo(panX - 32, panY);
+      panCtx.stroke();
+
+      panCtx.fillStyle = panHackActive ? "#5ec0df" : "#ea7a70";
+      panCtx.font = "11px monospace";
+      panCtx.fillText(panHackActive ? "Pan [Layer: HeldProp]" : "Pan [Layer: Default]", panX - 25, panY - 14);
+
+      // Camera Boom Calculation
+      const targetBoom = panHackActive ? 150 : 28;
+      panBoomDist += (targetBoom - panBoomDist) * 0.15;
+      const camX = chestX - panBoomDist;
+      const camY = chestY - 15;
+
+      // Obstacle Raycast line
+      panCtx.beginPath();
+      panCtx.moveTo(camX, camY);
+      panCtx.lineTo(chestX + 60, chestY - 15);
+      panCtx.strokeStyle = panHackActive ? "rgba(126, 212, 146, 0.4)" : "rgba(234, 122, 112, 0.9)";
+      panCtx.setLineDash([4, 4]);
+      panCtx.stroke();
+      panCtx.setLineDash([]);
+
+      // Camera
+      panCtx.fillStyle = panHackActive ? "#7aa5eb" : "#ea7a70";
+      panCtx.beginPath();
+      panCtx.arc(camX, camY, 10, 0, Math.PI * 2);
+      panCtx.fill();
+      panCtx.fillStyle = "#fff";
+      panCtx.font = "11px -apple-system, sans-serif";
+      panCtx.fillText(panHackActive ? `Boom: 1.60m` : `Boom: 0.20m (HEAD SLAP!)`, camX - 35, camY - 16);
+
+      if (!panHackActive) {
+        panCtx.fillStyle = "rgba(234, 122, 112, 0.25)";
+        panCtx.fillRect(16, 16, w - 32, 36);
+        panCtx.strokeStyle = "#ea7a70";
+        panCtx.strokeRect(16, 16, w - 32, 36);
+        panCtx.fillStyle = "#ff6b4a";
+        panCtx.font = "bold 12px -apple-system, sans-serif";
+        panCtx.fillText("💥 BUG DEMO: Camera deoccluder raycast hit the carried pan and smashed into her head!", 26, 38);
+      }
+    }
+    requestAnimationFrame(drawPanSim);
+
+    /* ========================================================================= */
+    /* 6. INTERACTIVE CAMERA SIMULATOR                                           */
+    /* ========================================================================= */
+    const camCanvas = document.getElementById('cam-sim-canvas');
+    const camCtx = camCanvas.getContext('2d');
+    const pitchSlider = document.getElementById('cam-pitch');
+    const pitchVal = document.getElementById('cam-pitch-val');
+    let camPitchDeg = 0;
+    let isVrSeat = false;
+    let isDucking = false;
+
+    pitchSlider.addEventListener('input', (e) => {
+      camPitchDeg = parseFloat(e.target.value);
+      pitchVal.textContent = `${camPitchDeg}°`;
+    });
+
+    document.getElementById('cam-mode-desktop').addEventListener('click', () => { isVrSeat = false; });
+    document.getElementById('cam-mode-vr').addEventListener('click', () => { isVrSeat = true; });
+    document.getElementById('cam-toggle-duck').addEventListener('click', () => { isDucking = !isDucking; });
+
+    function drawCamSim() {
+      if (!camCtx) return;
+      const w = camCanvas.width = camCanvas.clientWidth;
+      const h = camCanvas.height = camCanvas.clientHeight;
+      camCtx.clearRect(0, 0, w, h);
+
+      const midX = w * 0.45;
+      const groundY = h * 0.78;
+
+      // Draw Floor Ground
+      camCtx.beginPath();
+      camCtx.moveTo(0, groundY);
+      camCtx.lineTo(w, groundY);
+      camCtx.strokeStyle = "#42362b";
+      camCtx.lineWidth = 3;
+      camCtx.stroke();
+
+      // Stance duck offset (chest bone drops)
+      const duckY = isDucking ? 28 : 0;
+      const chestY = groundY - 70 + duckY;
+
+      // Pitch side-step calculation: past 20 degrees, Nanachi slides to the left
+      const absPitch = Math.abs(camPitchDeg);
+      const pitchSideFactor = absPitch > 20 ? (absPitch - 20) / 50 * 35 : 0;
+      const nanachiX = midX - pitchSideFactor;
+
+      // Draw Nanachi Body Representation
+      camCtx.fillStyle = "#e5b849";
+      // Body Capsule
+      camCtx.beginPath();
+      camCtx.roundRect(nanachiX - 16, chestY - 24, 32, 70 - duckY, 14);
+      camCtx.fill();
+
+      // Big Bunny Ears
+      camCtx.fillStyle = "#d49a37";
+      camCtx.beginPath();
+      camCtx.ellipse(nanachiX - 8, chestY - 44, 5, 20, -0.15, 0, Math.PI * 2);
+      camCtx.ellipse(nanachiX + 8, chestY - 44, 5, 20, 0.15, 0, Math.PI * 2);
+      camCtx.fill();
+
+      // Chest Bone Indicator
+      camCtx.beginPath();
+      camCtx.arc(nanachiX, chestY, 5, 0, Math.PI * 2);
+      camCtx.fillStyle = "#fff";
+      camCtx.fill();
+      camCtx.fillStyle = "#aaa";
+      camCtx.font = "11px -apple-system, sans-serif";
+      camCtx.fillText("Ghost Chest Bone", nanachiX + 12, chestY + 3);
+
+      // Camera Boom Calculation
+      const boomDist = isVrSeat ? 85 : 125;
+      const pitchRad = camPitchDeg * Math.PI / 180;
+      const boomAngle = Math.PI - pitchRad;
+      const camX = nanachiX + Math.cos(boomAngle) * boomDist;
+      const camY = chestY - Math.sin(boomAngle) * boomDist;
+
+      // Draw Boom Line
+      camCtx.beginPath();
+      camCtx.moveTo(nanachiX, chestY);
+      camCtx.lineTo(camX, camY);
+      camCtx.strokeStyle = "rgba(122, 165, 235, 0.5)";
+      camCtx.setLineDash([4, 4]);
+      camCtx.lineWidth = 2;
+      camCtx.stroke();
+      camCtx.setLineDash([]);
+
+      // Draw Camera Body
+      camCtx.fillStyle = isVrSeat ? "#b187e8" : "#7aa5eb";
+      camCtx.beginPath();
+      camCtx.arc(camX, camY, 10, 0, Math.PI * 2);
+      camCtx.fill();
+
+      // View Frustum Cone
+      camCtx.beginPath();
+      camCtx.moveTo(camX, camY);
+      const lookEndX = camX + Math.cos(-pitchRad) * 200;
+      const lookEndY = camY + Math.sin(-pitchRad) * 200;
+      camCtx.lineTo(lookEndX, lookEndY);
+      camCtx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      camCtx.lineWidth = 1.5;
+      camCtx.stroke();
+
+      // UI Labels
+      camCtx.fillStyle = "#fff";
+      camCtx.font = "12px -apple-system, sans-serif";
+      camCtx.fillText(isVrSeat ? "VR Close Seat (1.15m)" : "Desktop Boom (1.60m)", camX - 30, camY - 16);
+
+      if (pitchSideFactor > 5) {
+        camCtx.fillStyle = "#5ec0df";
+        camCtx.fillText(`← Pitch Side-Step: -${pitchSideFactor.toFixed(1)}px (Ears clear reticle)`, nanachiX - 100, groundY + 22);
+      }
+
+      requestAnimationFrame(drawCamSim);
+    }
+    requestAnimationFrame(drawCamSim);
+
+    /* ========================================================================= */
+    /* 7. INTERACTIVE INPUT SIMULATOR                                            */
+    /* ========================================================================= */
+    const stickBase = document.getElementById('virtual-stick-base');
+    const stickNub = document.getElementById('virtual-stick-nub');
+    let stickDragging = false;
+
+    function handleStickMove(clientX, clientY) {
+      const rect = stickBase.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      let dx = clientX - centerX;
+      let dy = clientY - centerY;
+      const maxR = rect.width / 2;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+
+      stickNub.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+
+      // Calculate radial deadzone
+      const normX = dx / maxR;
+      const normY = -dy / maxR;
+      const mag = Math.hypot(normX, normY);
+      const deadzone = 0.20;
+
+      let cleanX = 0, cleanY = 0;
+      if (mag > deadzone) {
+        const factor = (mag - deadzone) / (1.0 - deadzone);
+        cleanX = (normX / mag) * factor;
+        cleanY = (normY / mag) * factor;
+      }
+
+      document.getElementById('input-raw-val').textContent = `(${normX.toFixed(2)}, ${normY.toFixed(2)})`;
+      document.getElementById('input-clean-val').textContent = `(${cleanX.toFixed(2)}, ${cleanY.toFixed(2)})`;
+      document.getElementById('input-sprint-val').textContent = mag > 0.85 ? "Run (Sprint Latched)" : "Walk";
+    }
+
+    stickBase.addEventListener('mousedown', (e) => {
+      stickDragging = true;
+      handleStickMove(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (stickDragging) handleStickMove(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (stickDragging) {
+        stickDragging = false;
+        stickNub.style.transform = `translate(-50%, -50%)`;
+        document.getElementById('input-raw-val').textContent = `(0.00, 0.00)`;
+        document.getElementById('input-clean-val').textContent = `(0.00, 0.00)`;
+        document.getElementById('input-sprint-val').textContent = "Walk";
+      }
+    });
+
+    document.getElementById('btn-device-xr').addEventListener('click', () => {
+      document.getElementById('input-active-device').textContent = "XR Thumbstick (Priority 1)";
+    });
+    document.getElementById('btn-device-pad').addEventListener('click', () => {
+      document.getElementById('input-active-device').textContent = "Gamepad (Priority 2)";
+    });
+    document.getElementById('btn-device-kb').addEventListener('click', () => {
+      document.getElementById('input-active-device').textContent = "Keyboard WASD (Priority 3)";
+    });
+
+    /* ========================================================================= */
+    /* 8. INTERACTIVE LOCOMOTION & KNOCKDOWN SANDBOX                             */
+    /* ========================================================================= */
+    const physCanvas = document.getElementById('physics-sim-canvas');
+    const physCtx = physCanvas.getContext('2d');
+    let charX = 80;
+    let charY = 0;
+    let ballY = 0;
+    let hasCurb = true;
+    let isKnockedDown = false;
+    let ragdollCollapse = 0;
+
+    document.getElementById('btn-phys-walk').addEventListener('click', () => {
+      if (isKnockedDown) return;
+      charX = Math.min(charX + 35, 550);
+    });
+
+    document.getElementById('btn-phys-step').addEventListener('click', () => {
+      hasCurb = !hasCurb;
+    });
+
+    document.getElementById('btn-phys-knockdown').addEventListener('click', () => {
+      isKnockedDown = true;
+      ragdollCollapse = 1;
+    });
+
+    document.getElementById('btn-phys-getup').addEventListener('click', () => {
+      isKnockedDown = false;
+      ragdollCollapse = 0;
+    });
+
+    document.getElementById('btn-phys-reset').addEventListener('click', () => {
+      charX = 80;
+      isKnockedDown = false;
+      ragdollCollapse = 0;
+    });
+
+    function drawPhysSim() {
+      if (!physCtx) return;
+      const w = physCanvas.width = physCanvas.clientWidth;
+      const h = physCanvas.height = physCanvas.clientHeight;
+      physCtx.clearRect(0, 0, w, h);
+
+      const groundY = h * 0.75;
+      const curbX = 260;
+      const curbH = 26; // ~0.35m
+
+      // Draw Terrain
+      physCtx.beginPath();
+      physCtx.moveTo(0, groundY);
+      if (hasCurb) {
+        physCtx.lineTo(curbX, groundY);
+        physCtx.lineTo(curbX, groundY - curbH);
+        physCtx.lineTo(w, groundY - curbH);
+      } else {
+        physCtx.lineTo(w, groundY);
+      }
+      physCtx.strokeStyle = "#4d3d2e";
+      physCtx.lineWidth = 4;
+      physCtx.stroke();
+
+      if (hasCurb) {
+        physCtx.fillStyle = "rgba(229, 184, 73, 0.2)";
+        physCtx.fillRect(curbX, groundY - curbH, 120, curbH);
+        physCtx.fillStyle = "#e5b849";
+        physCtx.font = "11px -apple-system, sans-serif";
+        physCtx.fillText("0.35m Curb (Step Assist pops up)", curbX + 5, groundY - curbH - 8);
+      }
+
+      // Calculate Ball Y
+      const onCurb = hasCurb && charX >= curbX;
+      const targetBallY = (onCurb ? groundY - curbH : groundY) - 18;
+      ballY += (targetBallY - ballY) * 0.25;
+
+      // Draw MoverSphere (Bowling Ball)
+      physCtx.beginPath();
+      physCtx.arc(charX, ballY, 18, 0, Math.PI * 2);
+      physCtx.fillStyle = "#ea7a70";
+      physCtx.fill();
+      physCtx.lineWidth = 2;
+      physCtx.strokeStyle = "#fff";
+      physCtx.stroke();
+
+      // Draw Ghost Rig (Green wireframe)
+      if (!isKnockedDown) {
+        physCtx.strokeStyle = "rgba(126, 212, 146, 0.8)";
+        physCtx.lineWidth = 2;
+        physCtx.strokeRect(charX - 12, ballY - 60, 24, 45);
+        physCtx.fillStyle = "#7ed492";
+        physCtx.fillText("Ghost (Pose Target)", charX - 35, ballY - 66);
+      }
+
+      // Draw Physical Ragdoll
+      physCtx.fillStyle = isKnockedDown ? "rgba(234, 122, 112, 0.7)" : "rgba(229, 184, 73, 0.8)";
+      if (isKnockedDown) {
+        // Collapsed on floor
+        physCtx.beginPath();
+        physCtx.ellipse(charX + 20, groundY - 10, 32, 12, 0, 0, Math.PI * 2);
+        physCtx.fill();
+        physCtx.fillStyle = "#ea7a70";
+        physCtx.fillText("💥 Ragdoll Collapsed! Ball chasing flop pos", charX - 40, groundY - 25);
+      } else {
+        physCtx.beginPath();
+        physCtx.roundRect(charX - 10, ballY - 58, 20, 42, 6);
+        physCtx.fill();
+      }
+
+      requestAnimationFrame(drawPhysSim);
+    }
+    requestAnimationFrame(drawPhysSim);
+
+    /* ========================================================================= */
+    /* 9. INTERACTIVE KITCHEN POT & COOKING SIMULATOR                            */
+    /* ========================================================================= */
+    const kitchenCanvas = document.getElementById('kitchen-sim-canvas');
+    const kCtx = kitchenCanvas.getContext('2d');
+    let isLathed = true;
+    let burnerOn = false;
+    let foodInPot = false;
+    let foodProgress = 0.0;
+
+    document.getElementById('btn-toggle-lathe').addEventListener('click', (e) => {
+      isLathed = !isLathed;
+      e.target.textContent = isLathed ? "Mode: Lathed Hollow Bowl (16 boxes)" : "Mode: Stock Solid Convex Shell";
+    });
+
+    document.getElementById('btn-drop-onion').addEventListener('click', () => {
+      foodInPot = true;
+      foodProgress = 0.0;
+    });
+
+    document.getElementById('btn-toggle-burner').addEventListener('click', (e) => {
+      burnerOn = !burnerOn;
+      e.target.textContent = burnerOn ? "🔥 Extinguish Stove Burner" : "🔥 Ignite Stove Burner (Heat)";
+    });
+
+    function drawKitchenSim() {
+      if (!kCtx) return;
+      const w = kitchenCanvas.width = kitchenCanvas.clientWidth;
+      const h = kitchenCanvas.height = kitchenCanvas.clientHeight;
+      kCtx.clearRect(0, 0, w, h);
+
+      const potCenterX = w * 0.5;
+      const counterY = h * 0.75;
+
+      // Draw Counter
+      kCtx.fillStyle = "#261e17";
+      kCtx.fillRect(0, counterY, w, h - counterY);
+      kCtx.strokeStyle = "#4d3c2c";
+      kCtx.lineWidth = 2;
+      kCtx.strokeRect(0, counterY, w, h - counterY);
+
+      // Burner Flames
+      if (burnerOn) {
+        kCtx.fillStyle = "rgba(240, 140, 74, 0.85)";
+        for (let i = -35; i <= 35; i += 14) {
+          kCtx.beginPath();
+          kCtx.arc(potCenterX + i, counterY - 4, 6 + Math.sin(Date.now() * 0.01 + i) * 2, 0, Math.PI * 2);
+          kCtx.fill();
+        }
+      }
+
+      // Draw Wok / Pot
+      if (isLathed) {
+        // Hollow Pot: Draw Rim Walls and Open Center
+        kCtx.beginPath();
+        kCtx.arc(potCenterX, counterY - 20, 50, 0, Math.PI, false);
+        kCtx.strokeStyle = "#777";
+        kCtx.lineWidth = 8;
+        kCtx.stroke();
+
+        // 16 Compound box segments visual
+        kCtx.strokeStyle = "rgba(126, 212, 146, 0.7)";
+        kCtx.lineWidth = 1;
+        for (let a = 0; a <= Math.PI; a += Math.PI / 8) {
+          const bx = potCenterX + Math.cos(a) * 50;
+          const by = counterY - 20 + Math.sin(a) * 50;
+          kCtx.strokeRect(bx - 4, by - 4, 8, 8);
+        }
+      } else {
+        // Convex Lid (Food Bounces Off!)
+        kCtx.beginPath();
+        kCtx.arc(potCenterX, counterY - 20, 50, 0, Math.PI, false);
+        kCtx.fillStyle = "#555";
+        kCtx.fill();
+        kCtx.fillStyle = "rgba(234, 122, 112, 0.4)";
+        kCtx.fillRect(potCenterX - 50, counterY - 20, 100, 4);
+        kCtx.fillStyle = "#ea7a70";
+        kCtx.font = "11px -apple-system, sans-serif";
+        kCtx.fillText("Convex Shell blocks interior!", potCenterX - 65, counterY - 26);
+      }
+
+      // Food (Onion)
+      if (foodInPot) {
+        let onionX = potCenterX;
+        let onionY = isLathed ? counterY + 15 : counterY - 28;
+
+        if (burnerOn && isLathed && foodProgress < 1.0) {
+          foodProgress = Math.min(1.0, foodProgress + 0.005);
+        }
+
+        // Color Lerp: raw cream (#fbf7ee) to browned (#5e3214)
+        const r = Math.round(251 + (94 - 251) * foodProgress);
+        const g = Math.round(247 + (50 - 247) * foodProgress);
+        const b = Math.round(238 + (20 - 238) * foodProgress);
+
+        kCtx.beginPath();
+        kCtx.arc(onionX, onionY, 14, 0, Math.PI * 2);
+        kCtx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+        kCtx.fill();
+        kCtx.strokeStyle = "#fff";
+        kCtx.lineWidth = 1.5;
+        kCtx.stroke();
+
+        const statusBadge = document.getElementById('cook-status-badge');
+        if (foodProgress >= 1.0) {
+          statusBadge.textContent = "🏆 COOKED! Quest Checkmark Unlocked!";
+          statusBadge.className = "badge badge-green";
+        } else {
+          statusBadge.textContent = `Cooking: ${(foodProgress * 100).toFixed(0)}%`;
+          statusBadge.className = "badge badge-gold";
+        }
+      }
+
+      requestAnimationFrame(drawKitchenSim);
+    }
+    requestAnimationFrame(drawKitchenSim);
+
+    /* ========================================================================= */
+    /* 10. INTERACTIVE VOLUMETRIC SMOKE & MOOD SIMULATOR                        */
+    /* ========================================================================= */
+    const smokeCanvas = document.getElementById('smoke-sim-canvas');
+    const sCtx = smokeCanvas.getContext('2d');
+    const tidySlider = document.getElementById('smoke-tidy-slider');
+    const tidyVal = document.getElementById('smoke-tidy-val');
+    let tidyPercent = 15;
+    let smokeWakePoints = [];
+
+    tidySlider.addEventListener('input', (e) => {
+      tidyPercent = parseInt(e.target.value);
+      tidyVal.textContent = tidyPercent > 60 ? `${tidyPercent}% (Warm Golden Sunlight)` : `${tidyPercent}% (Messy Violet)`;
+    });
+
+    document.getElementById('btn-smoke-clear').addEventListener('click', () => {
+      smokeWakePoints = [];
+    });
+
+    smokeCanvas.addEventListener('mousemove', (e) => {
+      const rect = smokeCanvas.getBoundingClientRect();
+      smokeWakePoints.push({
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+        age: 1.0
+      });
+      if (smokeWakePoints.length > 50) smokeWakePoints.shift();
+    });
+
+    function drawSmokeSim() {
+      if (!sCtx) return;
+      const w = smokeCanvas.width = smokeCanvas.clientWidth;
+      const h = smokeCanvas.height = smokeCanvas.clientHeight;
+      sCtx.clearRect(0, 0, w, h);
+
+      // Interpolate Smoke Tint: Purple (#7b4fa8) -> Golden Sun (#e8b958)
+      const t = tidyPercent / 100;
+      const sr = Math.round(123 + (232 - 123) * t);
+      const sg = Math.round(79 + (185 - 79) * t);
+      const sb = Math.round(168 + (88 - 168) * t);
+
+      // Background Fog Box
+      const grad = sCtx.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w * 0.45);
+      grad.addColorStop(0, `rgba(${sr}, ${sg}, ${sb}, 0.65)`);
+      grad.addColorStop(1, `rgba(${sr}, ${sg}, ${sb}, 0.05)`);
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(0, 0, w, h);
+
+      // Carve Character Wake Trails
+      sCtx.save();
+      sCtx.globalCompositeOperation = "destination-out";
+      smokeWakePoints.forEach(pt => {
+        sCtx.beginPath();
+        sCtx.arc(pt.x, pt.y, 22 * pt.age, 0, Math.PI * 2);
+        sCtx.fillStyle = `rgba(0, 0, 0, ${0.4 * pt.age})`;
+        sCtx.fill();
+        pt.age -= 0.005;
+      });
+      smokeWakePoints = smokeWakePoints.filter(p => p.age > 0);
+      sCtx.restore();
+
+      sCtx.fillStyle = "#fff";
+      sCtx.font = "12px -apple-system, sans-serif";
+      sCtx.fillText(`Move cursor here to carve character wake trails! (SmokeField Clearance)`, 16, 26);
+
+      requestAnimationFrame(drawSmokeSim);
+    }
+    requestAnimationFrame(drawSmokeSim);
+
+  </script>
+</body>
+</html>

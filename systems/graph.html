@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nanachef — system graph</title>
+  <style>
+    :root {
+      --bg: #12100e;
+      --panel: #1c1814;
+      --line: #3a3228;
+      --text: #f2ead8;
+      --muted: #9a8f7d;
+      --gold: #e4b84a;
+      --ghost: #6ec8e8;
+      --green: #8fe0a8;
+      --ink: #1a1612;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; }
+    header {
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      padding: 10px 16px; border-bottom: 1px solid var(--line); background: #161310;
+    }
+    header h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: 0.02em; }
+    header h1 span { color: var(--gold); font-weight: 500; }
+    .sub { color: var(--muted); font-size: 12px; }
+    .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-left: auto; }
+    button, select, input {
+      background: #2a241c; color: var(--text); border: 1px solid var(--line);
+      border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer;
+    }
+    button:hover, select:hover { border-color: var(--gold); }
+    button.active { background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 600; }
+    button.ghost { background: transparent; }
+    input { width: 160px; cursor: text; }
+    kbd { font: 11px ui-monospace, Consolas, monospace; background: #2a241c; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--muted); }
+    main { flex: 1; display: grid; grid-template-columns: 1fr 320px; min-height: 0; }
+    canvas { display: block; width: 100%; height: 100%; background:
+      radial-gradient(1200px 600px at 20% 0%, #1e1810 0%, var(--bg) 55%); }
+    aside {
+      border-left: 1px solid var(--line); background: var(--panel); padding: 16px 18px;
+      overflow: auto; display: flex; flex-direction: column; gap: 12px;
+    }
+    aside h2 { margin: 0; font-size: 18px; }
+    aside .tag { display: inline-block; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); background: var(--gold); border-radius: 999px; padding: 2px 8px; }
+    aside .blurb { color: var(--text); }
+    aside .file { font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--ghost); word-break: break-all; }
+    aside .hint { color: var(--muted); font-size: 12px; }
+    .edges { font-size: 12px; color: var(--muted); }
+    .edges b { color: var(--text); font-weight: 600; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px; }
+    .swatch { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); cursor: pointer; user-select: none; }
+    .swatch i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .swatch.off { opacity: 0.35; }
+    .playbar { padding: 8px 16px; border-top: 1px solid var(--line); background: #161310; color: var(--muted); font-size: 13px; min-height: 36px; }
+    .playbar strong { color: var(--gold); font-weight: 600; }
+    .empty { color: var(--muted); }
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+      aside { border-left: 0; border-top: 1px solid var(--line); max-height: 40vh; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Nanachef <span>system graph</span></h1>
+      <div class="sub">Click a node. Drag to move. Scroll to zoom. Data hops along the arrows.</div>
+    </div>
+    <div class="tools">
+      <button id="btn-game" class="active">Whole game</button>
+      <button id="btn-pickup">Pickup</button>
+      <button id="btn-play" class="ghost">Play a pickup</button>
+      <button id="btn-phys" class="ghost">Pause physics <kbd>P</kbd></button>
+      <input id="search" type="search" placeholder="Find a module…" />
+    </div>
+  </header>
+  <main>
+    <canvas id="g"></canvas>
+    <aside id="panel">
+      <div class="tag" id="p-group">map</div>
+      <h2 id="p-title">Nanachef</h2>
+      <p class="blurb" id="p-blurb">Two maps. <b>Whole game</b> is every big piece. <b>Pickup</b> is how she takes a thing, holds it, and puts it back.</p>
+      <p class="file" id="p-file"></p>
+      <div class="edges" id="p-edges"></div>
+      <p class="hint">Solid arrows write or call. Dashed arrows only read. Gold = you can take it. Blue = where it lives. Green = put away.</p>
+      <div class="legend" id="legend"></div>
+      <p class="hint"><kbd>1</kbd> game · <kbd>2</kbd> pickup · <kbd>Space</kbd> play · <kbd>P</kbd> physics · click a colour to hide a group</p>
+    </aside>
+  </main>
+  <div class="playbar" id="playbar">Hover a node for a one-line job. Click for the longer story.</div>
+
+<script>
+const GROUPS = {
+  you:     { fill: "#f2ead8", stroke: "#c4a36a", ink: "#1a1612", label: "You" },
+  input:   { fill: "#5c3d24", stroke: "#e09a4a", ink: "#f2ead8", label: "Input" },
+  director:{ fill: "#3b2a4a", stroke: "#c9a0ff", ink: "#f2ead8", label: "Hands" },
+  aim:     { fill: "#1c3a44", stroke: "#6ec8e8", ink: "#f2ead8", label: "Aim" },
+  hold:    { fill: "#4a3a14", stroke: "#e4b84a", ink: "#f2ead8", label: "Hold" },
+  home:    { fill: "#1a3344", stroke: "#6ec8e8", ink: "#f2ead8", label: "Home" },
+  hud:     { fill: "#1e3a28", stroke: "#8fe0a8", ink: "#f2ead8", label: "HUD" },
+  body:    { fill: "#3a2428", stroke: "#e08a8a", ink: "#f2ead8", label: "Body" },
+  look:    { fill: "#2a2e38", stroke: "#9aa6c4", ink: "#f2ead8", label: "Camera" },
+  room:    { fill: "#33281c", stroke: "#c4a07a", ink: "#f2ead8", label: "Room" },
+  cook:    { fill: "#3a2218", stroke: "#e07a4a", ink: "#f2ead8", label: "Cook" }
+};
+
+const GAME = {
+  id: "game",
+  nodes: [
+    n("you", "You", "you", "Mouse, pad, or headset. You are not her — you stand behind her.", ""),
+    n("menu", "MenuPause", "hud", "Start, pause, settings. Esc puts the menu back over the room.", "Assets/Scripts/MenuPause.cs"),
+    n("hud", "Hud / React", "hud", "One HUD for editor, WebGL, and headset. Sits in front of the cinema camera.", "Assets/Scripts/Hud.cs"),
+    n("wake", "WakeFromBed", "room", "She starts on the bed. The room is frozen until you ask her to move.", "Assets/Scripts/WakeFromBed.cs"),
+    n("sleep", "SleepDoor", "room", "Sleep through the door. Drops whatever she is carrying first.", "Assets/Scripts/SleepDoor.cs"),
+    n("input", "GameplayInput", "input", "One walk wish per frame. Stick beats pad beats keyboard.", "Assets/Scripts/GameplayInput.cs"),
+    n("sphere", "SphereMover", "body", "A ball on the floor. She faces the lens, not the travel.", "Assets/Scripts/SphereMover.cs"),
+    n("ragdoll", "Physical + Ghost", "body", "Invisible pose, visible ragdoll. Muscles chase the pose.", "FrostPunchGames / DynamicPoseSyncer"),
+    n("cam", "Follow camera", "look", "Over-the-shoulder cinema. V eases onto her right shoulder.", "Assets/Scripts/NanachiFollowCamera.cs"),
+    n("xr", "Headset mirror", "look", "Copies the cinema, then adds your look and lean. Never writes Main Camera.", "Assets/Scripts/XrMirrorCinemachine.cs"),
+    n("face", "FacialIdle", "body", "Blinks, tiny expressions, looks at a moving hand.", "Assets/Scripts/FacialIdle.cs"),
+    n("guide", "VrArmGuide", "director", "Gloves, latch, reach, grab. The director of her hands.", "Assets/Scripts/VrArmGuide.cs"),
+    n("pickup", "Pickup", "hold", "Take a thing, hold it, put it back. Open the Pickup map.", "systems/pickup.md"),
+    n("home", "PropHome", "home", "Where each prop lives. Glides home if she lets go near the shelf.", "Assets/Scripts/Kitchen/PropHome.cs"),
+    n("cook", "Wok / burner", "cook", "Heat is 'is it in the volume?', not parenting. Food browns in the wok.", "Assets/Scripts/Kitchen/CookingPot.cs"),
+    n("hideout", "Hideout props", "room", "The FBX split into grab-able clutter and solid furniture.", "Assets/Scripts/Kitchen/HideoutMeshSplit.cs"),
+    n("fur", "Fur shells", "look", "The same mesh drawn many times along the groom. Desktop quality only.", "NanachiFur renderer feature")
+  ],
+  edges: [
+    e("you", "menu", "Esc / Start"),
+    e("you", "input", "WASD / stick"),
+    e("you", "cam", "mouse look"),
+    e("you", "guide", "V, click, grip"),
+    e("menu", "hud", "phase"),
+    e("menu", "input", "pauses walk", true),
+    e("hud", "wake", "play"),
+    e("wake", "hideout", "freeze, then drop"),
+    e("wake", "sphere", "stand on first move"),
+    e("input", "sphere", "wish"),
+    e("sphere", "ragdoll", "ghost follows ball"),
+    e("cam", "xr", "CinemaState", true),
+    e("cam", "guide", "CinemaState", true),
+    e("cam", "sphere", "heading", true),
+    e("guide", "pickup", "hands"),
+    e("guide", "face", "wrist to look at", true),
+    e("pickup", "home", "grab / drop"),
+    e("hideout", "home", "Awake snapshot"),
+    e("hideout", "pickup", "Grabbable"),
+    e("home", "hud", "tidy count"),
+    e("cook", "hideout", "wok + foods"),
+    e("sleep", "guide", "drop carried"),
+    e("sleep", "wake", "back to bed"),
+    e("ragdoll", "fur", "visible body")
+  ]
+};
+
+const PICKUP = {
+  id: "pickup",
+  nodes: [
+    n("you", "You", "you", "Point, click, squeeze. You send a hand. You do not teleport a jar.", ""),
+    n("v", "V — chore mode", "input", "Close shot. Gloves on. Clicks now mean her hands, not the camera.", "Assets/Scripts/VrArmGuide.cs"),
+    n("click", "Left / right click", "input", "Left click is her left hand. Right click is her right.", ""),
+    n("grip", "Grip / pinch", "input", "Toggle latch. Must open first. A clench never picks a prop up.", "Assets/Scripts/XrTracking.cs"),
+    n("trigger", "Controller trigger", "input", "Hold to grab on a latched arm. Physical sticks only.", ""),
+    n("input", "NanachefInput", "input", "Keyboard edges, sampled once. Menu can mute them.", "Assets/Scripts/NanachefInput.cs"),
+    n("xr", "XrTracking", "input", "One definition of HMD / hand pose, grip, pinch, pointer kind.", "Assets/Scripts/XrTracking.cs"),
+    n("guide", "VrArmGuide", "director", "The director. Reads the click, moves the hand, grabs, holds, drops.", "Assets/Scripts/VrArmGuide.cs"),
+    n("magnet", "Aim magnet", "aim", "A cone, not a laser. Looks toward a spoon, not at a pixel on it.", "Assets/Scripts/VrArmGuide.cs"),
+    n("dots", "Pointer dots", "aim", "Two discs on the pick. Bright = that hand can take it. Faint = a step short. Gone = no.", "Assets/Scripts/PointerDotCursor.cs"),
+    n("reach", "Reach test", "aim", "From the shoulder she will fold onto. Leaning over the counter counts.", "Assets/Scripts/VrArmGuide.cs"),
+    n("mousehand", "MouseHand", "director", "Idle → Reaching → Carrying → Placing. One machine per arm.", "Assets/Scripts/VrArmGuide.cs"),
+    n("latch", "Latch", "director", "This glove binds her closest free wrist. Drag from where it is. No snap.", "Assets/Scripts/VrArmGuide.cs"),
+    n("ik", "Wrist IK", "body", "Ghost hand goal. Fold and squat if the arm is short. Physical follows.", "Assets/Scripts/VrArmGuide.cs"),
+    n("grabbable", "Grabbable", "hold", "Marker: you may pick this up. Gold hover. Caps flung speed.", "Assets/Scripts/Kitchen/Grabbable.cs"),
+    n("hover", "Hover glow", "hold", "Emission fade. Gold means a click will work from where she stands.", "Assets/Scripts/Kitchen/Grabbable.cs"),
+    n("suppress", "GrabSuppress", "hold", "A wok can hide the food sitting in it, so you take the wok.", "Assets/Scripts/Kitchen/GrabSuppressVolume.cs"),
+    n("trygrab", "TryGrab", "hold", "Unpark, stop, kinematic, HeldProp layer, pull into the palm.", "Assets/Scripts/VrArmGuide.cs"),
+    n("held", "HeldItem", "hold", "That rigidbody, this wrist. Follows the palm every physics step.", "Assets/Scripts/VrArmGuide.cs"),
+    n("layer", "HeldProp layer", "look", "The boom ignores the pan, so the shot does not slam into her head.", "Assets/Scripts/Kitchen/Grabbable.cs"),
+    n("home", "PropHome", "home", "Shelf pose, parent-local. Carried flag. Glide if she lets go near home.", "Assets/Scripts/Kitchen/PropHome.cs"),
+    n("style", "PropReturnStyle", "home", "One asset for gold, blue, snap radius, glide time. Not 121 copies.", "Assets/Resources/PropReturnStyle.asset"),
+    n("glow", "PropTidyGlow", "home", "Ghost on the shelf. Tab lights the mess where it lies.", "Assets/Scripts/Kitchen/PropTidyGlow.cs"),
+    n("count", "PropTidyHud", "hud", "Parked / total. Polls four times a second. Only pushes when the number moves.", "Assets/Scripts/Kitchen/PropTidyHud.cs"),
+    n("hud", "Hud / React", "hud", "Draws the tidy number and the 'V → click' hint.", "Assets/Scripts/Hud.cs"),
+    n("cam", "Follow camera", "look", "Cinema boom. Reads HeldProp out of the deoccluder mask.", "Assets/Scripts/NanachiFollowCamera.cs"),
+    n("drop", "F — panic", "input", "Drop both, cancel a reach, or unlatch. Sleep-through-the-door calls the same drop.", ""),
+    n("robotic", "Walk-arm animator", "body", "Off while a hand is busy, so the walk cycle does not fight the reach.", "RoboticArmAnimator"),
+    n("settle", "Glide home", "home", "Every metre, smoothstep, about 0.3 s. Then parked. Not a teleport.", "Assets/Scripts/Kitchen/PropHome.cs")
+  ],
+  edges: [
+    e("you", "v", "press"),
+    e("you", "click", "LMB / RMB"),
+    e("you", "grip", "squeeze"),
+    e("you", "drop", "F"),
+    e("v", "guide", "gloves + seat"),
+    e("click", "input", "button"),
+    e("grip", "xr", "rising edge"),
+    e("trigger", "guide", "hold grab"),
+    e("input", "guide", "keys"),
+    e("xr", "guide", "pose / kind"),
+    e("cam", "guide", "CinemaState", true),
+    e("guide", "magnet", "UpdateCursor"),
+    e("magnet", "dots", "aim + beyond"),
+    e("magnet", "grabbable", "pick"),
+    e("suppress", "grabbable", "CanSelect = false"),
+    e("grabbable", "hover", "SetHover"),
+    e("style", "hover", "colour", true),
+    e("guide", "reach", "folding shoulder"),
+    e("reach", "mousehand", "click allowed"),
+    e("click", "mousehand", "start reach"),
+    e("mousehand", "ik", "palm goal"),
+    e("ik", "robotic", "disable"),
+    e("mousehand", "trygrab", "palm arrived"),
+    e("grip", "latch", "toggle"),
+    e("latch", "ik", "drag wrist"),
+    e("latch", "trigger", "unlocks", true),
+    e("trygrab", "home", "Grabbed / Take"),
+    e("trygrab", "held", "snapshot + kinematic"),
+    e("held", "layer", "children → HeldProp"),
+    e("layer", "cam", "boom ignores", true),
+    e("held", "ik", "follows palm"),
+    e("home", "glow", "GhostWanted / Placeable"),
+    e("style", "glow", "blue / gold", true),
+    e("style", "settle", "snap + seconds", true),
+    e("glow", "mousehand", "gold = click puts away", true),
+    e("mousehand", "drop", "click elsewhere"),
+    e("drop", "held", "DropSlot"),
+    e("held", "home", "Released / LetGo"),
+    e("home", "settle", "within 0.35 m"),
+    e("settle", "count", "Locked"),
+    e("home", "count", "Refresh"),
+    e("count", "hud", "props.tidy"),
+    e("grabbable", "home", "Ensure on Awake")
+  ]
+};
+
+const PLAY = [
+  { id: "you",        say: "You are behind her. You do not teleport objects." },
+  { id: "v",          say: "V — chore mode. Camera on her shoulder, gloves on." },
+  { id: "click",      say: "Left click is her left hand. Right click is her right." },
+  { id: "magnet",     say: "The magnet picks a prop in a cone, not a pixel on a spoon." },
+  { id: "reach",      say: "Reach is from the folding shoulder. Lean counts. Across the room does not." },
+  { id: "mousehand",  say: "That arm goes into Reaching. The glove sticks to the click spot." },
+  { id: "ik",         say: "Wrist IK walks the palm over. She folds if the arm is short." },
+  { id: "trygrab",    say: "Palm arrives. TryGrab. The neighbour is not re-searched." },
+  { id: "home",       say: "PropHome.Take — unpark if it was sitting on the shelf." },
+  { id: "held",       say: "Kinematic. Pulled into the palm. Stays upright." },
+  { id: "layer",      say: "HeldProp — the camera boom no longer treats the pan as a wall." },
+  { id: "glow",       say: "A blue ghost on the shelf. Gold means she can put it away from here." },
+  { id: "mousehand",  say: "Click again while gold: Placing. Click elsewhere: drop." },
+  { id: "settle",     say: "Let go near home and it glides every metre in. Not a teleport." },
+  { id: "count",      say: "Parked. The tidy number ticks. The HUD only redraws because it moved." },
+  { id: "hud",        say: "That is the loop. Tab still answers 'where is the mess' from anywhere." }
+];
+
+function n(id, label, group, blurb, file) {
+  return { id, label, group, blurb, file, x: 0, y: 0, vx: 0, vy: 0 };
+}
+function e(from, to, label, read) {
+  return { from, to, label, read: !!read, t: Math.random() };
+}
+
+const canvas = document.getElementById("g");
+const ctx = canvas.getContext("2d");
+let graph = GAME;
+let nodes, links, byId;
+let selected = null;
+let hover = null;
+let dragging = null;
+let paused = false;
+let playing = false;
+let playStep = -1;
+let playTimer = 0;
+let view = { x: 0, y: 0, s: 1 };
+let hidden = {};
+let search = "";
+let px = 0, py = 0, panning = false;
+
+function load(g) {
+  graph = g;
+  nodes = g.nodes.map((a) => ({ ...a, x: (Math.random() - 0.5) * 600, y: (Math.random() - 0.5) * 400, vx: 0, vy: 0 }));
+  byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+  links = g.edges.map((e) => ({ ...e, t: Math.random() }));
+  selected = null;
+  hover = null;
+  ringLayout();
+  renderPanel(null);
+  document.getElementById("btn-game").classList.toggle("active", g.id === "game");
+  document.getElementById("btn-pickup").classList.toggle("active", g.id === "pickup");
+  buildLegend();
+}
+
+function ringLayout() {
+  const groups = [];
+  const seen = {};
+  nodes.forEach((n) => { if (!seen[n.group]) { seen[n.group] = 1; groups.push(n.group); } });
+  const cx = 0, cy = 0;
+  groups.forEach((g, gi) => {
+    const members = nodes.filter((n) => n.group === g);
+    const ang0 = (gi / groups.length) * Math.PI * 2 - Math.PI / 2;
+    const R = 220 + groups.length * 8;
+    members.forEach((n, i) => {
+      const spread = Math.min(1.1, 0.22 * members.length);
+      const a = ang0 + (i - (members.length - 1) / 2) * (spread / Math.max(1, members.length - 1 || 1));
+      n.x = cx + Math.cos(a) * R;
+      n.y = cy + Math.sin(a) * (R * 0.72);
+    });
+  });
+}
+
+function size() {
+  const r = canvas.getBoundingClientRect();
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  canvas.width = r.width * dpr;
+  canvas.height = r.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", size);
+
+function toWorld(mx, my) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (mx - r.left - r.width / 2 - view.x) / view.s, y: (my - r.top - r.height / 2 - view.y) / view.s };
+}
+
+function nodeAt(w) {
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const n = nodes[i];
+    if (hidden[n.group]) continue;
+    const b = box(n);
+    if (w.x >= b.x && w.x <= b.x + b.w && w.y >= b.y && w.y <= b.y + b.h) return n;
+  }
+  return null;
+}
+
+function box(n) {
+  ctx.font = "12px Segoe UI, system-ui, sans-serif";
+  const w = Math.max(86, ctx.measureText(n.label).width + 22);
+  const h = 28;
+  return { x: n.x - w / 2, y: n.y - h / 2, w, h };
+}
+
+function tick(dt) {
+  if (!paused && !dragging) {
+    const kRep = 4200, kSpring = 0.012, len = 160, damp = 0.86, kCenter = 0.004;
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      if (hidden[a.group]) continue;
+      a.vx -= a.x * kCenter;
+      a.vy -= a.y * kCenter;
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        if (hidden[b.group]) continue;
+        let dx = a.x - b.x, dy = a.y - b.y;
+        let d2 = dx * dx + dy * dy || 1;
+        const f = kRep / d2;
+        const d = Math.sqrt(d2);
+        dx /= d; dy /= d;
+        a.vx += dx * f; a.vy += dy * f;
+        b.vx -= dx * f; b.vy -= dy * f;
+      }
+    }
+    for (const L of links) {
+      const a = byId[L.from], b = byId[L.to];
+      if (!a || !b || hidden[a.group] || hidden[b.group]) continue;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      const t = (d - len) * kSpring;
+      const fx = (dx / d) * t, fy = (dy / d) * t;
+      a.vx += fx; a.vy += fy;
+      b.vx -= fx; b.vy -= fy;
+    }
+    for (const n of nodes) {
+      n.vx *= damp; n.vy *= damp;
+      n.x += n.vx; n.y += n.vy;
+    }
+  }
+  for (const L of links) {
+    L.t += dt * (L.read ? 0.18 : 0.32);
+    if (L.t > 1) L.t -= 1;
+  }
+  if (playing) {
+    playTimer += dt;
+    if (playTimer > 1.55) {
+      playTimer = 0;
+      playStep++;
+      if (playStep >= PLAY.length) { stopPlay(); }
+      else applyPlay();
+    }
+  }
+}
+
+function applyPlay() {
+  const step = PLAY[playStep];
+  selected = byId[step.id] || null;
+  document.getElementById("playbar").innerHTML = "<strong>Pickup " + (playStep + 1) + "/" + PLAY.length + "</strong> — " + step.say;
+  renderPanel(selected);
+}
+
+function stopPlay() {
+  playing = false;
+  playStep = -1;
+  document.getElementById("btn-play").textContent = "Play a pickup";
+  document.getElementById("playbar").textContent = "Hover a node for a one-line job. Click for the longer story.";
+}
+
+function draw() {
+  const r = canvas.getBoundingClientRect();
+  ctx.clearRect(0, 0, r.width, r.height);
+  ctx.save();
+  ctx.translate(r.width / 2 + view.x, r.height / 2 + view.y);
+  ctx.scale(view.s, view.s);
+
+  const q = search.trim().toLowerCase();
+  const playId = playing && playStep >= 0 ? PLAY[playStep].id : null;
+
+  for (const L of links) {
+    const a = byId[L.from], b = byId[L.to];
+    if (!a || !b || hidden[a.group] || hidden[b.group]) continue;
+    const hot = playId && (L.from === playId || L.to === playId);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = hot ? "#e4b84a" : L.read ? "rgba(110,200,232,0.35)" : "rgba(242,234,216,0.28)";
+    ctx.lineWidth = hot ? 2.2 : 1.15;
+    if (L.read) ctx.setLineDash([5, 4]); else ctx.setLineDash([]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const mx = a.x + (b.x - a.x) * 0.55, my = a.y + (b.y - a.y) * 0.55;
+    if (L.label && view.s > 0.7) {
+      ctx.font = "10px Segoe UI, system-ui, sans-serif";
+      ctx.fillStyle = hot ? "#e4b84a" : "#9a8f7d";
+      ctx.textAlign = "center";
+      ctx.fillText(L.label, mx, my - 6);
+    }
+    const px = a.x + (b.x - a.x) * L.t;
+    const py = a.y + (b.y - a.y) * L.t;
+    ctx.beginPath();
+    ctx.arc(px, py, hot ? 3.6 : 2.4, 0, Math.PI * 2);
+    ctx.fillStyle = hot ? "#e4b84a" : L.read ? "#6ec8e8" : "#f2ead8";
+    ctx.fill();
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    const tip = 11;
+    const bx = b.x - Math.cos(ang) * 22, by = b.y - Math.sin(ang) * 22;
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx - Math.cos(ang - 0.4) * tip, by - Math.sin(ang - 0.4) * tip);
+    ctx.lineTo(bx - Math.cos(ang + 0.4) * tip, by - Math.sin(ang + 0.4) * tip);
+    ctx.closePath();
+    ctx.fillStyle = hot ? "#e4b84a" : "rgba(242,234,216,0.45)";
+    ctx.fill();
+  }
+
+  for (const n of nodes) {
+    if (hidden[n.group]) continue;
+    const g = GROUPS[n.group];
+    const b = box(n);
+    const isSel = selected && selected.id === n.id;
+    const isHov = hover && hover.id === n.id;
+    const isPlay = playId === n.id;
+    const dim = q && !n.label.toLowerCase().includes(q) && !n.blurb.toLowerCase().includes(q);
+    ctx.globalAlpha = dim ? 0.22 : 1;
+    ctx.beginPath();
+    round(b.x, b.y, b.w, b.h, 8);
+    ctx.fillStyle = g.fill;
+    ctx.fill();
+    ctx.lineWidth = isSel || isPlay ? 2.6 : isHov ? 2 : 1.2;
+    ctx.strokeStyle = isSel || isPlay ? "#e4b84a" : g.stroke;
+    ctx.stroke();
+    ctx.fillStyle = g.ink;
+    ctx.font = "12px Segoe UI, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(n.label, n.x, n.y + 0.5);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+
+function round(x, y, w, h, r) {
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function renderPanel(n) {
+  const groupEl = document.getElementById("p-group");
+  const title = document.getElementById("p-title");
+  const blurb = document.getElementById("p-blurb");
+  const file = document.getElementById("p-file");
+  const edges = document.getElementById("p-edges");
+  if (!n) {
+    groupEl.textContent = graph.id === "pickup" ? "pickup" : "whole game";
+    title.textContent = graph.id === "pickup" ? "Pickup" : "Nanachef";
+    blurb.innerHTML = graph.id === "pickup"
+      ? "How she takes a thing, holds it, and puts it back. Press <b>Play a pickup</b> to walk the loop."
+      : "Every big piece. Click <b>Pickup</b> for the first system drawn in full.";
+    file.textContent = "";
+    edges.innerHTML = "";
+    return;
+  }
+  groupEl.textContent = GROUPS[n.group].label;
+  groupEl.style.background = GROUPS[n.group].stroke;
+  title.textContent = n.label;
+  blurb.textContent = n.blurb;
+  file.textContent = n.file || "";
+  const out = links.filter((L) => L.from === n.id).map((L) => "→ " + (byId[L.to] ? byId[L.to].label : L.to) + (L.label ? "  (" + L.label + ")" : "") + (L.read ? "  read" : ""));
+  const inn = links.filter((L) => L.to === n.id).map((L) => "← " + (byId[L.from] ? byId[L.from].label : L.from) + (L.label ? "  (" + L.label + ")" : "") + (L.read ? "  read" : ""));
+  edges.innerHTML = (inn.length ? "<b>In</b><br>" + inn.join("<br>") + "<br><br>" : "") + (out.length ? "<b>Out</b><br>" + out.join("<br>") : "");
+}
+
+function buildLegend() {
+  const el = document.getElementById("legend");
+  const used = {};
+  nodes.forEach((n) => used[n.group] = 1);
+  el.innerHTML = "";
+  Object.keys(GROUPS).forEach((k) => {
+    if (!used[k]) return;
+    const s = document.createElement("div");
+    s.className = "swatch" + (hidden[k] ? " off" : "");
+    s.innerHTML = "<i style='background:" + GROUPS[k].stroke + "'></i>" + GROUPS[k].label;
+    s.onclick = () => { hidden[k] = !hidden[k]; s.classList.toggle("off", hidden[k]); };
+    el.appendChild(s);
+  });
+}
+
+canvas.addEventListener("pointerdown", (ev) => {
+  const w = toWorld(ev.clientX, ev.clientY);
+  const hit = nodeAt(w);
+  if (hit) {
+    dragging = hit;
+    selected = hit;
+    renderPanel(hit);
+    canvas.setPointerCapture(ev.pointerId);
+  } else {
+    panning = true;
+    px = ev.clientX; py = ev.clientY;
+    canvas.setPointerCapture(ev.pointerId);
+  }
+});
+canvas.addEventListener("pointermove", (ev) => {
+  const w = toWorld(ev.clientX, ev.clientY);
+  if (dragging) {
+    dragging.x = w.x; dragging.y = w.y;
+    dragging.vx = dragging.vy = 0;
+  } else if (panning) {
+    view.x += ev.clientX - px;
+    view.y += ev.clientY - py;
+    px = ev.clientX; py = ev.clientY;
+  } else {
+    hover = nodeAt(w);
+    canvas.style.cursor = hover ? "pointer" : "grab";
+    if (hover && !playing) document.getElementById("playbar").textContent = hover.label + " — " + hover.blurb;
+  }
+});
+canvas.addEventListener("pointerup", () => { dragging = null; panning = false; });
+canvas.addEventListener("wheel", (ev) => {
+  ev.preventDefault();
+  const old = view.s;
+  view.s = Math.min(2.4, Math.max(0.35, view.s * (ev.deltaY > 0 ? 0.92 : 1.08)));
+  const r = canvas.getBoundingClientRect();
+  const cx = ev.clientX - r.left - r.width / 2;
+  const cy = ev.clientY - r.top - r.height / 2;
+  view.x = cx - (cx - view.x) * (view.s / old);
+  view.y = cy - (cy - view.y) * (view.s / old);
+}, { passive: false });
+
+document.getElementById("btn-game").onclick = () => { stopPlay(); hidden = {}; load(GAME); };
+document.getElementById("btn-pickup").onclick = () => { stopPlay(); hidden = {}; load(PICKUP); };
+document.getElementById("btn-phys").onclick = () => {
+  paused = !paused;
+  document.getElementById("btn-phys").textContent = (paused ? "Resume physics" : "Pause physics") + "  P";
+};
+document.getElementById("btn-play").onclick = () => {
+  if (playing) { stopPlay(); return; }
+  if (graph.id !== "pickup") load(PICKUP);
+  playing = true;
+  playStep = 0;
+  playTimer = 0;
+  document.getElementById("btn-play").textContent = "Stop";
+  applyPlay();
+};
+document.getElementById("search").addEventListener("input", (ev) => { search = ev.target.value; });
+
+window.addEventListener("keydown", (ev) => {
+  if (ev.target === document.getElementById("search")) return;
+  if (ev.key === "1") { stopPlay(); hidden = {}; load(GAME); }
+  if (ev.key === "2") { stopPlay(); hidden = {}; load(PICKUP); }
+  if (ev.key === "p" || ev.key === "P") document.getElementById("btn-phys").click();
+  if (ev.key === " ") { ev.preventDefault(); document.getElementById("btn-play").click(); }
+  if (ev.key === "Escape") stopPlay();
+});
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  tick(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+load(GAME);
+size();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

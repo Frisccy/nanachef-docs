@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nanachef — trace visualizer</title>
+  <style>
+    :root {
+      --bg: #12100e;
+      --panel: #1c1814;
+      --line: #3a3228;
+      --text: #f2ead8;
+      --muted: #9a8f7d;
+      --gold: #e4b84a;
+      --ghost: #6ec8e8;
+      --green: #8fe0a8;
+      --red: #e08a8a;
+      --flag: #e07a4a;
+      --ink: #1a1612;
+      --ok-bg: #1e3a28;
+      --bad-bg: #3a2428;
+      --gpu-bg: #4a3a14;
+      --js-bg: #1c3a44;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; min-height: 100%; }
+    header {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      padding: 10px 16px; border-bottom: 1px solid var(--line); background: #161310;
+    }
+    header h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: 0.02em; }
+    header h1 span { color: var(--gold); font-weight: 500; }
+    .sub { color: var(--muted); font-size: 12px; }
+    .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-left: auto; }
+    button, select, .file-btn {
+      background: #2a241c; color: var(--text); border: 1px solid var(--line);
+      border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer;
+    }
+    button:hover, select:hover, .file-btn:hover { border-color: var(--gold); }
+    button.primary { background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 600; }
+    button.ghost { background: transparent; }
+    .file-btn input { display: none; }
+    kbd { font: 11px ui-monospace, Consolas, monospace; background: #2a241c; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--muted); }
+    #empty {
+      flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px 16px;
+    }
+    #empty.hidden, #app.hidden, [hidden] { display: none !important; }
+    .drop-card {
+      width: min(720px, 100%);
+      background: var(--panel); border: 1px dashed #5a4a28; border-radius: 14px;
+      padding: 36px 32px; text-align: center;
+    }
+    .drop-card h2 { margin: 0 0 8px; font-size: 22px; }
+    .drop-card p { color: var(--muted); margin: 0 auto 18px; max-width: 56ch; }
+    .drop-card ol { text-align: left; color: var(--muted); max-width: 52ch; margin: 18px auto 0; padding-left: 20px; }
+    .drop-card ol li { margin: 6px 0; }
+    .drop-card a { color: var(--gold); }
+    #app { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .verdict {
+      margin: 12px 16px 0; padding: 12px 16px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--panel);
+      display: flex; gap: 14px; align-items: flex-start;
+    }
+    .verdict .kicker {
+      font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+      font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .verdict .kicker.gpu { background: var(--gpu-bg); color: var(--gold); }
+    .verdict .kicker.js { background: var(--js-bg); color: var(--ghost); }
+    .verdict .kicker.bad { background: var(--bad-bg); color: var(--red); }
+    .verdict .kicker.ok { background: var(--ok-bg); color: var(--green); }
+    .verdict .kicker.mixed { background: #3a2e18; color: var(--flag); }
+    .verdict p { margin: 0; max-width: 90ch; }
+    .verdict b { color: var(--gold); font-weight: 600; }
+    .stats {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;
+      padding: 12px 16px 8px;
+    }
+    .stat {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    }
+    .stat b { display: block; font-size: 20px; line-height: 1.15; color: var(--gold); font-weight: 650; }
+    .stat span { color: var(--muted); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .stat.good b { color: var(--green); }
+    .stat.bad b { color: var(--red); }
+    .toolbar {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+      padding: 4px 16px 8px; color: var(--muted); font-size: 12px;
+    }
+    .toolbar label { display: flex; align-items: center; gap: 6px; }
+    .chart-wrap {
+      margin: 0 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      overflow: hidden; position: relative;
+    }
+    canvas { display: block; width: 100%; }
+    #overview { height: 56px; cursor: ew-resize; }
+    #detail { height: 268px; cursor: crosshair; }
+    .film { height: 52px; border-top: 1px solid var(--line); position: relative; overflow: hidden; background: #161310; }
+    .film img {
+      position: absolute; top: 4px; height: 44px; max-width: 78px; object-fit: cover;
+      border-radius: 3px; border: 1px solid #000; pointer-events: none; transform: translateX(-50%);
+    }
+    .hintbar {
+      padding: 6px 16px 10px; color: var(--muted); font-size: 12px;
+    }
+    .hintbar strong { color: var(--gold); font-weight: 600; }
+    .cols {
+      flex: 1; display: grid; grid-template-columns: 1.15fr 0.85fr; min-height: 280px;
+      border-top: 1px solid var(--line);
+    }
+    .col {
+      overflow: auto; padding: 12px 16px 24px; min-width: 0;
+    }
+    .col + .col { border-left: 1px solid var(--line); }
+    h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    h3 .n { color: var(--gold); text-transform: none; letter-spacing: 0; font-weight: 650; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; }
+    tr.sel { background: #2a2214; }
+    tr.click { cursor: pointer; }
+    tr.click:hover { background: #241e18; }
+    .num { font-variant-numeric: tabular-nums; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
+    .pill {
+      display: inline-block; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+      border-radius: 999px; padding: 1px 7px; font-weight: 700;
+    }
+    .pill.gpu { background: var(--gpu-bg); color: var(--gold); }
+    .pill.js { background: var(--js-bg); color: var(--ghost); }
+    .pill.gc { background: var(--bad-bg); color: var(--red); }
+    .pill.compile { background: #3a2e18; color: var(--flag); }
+    .pill.ok { background: var(--ok-bg); color: var(--green); }
+    .pill.other { background: #2a241c; color: var(--muted); }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+    .tabs button { padding: 4px 9px; font-size: 12px; }
+    .tabs button.on { background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 600; }
+    .wf-wrap { background: #161310; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    #waterfall { height: 220px; width: 100%; }
+    .args {
+      margin-top: 10px; font: 11px/1.4 ui-monospace, Consolas, monospace;
+      color: var(--ghost); white-space: pre-wrap; word-break: break-word; max-height: 160px; overflow: auto;
+    }
+    .tip {
+      position: fixed; z-index: 20; pointer-events: none;
+      background: #1a1612; border: 1px solid var(--line); border-radius: 8px;
+      padding: 8px 10px; font-size: 12px; color: var(--text); max-width: 320px;
+      box-shadow: 0 8px 24px #0008;
+    }
+    .tip b { color: var(--gold); }
+    .overlay {
+      position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+      background: #12100ecc; color: var(--text); font-size: 18px; font-weight: 600;
+      border: 3px dashed var(--gold);
+    }
+    .load {
+      position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+      background: #12100ed9; color: var(--gold); font-size: 16px; text-align: center; padding: 24px;
+    }
+    .err { color: var(--red); max-width: 60ch; }
+    .muted { color: var(--muted); }
+    .mono { font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--ghost); }
+    @media (max-width: 980px) {
+      .stats { grid-template-columns: repeat(3, 1fr); }
+      .cols { grid-template-columns: 1fr; }
+      .col + .col { border-left: 0; border-top: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Nanachef <span>trace visualizer</span></h1>
+      <div class="sub" id="hdr-sub">Drop a Chrome / Edge Performance JSON. Worst FPS hitch is selected for you.</div>
+    </div>
+    <div class="tools">
+      <label class="file-btn primary">Open JSON<input id="file" type="file" accept=".json,application/json" /></label>
+      <button id="btn-sample" class="ghost" type="button">Sample hitch</button>
+      <button id="btn-reset" class="ghost" type="button" hidden>Reset view</button>
+      <button id="btn-clear" class="ghost" type="button" hidden>Clear</button>
+    </div>
+  </header>
+
+  <section id="empty">
+    <div class="drop-card">
+      <h2>Drop a profiler JSON</h2>
+      <p>Chrome or Edge <b style="color:var(--text)">Performance</b> panel → record → <b style="color:var(--text)">Save profile…</b>. Same format as the Enter-VR traces. The visualizer finds the slow frames and names what ate them.</p>
+      <label class="file-btn primary">Choose a file<input id="file2" type="file" accept=".json,application/json" /></label>
+      <ol>
+        <li>Open the player in Edge or Chrome (desktop is enough to capture a headset session if you already recorded one).</li>
+        <li>F12 → <b style="color:var(--text)">Performance</b>. Record, hit the hitch, stop.</li>
+        <li>Save profile. Drop the <span class="mono">.json</span> on this page.</li>
+      </ol>
+      <p style="margin-top:18px">No file yet? <a href="#" id="sample-link">Load a fake Enter-VR hitch</a> to see the layout.</p>
+    </div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="verdict" id="verdict">
+      <div class="kicker" id="verdict-k">—</div>
+      <p id="verdict-p"></p>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="toolbar">
+      <label>Frame source
+        <select id="src"></select>
+      </label>
+      <span id="hz-label"></span>
+      <span>Wheel zoom · drag pan · click a bar for that frame · <kbd>[</kbd> <kbd>]</kbd> step hitches</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="overview"></canvas>
+      <canvas id="detail"></canvas>
+      <div class="film" id="film" hidden></div>
+    </div>
+    <div class="hintbar" id="hint">Hover the chart. Click a tall bar — that is a dropped frame.</div>
+    <div class="cols">
+      <div class="col">
+        <div class="tabs" id="tabs"></div>
+        <div id="tab-body"></div>
+      </div>
+      <div class="col">
+        <h3>Frame inspector <span class="n" id="insp-h"></span></h3>
+        <p class="muted" id="insp-sub">The worst frame is selected. Bars are work that overlaps it.</p>
+        <div class="wf-wrap"><canvas id="waterfall"></canvas></div>
+        <div class="args" id="insp-args"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="tip" class="tip" hidden></div>
+  <div id="drag" class="overlay" hidden>Drop the profiler JSON</div>
+  <div id="load" class="load" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const NOISE = new Set([
+    "RunTask", "V8.HandleInterrupts", "V8.StackGuard", "V8.BytecodeBudgetInterrupt",
+    "V8.BytecodeBudgetInterruptWithStackCheck", "UpdateLayer", "SetLayerTreeId",
+    "PrePaint", "Layerize", "UpdateCounters", "v8::Debugger::AsyncTaskCanceled",
+    "v8::Debugger::AsyncTaskScheduled", "v8::Debugger::AsyncTaskRun", "v8.callFunction",
+    "ProfileChunk", "AnimationFrame",
+    "PipelineReporter", "BeginImplFrameToSendBeginMainFrame", "SendBeginMainFrameToCommit",
+    "AnimationFrame::StyleAndLayout", "AnimationFrame::Render", "AnimationFrame::Presentation",
+    "EndActivateToSubmitCompositorFrame", "SubmitCompositorFrameToPresentationCompositorFrame",
+    "SubmitToReceiveCompositorFrame", "ReceiveCompositorFrameToStartDraw",
+    "StartDrawToSwapStart", "SwapEndToPresentationCompositorFrame",
+    "Major concurrent marking rescheduled", "StubScriptCatchup", "ScriptCatchup",
+  ]);
+
+  const FRAME_NAMES = [
+    "XRRequestFrame",
+    "BeginMainThreadFrame",
+    "FireAnimationFrame",
+    "DrawFrame",
+    "RequestMainThreadFrame",
+    "Swap",
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    empty: $("empty"), app: $("app"), file: $("file"), file2: $("file2"),
+    sub: $("hdr-sub"), verdictK: $("verdict-k"), verdictP: $("verdict-p"),
+    stats: $("stats"), src: $("src"), hz: $("hz-label"), overview: $("overview"),
+    detail: $("detail"), film: $("film"), hint: $("hint"), tabs: $("tabs"),
+    tabBody: $("tab-body"), inspH: $("insp-h"), inspSub: $("insp-sub"),
+    waterfall: $("waterfall"), inspArgs: $("insp-args"), tip: $("tip"),
+    drag: $("drag"), load: $("load"), btnSample: $("btn-sample"),
+    sampleLink: $("sample-link"), btnReset: $("btn-reset"), btnClear: $("btn-clear"),
+  };
+
+  let A = null;
+  let view = { t0: 0, t1: 1 };
+  let sel = null;
+  let tab = "drops";
+  let hover = null;
+  let dragState = null;
+  let ovDrag = null;
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+    ));
+  }
+  function fmtMs(ms, digits = 1) {
+    if (!Number.isFinite(ms)) return "—";
+    if (Math.abs(ms) >= 100) return ms.toFixed(0) + " ms";
+    return ms.toFixed(digits) + " ms";
+  }
+  function fmtS(t) {
+    if (!Number.isFinite(t)) return "—";
+    return (t < 10 ? t.toFixed(3) : t.toFixed(2)) + "s";
+  }
+  function fmtMB(b) {
+    if (!Number.isFinite(b)) return "—";
+    return (b / 1e6).toFixed(1) + " MB";
+  }
+  function fmtFps(n) {
+    if (!Number.isFinite(n)) return "—";
+    return n.toFixed(1);
+  }
+  function pct(sorted, p) {
+    if (!sorted.length) return 0;
+    const i = Math.min(sorted.length - 1, Math.max(0, Math.floor(sorted.length * p)));
+    return sorted[i];
+  }
+  function median(arr) {
+    if (!arr.length) return 0;
+    const s = arr.slice().sort((a, b) => a - b);
+    const m = s.length >> 1;
+    return s.length % 2 ? s[m] : 0.5 * (s[m - 1] + s[m]);
+  }
+  function mean(arr) {
+    if (!arr.length) return 0;
+    let t = 0;
+    for (const x of arr) t += x;
+    return t / arr.length;
+  }
+  function threadKey(pid, tid) { return pid + ":" + tid; }
+  function firstAt(arr, t) {
+    let lo = 0, hi = arr.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (arr[mid].t < t) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+  function classify(name) {
+    const n = (name || "").toLowerCase();
+    if (name === "GPUTask" || n.includes("gputask") || n.includes("swapbuffers")) return "gpu";
+    if (name === "FunctionCall" || name === "v8.callFunction" || name === "FireAnimationFrame" ||
+        name === "v8::Debugger::AsyncTaskRun" || n.includes("functioncall")) return "js";
+    if (n.includes("gc") && !n.includes("arg")) return "gc";
+    if (n.includes("compile") || n.includes("parsegeometry") || n.includes("shader") || n.includes("wasm")) return "compile";
+    if (n.includes("layout") || n.includes("paint") || n.includes("style")) return "style";
+    return "other";
+  }
+  function colorFor(cls, fallback) {
+    return { gpu: "#e4b84a", js: "#6ec8e8", gc: "#e08a8a", compile: "#e07a4a", style: "#8fe0a8", other: "#9a8f7d" }[cls] || fallback || "#9a8f7d";
+  }
+  function nearestHz(intervalMs) {
+    if (!intervalMs || intervalMs <= 0) return { hz: 60, budget: 16.67 };
+    const fps = 1000 / intervalMs;
+    const cands = [144, 120, 90, 72, 60, 45, 30];
+    let best = 60, d = 1e9;
+    for (const h of cands) {
+      const dd = Math.abs(fps - h);
+      if (dd < d) { d = dd; best = h; }
+    }
+    return { hz: best, budget: 1000 / best };
+  }
+  function shortUrl(u) {
+    if (!u) return "";
+    const noq = String(u).split("?")[0];
+    const parts = noq.split("/");
+    return parts[parts.length - 1] || noq;
+  }
+  function fnLabel(fn, line, col, url) {
+    const name = fn || "(anonymous)";
+    const loc = line != null && line >= 0 ? " L" + line + (col != null ? ":" + col : "") : "";
+    const file = shortUrl(url);
+    return name + loc + (file ? " @" + file : "");
+  }
+
+  function extractEvents(data) {
+    if (!data || typeof data !== "object") throw new Error("File is not a JSON object or array.");
+    if (Object.prototype.hasOwnProperty.call(data, "TestSuite") && !data.traceEvents) {
+      throw new Error("This is Unity Performance Test metadata, not a Chrome trace. In Edge/Chrome: Performance panel → Save profile…");
+    }
+    if (Array.isArray(data)) return { events: data, meta: {} };
+    if (Array.isArray(data.traceEvents)) return { events: data.traceEvents, meta: data.metadata || {} };
+    throw new Error("Not a Chrome/Edge Performance JSON (no traceEvents array). Save profile from the Performance panel.");
+  }
+
+  function analyzeTrace(data, fileName) {
+    const { events, meta } = extractEvents(data);
+    if (!events.length) throw new Error("Trace has no events.");
+
+    const procs = new Map();
+    const threads = new Map();
+    let t0 = Infinity, tMax = -Infinity;
+
+    const byName = new Map();
+    const spans = [];
+    const functions = [];
+    const gpuTasks = [];
+    const frameTs = Object.fromEntries(FRAME_NAMES.map((n) => [n, []]));
+    const markers = [];
+    const shots = [];
+    const memPts = [];
+    const samplesByKey = new Map();
+    const nodesByKey = new Map();
+    const parentByKey = new Map();
+    const cursorByKey = new Map();
+    let sawXR = false;
+
+    const bumpName = (name, dur, t) => {
+      let row = byName.get(name);
+      if (!row) { row = { name, n: 0, tot: 0, max: 0, maxT: 0 }; byName.set(name, row); }
+      row.n += 1;
+      if (dur) {
+        row.tot += dur;
+        if (dur > row.max) { row.max = dur; row.maxT = t; }
+      }
+    };
+
+    const pushSpan = (t, dur, name, cat, pid, tid, extra) => {
+      if (!(dur >= 0.25)) return;
+      spans.push({ t, dur, name, cat: cat || "", pid, tid, cls: classify(name), extra: extra || "" });
+    };
+
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      if (!e || typeof e !== "object") continue;
+      const name = e.name || "";
+      const ph = e.ph || "";
+      const pid = e.pid;
+      const tid = e.tid;
+      const args = e.args || {};
+      const cat = e.cat || "";
+
+      if (ph === "M") {
+        if (name === "process_name") procs.set(pid, (args.name || "?").toString());
+        else if (name === "thread_name") threads.set(threadKey(pid, tid), (args.name || "?").toString());
+        else if (name === "process_labels") {
+          const lab = args.labels != null ? String(args.labels) : "";
+          if (lab) procs.set(pid, (procs.get(pid) || "") + (procs.get(pid) ? " · " : "") + lab);
+        }
+        continue;
+      }
+
+      const ts = e.ts;
+      const tsf = ts != null ? +ts : NaN;
+      if (tsf > 0) {
+        if (tsf < t0) t0 = tsf;
+        if (tsf > tMax) tMax = tsf;
+      }
+      const durUs = +(e.dur || 0);
+      if (durUs && tsf > 0) {
+        const end = tsf + durUs;
+        if (end > tMax) tMax = end;
+      }
+    }
+
+    if (!Number.isFinite(t0) || t0 === Infinity) throw new Error("Trace events have no timestamps.");
+    const rel = (ts) => ((+ts) - t0) / 1e6;
+    const spanS = Math.max(0.001, (tMax - t0) / 1e6);
+
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i];
+      if (!e || typeof e !== "object") continue;
+      const name = e.name || "";
+      const ph = e.ph || "";
+      if (ph === "M") continue;
+      const pid = e.pid, tid = e.tid;
+      const args = e.args || {};
+      const cat = e.cat || "";
+      const tsf = e.ts != null ? +e.ts : 0;
+      const t = tsf > 0 ? rel(tsf) : 0;
+      const dur = (e.dur || 0) / 1000;
+
+      bumpName(name, dur, t);
+
+      if (frameTs[name] && tsf > 0) frameTs[name].push(t);
+
+      if (name === "v8::Debugger::AsyncTaskScheduled" && args.taskName === "XRRequestFrame" && tsf > 0) {
+        frameTs.XRRequestFrame.push(t);
+        if (!sawXR) {
+          markers.push({ t, kind: "xr", label: "XR session" });
+          sawXR = true;
+        }
+      }
+
+      if (name === "FunctionCall") {
+        const d = args.data || {};
+        const rec = {
+          t, dur,
+          fn: d.functionName || "(anonymous)",
+          line: d.lineNumber, col: d.columnNumber, url: d.url || "",
+          pid, tid,
+        };
+        rec.label = fnLabel(rec.fn, rec.line, rec.col, rec.url);
+        functions.push(rec);
+        if (dur >= 0.2) pushSpan(t, dur, rec.label, "js", pid, tid, rec.label);
+        if (/onstartvr|onsessionstarted|requestsession/i.test(rec.fn)) {
+          markers.push({ t, kind: "xr", label: rec.fn });
+        }
+      } else if (dur >= 0.5) {
+        pushSpan(t, dur, name, cat, pid, tid, "");
+      }
+
+      if (name === "GPUTask") {
+        const d = args.data || {};
+        gpuTasks.push({
+          t, dur,
+          used: d.used_bytes != null ? +d.used_bytes : null,
+          rpid: d.renderer_pid,
+          pid, tid,
+        });
+        if (d.used_bytes != null) memPts.push({ t, used: +d.used_bytes, rpid: d.renderer_pid, dur });
+      }
+
+      if (name === "EventDispatch") {
+        const typ = args.type || (args.data && args.data.type) || "";
+        if (/click|pointerdown|pointerup|mousedown|mouseup|keydown/.test(typ) || dur > 2) {
+          markers.push({ t, kind: "input", label: typ || "input", dur });
+        }
+      }
+
+      if (/gc/i.test(name) && dur >= 1) markers.push({ t, kind: "gc", label: name, dur });
+      if (/compile|parsegeometry|wasm/i.test(name) && dur >= 2) markers.push({ t, kind: "compile", label: name, dur });
+
+      if (name === "Screenshot") {
+        const snap = args.snapshot;
+        if (typeof snap === "string" && snap.length > 40 && /^[A-Za-z0-9+/=]+$/.test(snap)) {
+          shots.push({ t, src: "data:image/jpeg;base64," + snap });
+        }
+      }
+
+      if (name === "Profile" || name === "ProfileChunk") {
+        const key = pid + ":" + tid + ":" + (e.id || 0);
+        const d = args.data || {};
+        if (name === "Profile") {
+          cursorByKey.set(key, +(d.startTime || tsf || 0));
+        } else {
+          if (!nodesByKey.has(key)) {
+            nodesByKey.set(key, new Map());
+            parentByKey.set(key, new Map());
+            samplesByKey.set(key, []);
+          }
+          const nodes = nodesByKey.get(key);
+          const parent = parentByKey.get(key);
+          const cp = d.cpuProfile || {};
+          for (const nd of (cp.nodes || [])) {
+            nodes.set(nd.id, nd.callFrame || {});
+            for (const ch of (nd.children || [])) parent.set(ch, nd.id);
+            if (nd.parent != null) parent.set(nd.id, nd.parent);
+          }
+          let cur = cursorByKey.get(key);
+          if (cur == null) cur = tsf;
+          const s = cp.samples || [];
+          const td = d.timeDeltas || [];
+          const out = samplesByKey.get(key);
+          for (let k = 0; k < s.length; k++) {
+            if (k < td.length) cur += td[k];
+            out.push(rel(cur), s[k]);
+          }
+          cursorByKey.set(key, cur);
+        }
+      }
+    }
+
+    functions.sort((a, b) => a.t - b.t);
+    gpuTasks.sort((a, b) => a.t - b.t);
+    spans.sort((a, b) => a.t - b.t);
+    memPts.sort((a, b) => a.t - b.t);
+    markers.sort((a, b) => a.t - b.t);
+    shots.sort((a, b) => a.t - b.t);
+    for (const k of Object.keys(frameTs)) frameTs[k].sort((a, b) => a - b);
+
+    const fnGroups = new Map();
+    for (const f of functions) {
+      const key = f.label;
+      let g = fnGroups.get(key);
+      if (!g) { g = { key, fn: f.fn, n: 0, tot: 0, max: 0, maxT: 0, first: f.t, last: f.t, ts: [] }; fnGroups.set(key, g); }
+      g.n += 1;
+      g.tot += f.dur;
+      g.last = f.t;
+      g.ts.push(f.t);
+      if (f.dur > g.max) { g.max = f.dur; g.maxT = f.t; }
+    }
+    const heartbeats = [...fnGroups.values()]
+      .filter((g) => g.n >= 8)
+      .map((g) => {
+        const ivs = [];
+        for (let i = 1; i < g.ts.length; i++) ivs.push((g.ts[i] - g.ts[i - 1]) * 1000);
+        return { ...g, avg: g.tot / g.n, medIv: median(ivs) };
+      })
+      .sort((a, b) => b.tot - a.tot);
+
+    const tick = heartbeats[0] || null;
+    const tick2 = heartbeats[1] || null;
+
+    const sources = [];
+    const addSrc = (id, times, label) => {
+      if (times && times.length >= 8) sources.push({ id, times, label: label + " (" + times.length + ")" });
+    };
+    const tickFns = heartbeats.filter((h) => h.avg >= 1.5 && h.n >= 8).slice(0, 3);
+    if (tickFns.length) {
+      const keys = new Set(tickFns.map((h) => h.key));
+      const times = functions.filter((f) => keys.has(f.label)).map((f) => f.t).sort((a, b) => a - b);
+      addSrc("gameTick", times, "Game tick");
+    }
+    addSrc("XRRequestFrame", frameTs.XRRequestFrame, "XR frames");
+    addSrc("BeginMainThreadFrame", frameTs.BeginMainThreadFrame, "Main thread frames");
+    addSrc("FireAnimationFrame", frameTs.FireAnimationFrame, "rAF");
+    addSrc("DrawFrame", frameTs.DrawFrame, "DrawFrame");
+    addSrc("Swap", frameTs.Swap, "Swap");
+    if (tick) addSrc("tick:" + tick.key, tick.ts, "JS " + tick.fn);
+    if (!sources.length && frameTs.BeginMainThreadFrame.length) {
+      sources.push({ id: "BeginMainThreadFrame", times: frameTs.BeginMainThreadFrame, label: "Main thread frames" });
+    }
+    if (!sources.length && functions.length >= 2) {
+      sources.push({ id: "functions", times: functions.map((f) => f.t), label: "FunctionCall" });
+    }
+    if (!sources.length) throw new Error("No frame cadence in this trace (no rAF / XR / main-thread frames).");
+
+    const preferred = sources.find((s) => s.id === "gameTick") ||
+      sources.find((s) => s.id === "XRRequestFrame") ||
+      sources.find((s) => s.id === "BeginMainThreadFrame") ||
+      sources.find((s) => s.id === "FireAnimationFrame") ||
+      sources[0];
+
+    function buildFrames(times) {
+      const frames = [];
+      for (let i = 0; i < times.length - 1; i++) {
+        const t = times[i];
+        const t2 = times[i + 1];
+        const ms = (t2 - t) * 1000;
+        if (ms <= 0 || ms > 5000) continue;
+        let js = 0, jsName = "";
+        const ia = firstAt(functions, t - 0.002);
+        for (let j = ia; j < functions.length && functions[j].t < t2; j++) {
+          const f = functions[j];
+          if (f.dur > js) { js = f.dur; jsName = f.label; }
+        }
+        let gpu = 0;
+        const ig = firstAt(gpuTasks, t - 0.08);
+        for (let j = ig; j < gpuTasks.length && gpuTasks[j].t < t2 + 0.06; j++) {
+          const g = gpuTasks[j];
+          if (g.t + g.dur / 1000 < t) continue;
+          if (g.dur > gpu) gpu = g.dur;
+        }
+        let blame = jsName || "—", blameDur = js, blameCls = "js";
+        if (gpu > js * 1.05 && gpu > 2) { blame = "GPUTask"; blameDur = gpu; blameCls = "gpu"; }
+        const is = firstAt(spans, t - 0.01);
+        for (let j = is; j < spans.length && spans[j].t < t2; j++) {
+          const s = spans[j];
+          if (NOISE.has(s.name)) continue;
+          if (s.name === blame || s.name === jsName) continue;
+          if (s.dur > blameDur * 1.15 && s.cls !== "other") {
+            blame = s.name; blameDur = s.dur; blameCls = s.cls;
+          }
+        }
+        const work = Math.max(js, gpu, blameDur);
+        if (work < ms * 0.45) {
+          blame = "stall / wait";
+          blameCls = "other";
+          blameDur = work;
+        }
+        frames.push({ t, ms, js, gpu, jsName, blame, blameDur, blameCls });
+      }
+      return frames;
+    }
+
+    let sourceId = preferred.id;
+    let frames = buildFrames(preferred.times);
+    const ivs = frames.map((f) => f.ms);
+    const medIv = median(ivs);
+    const { hz, budget } = nearestHz(medIv || 16.67);
+
+    const gpuJumps = [];
+    const lastUsed = new Map();
+    for (const p of memPts) {
+      const rp = p.rpid;
+      if (rp == null || p.used == null) continue;
+      const prev = lastUsed.get(rp);
+      if (prev != null && Math.abs(p.used - prev) >= 2e6) {
+        gpuJumps.push({ t: p.t, rpid: rp, from: prev, to: p.used, delta: p.used - prev });
+      }
+      lastUsed.set(rp, p.used);
+    }
+    gpuJumps.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+    const peakBy = new Map();
+    for (const p of memPts) {
+      if (p.used) peakBy.set(p.rpid, Math.max(peakBy.get(p.rpid) || 0, p.used));
+    }
+    let memPid = null, memPeak = 0;
+    for (const [id, pk] of peakBy) {
+      if (pk > memPeak) { memPeak = pk; memPid = id; }
+    }
+    const memLine = memPts.filter((p) => p.rpid === memPid);
+
+    for (const j of gpuJumps) {
+      if (Math.abs(j.delta) >= 30e6) markers.push({ t: j.t, kind: "compile", label: "GPU mem " + (j.delta >= 0 ? "+" : "") + (j.delta / 1e6).toFixed(0) + "MB" });
+    }
+    markers.sort((a, b) => a.t - b.t);
+
+    const xrTimes = markers.filter((m) => m.kind === "xr").map((m) => m.t);
+    let xrT = frameTs.XRRequestFrame[0] || (xrTimes.length ? xrTimes[0] : null);
+    if (xrT == null && gpuJumps.length && Math.abs(gpuJumps[0].delta) > 30e6) xrT = gpuJumps[0].t;
+    if (xrT == null && tick && tick2) {
+      const aEnd = tick.last, bStart = tick2.first;
+      if (tick.fn === "MainLoop_runner" || /mainloop/i.test(tick.fn)) xrT = Math.max(aEnd, bStart);
+    }
+
+    const phases = [];
+    const pushPhase = (name, a, b) => {
+      const t0p = Math.max(0, a), t1p = Math.min(spanS, b);
+      if (t1p - t0p < 0.05) return;
+      phases.push({ name, t0: t0p, t1: t1p });
+    };
+    if (xrT != null && xrT > 0.2 && xrT < spanS - 0.1) {
+      const enter0 = Math.max(0, xrT - 0.08);
+      const enter1 = Math.min(spanS, xrT + 0.55);
+      const before0 = Math.max(0, enter0 - 1.4);
+      pushPhase("desktop", before0, enter0);
+      pushPhase("Enter VR", enter0, enter1);
+      const vrLeft = spanS - enter1;
+      if (vrLeft > 3.2) {
+        const mid = enter1 + vrLeft * 0.45;
+        pushPhase("early VR", enter1, mid);
+        pushPhase("late VR", mid, spanS);
+      } else {
+        pushPhase("VR", enter1, spanS);
+      }
+    } else {
+      pushPhase("whole capture", 0, spanS);
+    }
+
+    function phaseStats(p) {
+      let ff = frames.filter((f) => f.t >= p.t0 && f.t < p.t1);
+      if (ff.length < 3) {
+        for (const s of sources) {
+          const alt = buildFrames(s.times).filter((f) => f.t >= p.t0 && f.t < p.t1);
+          if (alt.length > ff.length) ff = alt;
+        }
+      }
+      const ms = ff.map((f) => f.ms).sort((a, b) => a - b);
+      const js = ff.map((f) => f.js).sort((a, b) => a - b);
+      const gpu = ff.map((f) => f.gpu).sort((a, b) => a - b);
+      const fps = ff.length > 1 ? (ff.length / (p.t1 - p.t0)) : 0;
+      const gpuP95 = pct(gpu, 0.95);
+      const jsP95 = pct(js, 0.95);
+      const ivP95 = pct(ms, 0.95);
+      let bound = "ok";
+      if (gpuP95 > jsP95 * 1.1 && gpuP95 > budget * 0.8) bound = "gpu";
+      else if (jsP95 > budget * 0.8) bound = "js";
+      else if (ivP95 > budget * 1.6) bound = "stall";
+      const mem = memPts.filter((m) => m.t >= p.t0 && m.t < p.t1 && m.used);
+      const memMin = mem.length ? Math.min(...mem.map((m) => m.used)) : 0;
+      const memMax = mem.length ? Math.max(...mem.map((m) => m.used)) : 0;
+      return {
+        ...p, n: ff.length, fps,
+        avg: mean(ms), p95: ivP95, max: ms.length ? ms[ms.length - 1] : 0,
+        jsAvg: mean(js), jsP95, gpuAvg: mean(gpu), gpuP95, bound, memMin, memMax,
+      };
+    }
+    const phaseRows = phases.map(phaseStats);
+
+    const hitchLim = Math.max(budget * 1.8, medIv * 1.55);
+    const rawDrops = [];
+    let run = null;
+    for (const f of frames) {
+      const bad = f.ms >= hitchLim;
+      if (bad) {
+        if (!run) run = { t0: f.t, t1: f.t + f.ms / 1000, n: 0, tot: 0, worst: f };
+        run.t1 = f.t + f.ms / 1000;
+        run.n += 1;
+        run.tot += f.ms;
+        if (f.ms > run.worst.ms) run.worst = f;
+      } else if (run) {
+        rawDrops.push(run);
+        run = null;
+      }
+    }
+    if (run) rawDrops.push(run);
+    const drops = [];
+    for (const d of rawDrops) {
+      const prev = drops[drops.length - 1];
+      if (prev && d.t0 - prev.t1 < 0.12) {
+        prev.t1 = d.t1;
+        prev.n += d.n;
+        prev.tot += d.tot;
+        if (d.worst.ms > prev.worst.ms) prev.worst = d.worst;
+      } else drops.push({ ...d });
+    }
+    drops.sort((a, b) => b.worst.ms - a.worst.ms);
+
+    const worst = frames.slice().sort((a, b) => b.ms - a.ms);
+    const topFns = [...fnGroups.values()].sort((a, b) => b.tot - a.tot);
+    const topEvents = [...byName.values()].filter((r) => !NOISE.has(r.name) && r.tot >= 2).sort((a, b) => b.tot - a.tot);
+
+    const cpuSelf = [];
+    {
+      const counts = new Map();
+      let total = 0;
+      for (const [key, packed] of samplesByKey) {
+        const nodes = nodesByKey.get(key);
+        if (!nodes) continue;
+        for (let i = 0; i < packed.length; i += 2) {
+          const nid = packed[i + 1];
+          const cf = nodes.get(nid) || {};
+          const fn = cf.functionName || "(anonymous)";
+          const ct = cf.codeType || "JS";
+          const lab = "[" + ct + "] " + fn + (cf.lineNumber >= 0 ? " L" + cf.lineNumber : "");
+          counts.set(lab, (counts.get(lab) || 0) + 1);
+          total += 1;
+        }
+      }
+      if (total) {
+        for (const [lab, n] of counts) cpuSelf.push({ lab, n, pct: 100 * n / total });
+        cpuSelf.sort((a, b) => b.n - a.n);
+      }
+    }
+
+    let bound = "mixed";
+    const vrPhases = phaseRows.filter((p) => /vr/i.test(p.name) && !/enter/i.test(p.name));
+    const focus = vrPhases[vrPhases.length - 1] || phaseRows[phaseRows.length - 1];
+    if (focus) {
+      if (focus.bound === "gpu") bound = "GPU";
+      else if (focus.bound === "js") bound = "JS / CPU";
+      else if (focus.bound === "stall") bound = "stall";
+      else bound = "ok";
+    }
+    const w = worst[0];
+    const jump = gpuJumps.find((j) => Math.abs(j.delta) >= 20e6);
+    const bits = [];
+    if (bound === "ok") bits.push("No sustained hitch against a " + hz + " Hz budget (" + budget.toFixed(1) + " ms).");
+    else bits.push((bound === "GPU" ? "GPU-bound" : bound === "JS / CPU" ? "JS/CPU-bound" : bound === "stall" ? "A stall, not a steady low FPS" : "Mixed JS + GPU") +
+      " against a " + hz + " Hz budget (" + budget.toFixed(1) + " ms).");
+    if (w) {
+      bits.push("Worst frame is " + w.ms.toFixed(1) + " ms at t+" + fmtS(w.t) +
+        " — " + (w.blame || "unknown") + " " + w.blameDur.toFixed(1) + " ms.");
+    }
+    if (focus && /vr/i.test(focus.name)) {
+      bits.push("In " + focus.name + ": JS p95 " + focus.jsP95.toFixed(1) + " ms, GPU p95 " + focus.gpuP95.toFixed(1) + " ms, cadence " + focus.fps.toFixed(1) + " fps.");
+    }
+    if (jump) {
+      bits.push("GPU memory jumped " + fmtMB(jump.delta) + " at t+" + fmtS(jump.t) + " (" + fmtMB(jump.from) + " → " + fmtMB(jump.to) + ").");
+    }
+    if (tick && tick2 && /mainloop/i.test(tick.fn + tick2.fn)) {
+      const xrHb = /mainloop/i.test(tick.fn) ? tick2 : tick;
+      bits.push("Unity loop switched onto " + xrHb.key + " (avg " + xrHb.avg.toFixed(1) + " ms).");
+    }
+
+    const ov0 = frames.length ? Math.max(0, frames[0].t - 0.05) : 0;
+    const lastF = frames.length ? frames[frames.length - 1] : null;
+    const ov1 = lastF ? Math.min(spanS, lastF.t + lastF.ms / 1000 + 0.05) : spanS;
+    let viewT0 = ov0, viewT1 = ov1;
+    const crumb = (((meta.modifications || {}).initialBreadcrumb) || {}).window || {};
+    if (crumb.min && crumb.max && crumb.max > crumb.min) {
+      viewT0 = Math.max(ov0, rel(crumb.min));
+      viewT1 = Math.min(ov1, rel(crumb.max));
+      if (viewT1 - viewT0 < 0.05) { viewT0 = ov0; viewT1 = ov1; }
+    } else if (xrT != null) {
+      viewT0 = Math.max(ov0, xrT - 0.8);
+      viewT1 = Math.min(ov1, Math.max(xrT + 2.5, viewT0 + 2));
+    }
+
+    return {
+      fileName, fileEvents: events.length, meta, t0us: t0, spanS, ov0, ov1,
+      procs, threads, byName, spans, functions, gpuTasks, frameTs, markers, shots, memPts,
+      gpuJumps, heartbeats, tick, sources, sourceId, frames, hz, budget, medIv,
+      memLine, memPid, memPeak,
+      phases: phaseRows, drops, worst, topFns, topEvents, cpuSelf, bound,
+      verdict: bits.join(" "), xrT, viewT0, viewT1, buildFrames,
+    };
+  }
+
+  function buildSample() {
+    const ev = [];
+    const t0 = 1e11;
+    const pidR = 1, tidM = 10, pidG = 2, tidG = 20;
+    ev.push({ ph: "M", name: "process_name", pid: pidR, args: { name: "Renderer" } });
+    ev.push({ ph: "M", name: "process_name", pid: pidG, args: { name: "GPU Process" } });
+    ev.push({ ph: "M", name: "thread_name", pid: pidR, tid: tidM, args: { name: "CrRendererMain" } });
+    ev.push({ ph: "M", name: "thread_name", pid: pidG, tid: tidG, args: { name: "CrGpuMain" } });
+    let t = t0;
+    for (let i = 0; i < 60; i++) {
+      ev.push({ name: "BeginMainThreadFrame", ph: "I", ts: t, pid: pidR, tid: tidM, cat: "cc" });
+      ev.push({
+        name: "FunctionCall", ph: "X", ts: t + 200, dur: 9000, pid: pidR, tid: tidM, cat: "devtools.timeline",
+        args: { data: { functionName: "MainLoop_runner", lineNumber: 1318, columnNumber: 72413, url: "https://x/framework.js.gz" } },
+      });
+      ev.push({
+        name: "GPUTask", ph: "X", ts: t + 400, dur: 3500, pid: pidG, tid: tidG, cat: "disabled-by-default-devtools.timeline",
+        args: { data: { used_bytes: 7.2e6, renderer_pid: pidR } },
+      });
+      t += 16667;
+    }
+    ev.push({
+      name: "EventDispatch", ph: "X", ts: t, dur: 180, pid: pidR, tid: tidM, cat: "devtools.timeline",
+      args: { data: { type: "click" } },
+    });
+    ev.push({
+      name: "FunctionCall", ph: "X", ts: t + 50, dur: 380000, pid: pidR, tid: tidM, cat: "devtools.timeline",
+      args: { data: { functionName: "XRManager.onSessionStarted", lineNumber: 1, columnNumber: 1, url: "webxr.js" } },
+    });
+    t += 400000;
+    ev.push({
+      name: "GPUTask", ph: "X", ts: t, dur: 12000, pid: pidG, tid: tidG,
+      args: { data: { used_bytes: 175e6, renderer_pid: pidR } },
+    });
+    for (let i = 0; i < 50; i++) {
+      ev.push({ name: "BeginMainThreadFrame", ph: "I", ts: t, pid: pidR, tid: tidM, cat: "cc" });
+      ev.push({ name: "v8::Debugger::AsyncTaskScheduled", ph: "I", ts: t, pid: pidR, tid: tidM, args: { taskName: "XRRequestFrame" } });
+      ev.push({
+        name: "FunctionCall", ph: "X", ts: t + 300, dur: 21500, pid: pidR, tid: tidM, cat: "devtools.timeline",
+        args: { data: { functionName: "(anonymous)", lineNumber: 709, columnNumber: 78, url: "https://x/framework.js.gz" } },
+      });
+      const gdur = i === 32 ? 36000 : 27000;
+      const used = i < 18 ? 322e6 : 404e6;
+      ev.push({
+        name: "GPUTask", ph: "X", ts: t + 800, dur: gdur, pid: pidG, tid: tidG,
+        args: { data: { used_bytes: used, renderer_pid: pidR } },
+      });
+      t += 45000;
+    }
+    return { traceEvents: ev, metadata: { startTime: "sample" } };
+  }
+
+  function showLoad(msg) {
+    els.load.hidden = !msg;
+    els.load.innerHTML = msg ? esc(msg) : "";
+    els.load.classList.toggle("err", !!(msg && /not |missing|error|invalid/i.test(msg)));
+    document.documentElement.dataset.state = msg ? (els.load.classList.contains("err") ? "error" : "loading") : (A ? "ready" : "empty");
+  }
+
+  function setSource(id) {
+    const src = A.sources.find((s) => s.id === id) || A.sources[0];
+    A.sourceId = src.id;
+    A.frames = A.buildFrames(src.times);
+    A.worst = A.frames.slice().sort((a, b) => b.ms - a.ms);
+    const ivs = A.frames.map((f) => f.ms);
+    const near = nearestHz(median(ivs) || A.medIv);
+    A.hz = near.hz; A.budget = near.budget;
+    sel = A.worst[0] || null;
+    renderAll();
+  }
+
+  function applyAnalysis(next) {
+    A = next;
+    view = { t0: next.viewT0, t1: next.viewT1 };
+    if (view.t1 - view.t0 < 0.05) view = { t0: 0, t1: next.spanS };
+    sel = next.worst[0] || null;
+    tab = "frames";
+    els.empty.classList.add("hidden");
+    els.app.classList.remove("hidden");
+    els.btnReset.hidden = false;
+    els.btnClear.hidden = false;
+    els.sub.textContent = next.fileName + " · " + next.fileEvents.toLocaleString() + " events · " + fmtS(next.spanS);
+    document.documentElement.dataset.state = "ready";
+    document.documentElement.dataset.bound = next.bound;
+    document.documentElement.dataset.file = next.fileName;
+    document.documentElement.dataset.events = String(next.fileEvents);
+    document.documentElement.dataset.worst = next.worst[0] ? next.worst[0].ms.toFixed(1) + " " + next.worst[0].blame : "";
+    document.documentElement.dataset.phases = next.phases.map((p) => p.name + ":" + p.fps.toFixed(0) + "fps/" + p.bound).join("|");
+    els.src.innerHTML = next.sources.map((s) =>
+      `<option value="${esc(s.id)}"${s.id === next.sourceId ? " selected" : ""}>${esc(s.label)}</option>`
+    ).join("");
+    renderAll();
+  }
+
+  async function loadFile(file) {
+    showLoad("Reading " + file.name + " (" + (file.size / 1e6).toFixed(1) + " MB)…");
+    try {
+      const text = await file.text();
+      showLoad("Parsing JSON…");
+      await new Promise((r) => setTimeout(r, 30));
+      const data = JSON.parse(text);
+      showLoad("Analyzing " + file.name + "…");
+      await new Promise((r) => setTimeout(r, 30));
+      applyAnalysis(analyzeTrace(data, file.name));
+      showLoad("");
+    } catch (err) {
+      showLoad((err && err.message) ? err.message : String(err));
+    }
+  }
+
+  function loadSample() {
+    showLoad("Building sample hitch…");
+    try {
+      applyAnalysis(analyzeTrace(buildSample(), "sample-enter-vr.json"));
+      showLoad("");
+    } catch (err) {
+      showLoad(err.message || String(err));
+    }
+  }
+
+  function clearAll() {
+    A = null; sel = null;
+    els.app.classList.add("hidden");
+    els.empty.classList.remove("hidden");
+    els.btnReset.hidden = true;
+    els.btnClear.hidden = true;
+    els.sub.textContent = "Drop a Chrome / Edge Performance JSON. Worst FPS hitch is selected for you.";
+    els.film.innerHTML = "";
+    showLoad("");
+  }
+
+  function kickerClass(bound) {
+    if (bound === "GPU") return "gpu";
+    if (bound === "JS / CPU") return "js";
+    if (bound === "ok") return "ok";
+    if (bound === "stall") return "bad";
+    return "mixed";
+  }
+
+  function renderStats() {
+    const f = A.frames;
+    const ms = f.map((x) => x.ms).sort((a, b) => a - b);
+    const avgFps = A.medIv > 0 ? 1000 / A.medIv : 0;
+    const p95 = pct(ms, 0.95);
+    const worst = ms.length ? ms[ms.length - 1] : 0;
+    const memMax = A.memPeak || A.memPts.reduce((m, p) => Math.max(m, p.used || 0), 0);
+    const cards = [
+      [fmtS(A.spanS), "capture"],
+      [fmtFps(avgFps) + " fps", "median cadence", avgFps >= A.hz * 0.85 ? "good" : "bad"],
+      [fmtMs(p95), "p95 frame", p95 <= A.budget * 1.25 ? "good" : "bad"],
+      [fmtMs(worst), "worst frame", "bad"],
+      [A.bound, "bound", A.bound === "ok" ? "good" : ""],
+      [memMax ? fmtMB(memMax) : "—", "GPU mem peak"],
+    ];
+    els.stats.innerHTML = cards.map(([v, l, cls]) =>
+      `<div class="stat ${cls || ""}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`
+    ).join("");
+    els.hz.textContent = "Display guess " + A.hz + " Hz · budget " + A.budget.toFixed(2) + " ms · median " + A.medIv.toFixed(1) + " ms";
+    els.verdictK.textContent = A.bound === "ok" ? "healthy" : A.bound;
+    els.verdictK.className = "kicker " + kickerClass(A.bound);
+    els.verdictP.innerHTML = esc(A.verdict);
+  }
+
+  function fitCanvas(c) {
+    const r = c.getBoundingClientRect();
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const w = Math.max(1, r.width), h = Math.max(1, r.height);
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function xMap(t0, t1, x0, x1) {
+    const s = (x1 - x0) / Math.max(1e-6, t1 - t0);
+    return (t) => x0 + (t - t0) * s;
+  }
+
+  function frameColor(ms, budget) {
+    const r = ms / budget;
+    if (r <= 1.05) return "#8fe0a8";
+    if (r <= 1.5) return "#e4b84a";
+    if (r <= 2.2) return "#e07a4a";
+    return "#e08a8a";
+  }
+
+  function drawOverview() {
+    const { ctx, w, h } = fitCanvas(els.overview);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#161310";
+    ctx.fillRect(0, 0, w, h);
+    const padL = 6, padR = 6, padT = 6, padB = 6;
+    const x = xMap(A.ov0, A.ov1, padL, w - padR);
+    const maxMs = Math.max(A.budget * 3, ...A.frames.map((f) => f.ms), 1);
+    for (const f of A.frames) {
+      const xx = x(f.t);
+      const ww = Math.max(1, x(f.t + f.ms / 1000) - xx);
+      const hh = Math.max(1, (h - padT - padB) * Math.min(1, f.ms / maxMs));
+      ctx.fillStyle = frameColor(f.ms, A.budget);
+      ctx.fillRect(xx, h - padB - hh, ww, hh);
+    }
+    for (const p of A.phases) {
+      ctx.fillStyle = "rgba(228,184,74,0.08)";
+      if (/enter/i.test(p.name)) ctx.fillStyle = "rgba(224,122,74,0.16)";
+      ctx.fillRect(x(p.t0), padT, Math.max(1, x(p.t1) - x(p.t0)), h - padT - padB);
+    }
+    const vx0 = x(view.t0), vx1 = x(view.t1);
+    ctx.fillStyle = "rgba(18,16,14,0.45)";
+    ctx.fillRect(padL, padT, vx0 - padL, h - padT - padB);
+    ctx.fillRect(vx1, padT, w - padR - vx1, h - padT - padB);
+    ctx.strokeStyle = "#e4b84a";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(vx0 + 0.5, padT + 0.5, Math.max(2, vx1 - vx0 - 1), h - padT - padB - 1);
+  }
+
+  function drawDetail() {
+    const { ctx, w, h } = fitCanvas(els.detail);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#161310";
+    ctx.fillRect(0, 0, w, h);
+    const padL = 44, padR = 10;
+    const rowFilm = 0;
+    const y0 = 8;
+    const yFt = y0, hFt = 108;
+    const yWork = yFt + hFt + 10, hWork = 78;
+    const yMem = yWork + hWork + 10, hMem = 48;
+    const x = xMap(view.t0, view.t1, padL, w - padR);
+
+    const i0 = Math.max(0, firstAt(A.frames, view.t0) - 1);
+    let i1 = firstAt(A.frames, view.t1) + 1;
+    i1 = Math.min(A.frames.length, i1);
+    const vis = A.frames.slice(i0, i1);
+    const maxMs = Math.max(A.budget * 2.6, ...vis.map((f) => f.ms), 1);
+
+    ctx.fillStyle = "#9a8f7d";
+    ctx.font = "11px Segoe UI, system-ui, sans-serif";
+    ctx.fillText("frame ms", 6, yFt + 10);
+    ctx.fillText("JS / GPU", 6, yWork + 10);
+    ctx.fillText("GPU MB", 6, yMem + 10);
+
+    ctx.strokeStyle = "#3a3228";
+    ctx.lineWidth = 1;
+    const budgetY = yFt + hFt - (A.budget / maxMs) * hFt;
+    ctx.beginPath();
+    ctx.moveTo(padL, budgetY); ctx.lineTo(w - padR, budgetY);
+    ctx.stroke();
+    ctx.fillStyle = "#9a8f7d";
+    ctx.fillText(A.budget.toFixed(0), 8, budgetY + 4);
+
+    for (const f of vis) {
+      const xx = x(f.t);
+      const ww = Math.max(1.2, x(f.t + f.ms / 1000) - xx);
+      const hh = Math.max(1, hFt * Math.min(1, f.ms / maxMs));
+      ctx.fillStyle = frameColor(f.ms, A.budget);
+      ctx.globalAlpha = sel && Math.abs(sel.t - f.t) < 1e-4 ? 1 : 0.9;
+      ctx.fillRect(xx, yFt + hFt - hh, ww, hh);
+      const jsH = hWork * Math.min(1, f.js / maxMs);
+      const gpuH = hWork * Math.min(1, f.gpu / maxMs);
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = "#6ec8e8";
+      ctx.fillRect(xx, yWork + hWork - jsH, Math.max(1, ww * 0.48), jsH);
+      ctx.fillStyle = "#e4b84a";
+      ctx.fillRect(xx + Math.max(1, ww * 0.5), yWork + hWork - gpuH, Math.max(1, ww * 0.48), gpuH);
+    }
+    ctx.globalAlpha = 1;
+
+    const memSrc = (A.memLine && A.memLine.length) ? A.memLine : A.memPts;
+    if (memSrc.length) {
+      const visMem = memSrc.filter((p) => p.t >= view.t0 - 0.05 && p.t <= view.t1 + 0.05 && p.used);
+      const maxU = Math.max(1, ...(memSrc.map((p) => p.used || 0)));
+      ctx.beginPath();
+      let started = false;
+      for (const p of visMem) {
+        const xx = x(p.t);
+        const yy = yMem + hMem - (p.used / maxU) * hMem;
+        if (!started) { ctx.moveTo(xx, yy); started = true; }
+        else ctx.lineTo(xx, yy);
+      }
+      ctx.strokeStyle = "#e07a4a";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = "#9a8f7d";
+      ctx.fillText((maxU / 1e6).toFixed(0), 8, yMem + 10);
+    }
+
+    for (const m of A.markers) {
+      if (m.t < view.t0 || m.t > view.t1) continue;
+      ctx.fillStyle = m.kind === "xr" ? "#c9a0ff" : m.kind === "gc" ? "#e08a8a" : m.kind === "compile" ? "#e07a4a" : "#f2ead8";
+      const xx = x(m.t);
+      ctx.fillRect(xx, y0, 1.2, hFt + hWork + hMem + 20);
+    }
+
+    if (sel) {
+      const xx = x(sel.t);
+      const ww = Math.max(2, x(sel.t + sel.ms / 1000) - xx);
+      ctx.fillStyle = "rgba(228,184,74,0.12)";
+      ctx.fillRect(xx, y0, ww, hFt + hWork + hMem + 18);
+      ctx.strokeStyle = "#e4b84a";
+      ctx.strokeRect(xx + 0.5, y0, ww, hFt + hWork + hMem + 18);
+    }
+
+    if (hover != null && hover >= view.t0 && hover <= view.t1) {
+      const xx = x(hover);
+      ctx.strokeStyle = "rgba(242,234,216,0.35)";
+      ctx.beginPath(); ctx.moveTo(xx, y0); ctx.lineTo(xx, h - 4); ctx.stroke();
+    }
+
+    ctx.fillStyle = "#9a8f7d";
+    ctx.fillText(fmtS(view.t0), padL, h - 4);
+    ctx.textAlign = "right";
+    ctx.fillText(fmtS(view.t1), w - padR, h - 4);
+    ctx.textAlign = "left";
+  }
+
+  function drawFilm() {
+    if (!A.shots.length) { els.film.hidden = true; els.film.innerHTML = ""; return; }
+    els.film.hidden = false;
+    const w = els.film.clientWidth || 1;
+    const x = xMap(view.t0, view.t1, 0, w);
+    const vis = A.shots.filter((s) => s.t >= view.t0 && s.t <= view.t1);
+    const take = vis.length > 80 ? vis.filter((_, i) => i % Math.ceil(vis.length / 80) === 0) : vis;
+    let lastX = -999;
+    const imgs = [];
+    for (const s of take) {
+      const left = x(s.t);
+      if (left < -40 || left > w + 40) continue;
+      if (left - lastX < 12) continue;
+      lastX = left;
+      imgs.push(`<img src="${esc(s.src)}" style="left:${left}px" alt="" />`);
+    }
+    els.film.innerHTML = imgs.join("");
+  }
+
+  function overlapping(t0, t1, minDur) {
+    const out = [];
+    const i = firstAt(A.spans, t0 - 0.25);
+    for (let j = i; j < A.spans.length && A.spans[j].t < t1; j++) {
+      const s = A.spans[j];
+      if (s.t + s.dur / 1000 < t0) continue;
+      if (s.dur < minDur) continue;
+      out.push(s);
+    }
+    out.sort((a, b) => b.dur - a.dur);
+    return out;
+  }
+
+  function drawWaterfall() {
+    const { ctx, w, h } = fitCanvas(els.waterfall);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#161310";
+    ctx.fillRect(0, 0, w, h);
+    if (!sel) {
+      ctx.fillStyle = "#9a8f7d";
+      ctx.font = "12px Segoe UI, system-ui";
+      ctx.fillText("Click a frame in the chart.", 12, 24);
+      return;
+    }
+    const t0 = sel.t, t1 = sel.t + sel.ms / 1000;
+    const hits = overlapping(t0, t1, 0.35).slice(0, 80);
+    const lanes = [];
+    const laneOf = new Map();
+    for (const s of hits) {
+      const th = A.threads.get(threadKey(s.pid, s.tid)) || String(s.tid);
+      const proc = A.procs.get(s.pid) || "";
+      const lab = (proc ? proc + " / " : "") + th;
+      if (!laneOf.has(lab)) { laneOf.set(lab, lanes.length); lanes.push(lab); }
+    }
+    const padL = 118, padR = 8, padT = 6, rowH = Math.max(16, Math.min(28, (h - padT - 8) / Math.max(1, lanes.length)));
+    const x = xMap(t0, t1, padL, w - padR);
+    ctx.font = "11px Segoe UI, system-ui";
+    lanes.forEach((lab, i) => {
+      const y = padT + i * rowH;
+      ctx.fillStyle = i % 2 ? "#1a1612" : "#161310";
+      ctx.fillRect(0, y, w, rowH);
+      ctx.fillStyle = "#9a8f7d";
+      ctx.fillText(lab.slice(0, 22), 6, y + rowH * 0.7);
+    });
+    hits.sort((a, b) => a.t - b.t);
+    for (const s of hits) {
+      const th = A.threads.get(threadKey(s.pid, s.tid)) || String(s.tid);
+      const proc = A.procs.get(s.pid) || "";
+      const lab = (proc ? proc + " / " : "") + th;
+      const li = laneOf.get(lab);
+      const y = padT + li * rowH + 3;
+      const xx = x(Math.max(t0, s.t));
+      const x2 = x(Math.min(t1, s.t + s.dur / 1000));
+      ctx.fillStyle = colorFor(s.cls);
+      ctx.globalAlpha = NOISE.has(s.name) ? 0.35 : 0.9;
+      ctx.fillRect(xx, y, Math.max(2, x2 - xx), rowH - 6);
+      ctx.globalAlpha = 1;
+      if (x2 - xx > 48) {
+        ctx.fillStyle = "#1a1612";
+        ctx.fillText((s.extra || s.name).slice(0, 28), xx + 3, y + rowH - 10);
+      }
+    }
+    ctx.fillStyle = "#9a8f7d";
+    ctx.fillText(fmtMs(sel.ms) + " window", padL, h - 6);
+  }
+
+  function selectFrame(f) {
+    sel = f;
+    els.inspH.textContent = f ? ("t+" + fmtS(f.t) + " · " + fmtMs(f.ms)) : "";
+    els.inspSub.textContent = f
+      ? ("JS " + fmtMs(f.js) + (f.jsName ? " (" + f.jsName + ")" : "") + " · GPU " + fmtMs(f.gpu) + " · blame " + f.blame + " " + fmtMs(f.blameDur))
+      : "Click a frame.";
+    const hits = f ? overlapping(f.t, f.t + f.ms / 1000, 0.5).slice(0, 12) : [];
+    els.inspArgs.textContent = hits.map((s) =>
+      fmtMs(s.dur).padStart(8) + "  " + (s.extra || s.name)
+    ).join("\n");
+    drawWaterfall();
+    drawDetail();
+    renderTab();
+  }
+
+  function renderTab() {
+    const tabs = [
+      ["drops", "FPS drops"],
+      ["frames", "Worst frames"],
+      ["fn", "JS functions"],
+      ["ev", "Events"],
+      ["cpu", "CPU samples"],
+      ["mem", "GPU memory"],
+      ["ph", "Phases"],
+    ];
+    els.tabs.innerHTML = tabs.map(([id, lab]) =>
+      `<button type="button" data-tab="${id}" class="${tab === id ? "on" : ""}">${lab}</button>`
+    ).join("");
+    let html = "";
+    if (tab === "drops") {
+      html = `<h3>Drop regions <span class="n">${A.drops.length}</span></h3>
+        <table><thead><tr><th>t</th><th>frames</th><th>worst</th><th>blame</th></tr></thead><tbody>`;
+      html += A.drops.slice(0, 40).map((d) => {
+        const on = sel && Math.abs(sel.t - d.worst.t) < 1e-4 ? " sel" : "";
+        return `<tr class="click${on}" data-t="${d.worst.t}">
+          <td class="num">t+${esc(fmtS(d.t0))}</td>
+          <td class="num">${d.n}</td>
+          <td class="num">${esc(fmtMs(d.worst.ms))}</td>
+          <td><span class="pill ${d.worst.blameCls}">${esc(d.worst.blameCls)}</span> ${esc(d.worst.blame)}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="4" class="muted">No frames over ${A.budget.toFixed(1)} ms × 1.5.</td></tr>`;
+      html += "</tbody></table>";
+    } else if (tab === "frames") {
+      html = `<h3>Slowest frames</h3><table><thead><tr><th>t</th><th>frame</th><th>JS</th><th>GPU</th><th>blame</th></tr></thead><tbody>`;
+      html += A.worst.slice(0, 40).map((f) => {
+        const on = sel && Math.abs(sel.t - f.t) < 1e-4 ? " sel" : "";
+        return `<tr class="click${on}" data-t="${f.t}">
+          <td class="num">t+${esc(fmtS(f.t))}</td>
+          <td class="num">${esc(fmtMs(f.ms))}</td>
+          <td class="num">${esc(fmtMs(f.js))}</td>
+          <td class="num">${esc(fmtMs(f.gpu))}</td>
+          <td><span class="pill ${f.blameCls}">${esc(f.blameCls)}</span> ${esc(f.blame)}</td>
+        </tr>`;
+      }).join("");
+      html += "</tbody></table>";
+    } else if (tab === "fn") {
+      html = `<h3>FunctionCall total time</h3><table><thead><tr><th>total</th><th>n</th><th>avg</th><th>max</th><th>function</th></tr></thead><tbody>`;
+      html += A.topFns.slice(0, 40).map((g) =>
+        `<tr>
+          <td class="num">${esc(fmtMs(g.tot))}</td>
+          <td class="num">${g.n}</td>
+          <td class="num">${esc(fmtMs(g.tot / g.n))}</td>
+          <td class="num">${esc(fmtMs(g.max))}</td>
+          <td class="mono">${esc(g.key)}</td>
+        </tr>`
+      ).join("");
+      html += "</tbody></table>";
+    } else if (tab === "ev") {
+      html = `<h3>Named events by total duration</h3><p class="muted">Chrome wrappers like RunTask are hidden so the real cost shows.</p>
+        <table><thead><tr><th>total</th><th>n</th><th>avg</th><th>max</th><th>name</th></tr></thead><tbody>`;
+      html += A.topEvents.slice(0, 50).map((r) =>
+        `<tr>
+          <td class="num">${esc(fmtMs(r.tot))}</td>
+          <td class="num">${r.n}</td>
+          <td class="num">${esc(fmtMs(r.n ? r.tot / r.n : 0))}</td>
+          <td class="num">${esc(fmtMs(r.max))}</td>
+          <td>${esc(r.name)}</td>
+        </tr>`
+      ).join("");
+      html += "</tbody></table>";
+    } else if (tab === "cpu") {
+      html = `<h3>CPU profile self-time</h3>`;
+      if (!A.cpuSelf.length) html += `<p class="muted">No ProfileChunk samples in this JSON. Record with JS sampling on.</p>`;
+      else {
+        html += `<table><thead><tr><th>samples</th><th>%</th><th>frame</th></tr></thead><tbody>`;
+        html += A.cpuSelf.slice(0, 40).map((r) =>
+          `<tr><td class="num">${r.n}</td><td class="num">${r.pct.toFixed(1)}%</td><td class="mono">${esc(r.lab)}</td></tr>`
+        ).join("");
+        html += "</tbody></table>";
+      }
+    } else if (tab === "mem") {
+      html = `<h3>GPU used_bytes jumps (≥ 2 MB)</h3>
+        <table><thead><tr><th>t</th><th>delta</th><th>from → to</th><th>renderer</th></tr></thead><tbody>`;
+      html += (A.gpuJumps.slice(0, 40).map((j) =>
+        `<tr class="click" data-t="${j.t}">
+          <td class="num">t+${esc(fmtS(j.t))}</td>
+          <td class="num">${j.delta >= 0 ? "+" : ""}${esc(fmtMB(j.delta))}</td>
+          <td class="num">${esc(fmtMB(j.from))} → ${esc(fmtMB(j.to))}</td>
+          <td class="num">${esc(j.rpid)}</td>
+        </tr>`
+      ).join("") || `<tr><td colspan="4" class="muted">No GPU memory series (GPUTask used_bytes).</td></tr>`);
+      html += "</tbody></table>";
+    } else if (tab === "ph") {
+      html = `<h3>Auto phases</h3>
+        <table><thead><tr><th>phase</th><th>fps</th><th>p95</th><th>JS p95</th><th>GPU p95</th><th>GPU mem</th><th>bound</th></tr></thead><tbody>`;
+      html += A.phases.map((p) =>
+        `<tr>
+          <td>${esc(p.name)}</td>
+          <td class="num">${esc(fmtFps(p.fps))}</td>
+          <td class="num">${esc(fmtMs(p.p95))}</td>
+          <td class="num">${esc(fmtMs(p.jsP95))}</td>
+          <td class="num">${esc(fmtMs(p.gpuP95))}</td>
+          <td class="num">${p.memMax ? esc(fmtMB(p.memMin) + "–" + fmtMB(p.memMax)) : "—"}</td>
+          <td><span class="pill ${p.bound === "ok" ? "ok" : p.bound}">${esc(p.bound)}</span></td>
+        </tr>`
+      ).join("");
+      html += "</tbody></table>";
+    }
+    els.tabBody.innerHTML = html;
+  }
+
+  function renderAll() {
+    if (!A) return;
+    renderStats();
+    drawOverview();
+    drawDetail();
+    drawFilm();
+    renderTab();
+    selectFrame(sel);
+    const w = A.worst[0];
+    els.hint.innerHTML = w
+      ? `Tall red bars are dropped frames. Selected hitch <strong>t+${esc(fmtS(w.t))}</strong> is <strong>${esc(fmtMs(w.ms))}</strong> because of <strong>${esc(w.blame)}</strong>.`
+      : "No hitch above budget.";
+  }
+
+  function tAtClientX(canvas, clientX, t0, t1) {
+    const r = canvas.getBoundingClientRect();
+    const padL = canvas === els.detail ? 44 : 6;
+    const padR = canvas === els.detail ? 10 : 6;
+    const u = (clientX - r.left - padL) / Math.max(1, r.width - padL - padR);
+    return t0 + Math.min(1, Math.max(0, u)) * (t1 - t0);
+  }
+
+  function frameAt(t) {
+    if (!A || !A.frames.length) return null;
+    let best = A.frames[0], d = 1e9;
+    const i = firstAt(A.frames, t - 0.05);
+    for (let j = Math.max(0, i - 2); j < A.frames.length && A.frames[j].t <= t + 0.05; j++) {
+      const f = A.frames[j];
+      if (t >= f.t && t <= f.t + f.ms / 1000) return f;
+      const dd = Math.abs(f.t - t);
+      if (dd < d) { d = dd; best = f; }
+    }
+    return best;
+  }
+
+  function clampView(t0, t1) {
+    const lo = A.ov0, hi = A.ov1;
+    const minW = Math.min(0.08, hi - lo);
+    let a = t0, b = t1;
+    if (b - a < minW) b = a + minW;
+    if (a < lo) { b -= a - lo; a = lo; }
+    if (b > hi) { a -= (b - hi); b = hi; }
+    if (a < lo) a = lo;
+    view = { t0: a, t1: b };
+  }
+
+  function onWheel(e) {
+    if (!A) return;
+    e.preventDefault();
+    const t = tAtClientX(els.detail, e.clientX, view.t0, view.t1);
+    const z = e.deltaY > 0 ? 1.18 : 1 / 1.18;
+    const w = (view.t1 - view.t0) * z;
+    const u = (t - view.t0) / (view.t1 - view.t0);
+    clampView(t - w * u, t + w * (1 - u));
+    drawOverview(); drawDetail(); drawFilm();
+  }
+
+  function showTip(e, f, t) {
+    if (!f) { els.tip.hidden = true; return; }
+    els.tip.hidden = false;
+    els.tip.innerHTML = `<b>t+${esc(fmtS(f.t))}</b> · ${esc(fmtMs(f.ms))} (${esc(fmtFps(1000 / f.ms))} fps)<br>JS ${esc(fmtMs(f.js))} · GPU ${esc(fmtMs(f.gpu))}<br>${esc(f.blame)}`;
+    els.tip.style.left = Math.min(window.innerWidth - 280, e.clientX + 12) + "px";
+    els.tip.style.top = Math.max(8, e.clientY - 64) + "px";
+  }
+
+  els.detail.addEventListener("wheel", onWheel, { passive: false });
+  els.detail.addEventListener("pointerdown", (e) => {
+    if (!A) return;
+    els.detail.setPointerCapture(e.pointerId);
+    dragState = { x: e.clientX, t0: view.t0, t1: view.t1, moved: false };
+  });
+  els.detail.addEventListener("pointermove", (e) => {
+    if (!A) return;
+    const t = tAtClientX(els.detail, e.clientX, view.t0, view.t1);
+    hover = t;
+    const f = frameAt(t);
+    showTip(e, f, t);
+    if (dragState) {
+      const r = els.detail.getBoundingClientRect();
+      const dt = -(e.clientX - dragState.x) / Math.max(1, r.width - 54) * (dragState.t1 - dragState.t0);
+      if (Math.abs(e.clientX - dragState.x) > 4) dragState.moved = true;
+      clampView(dragState.t0 + dt, dragState.t1 + dt);
+      drawOverview(); drawDetail(); drawFilm();
+    } else drawDetail();
+  });
+  els.detail.addEventListener("pointerup", (e) => {
+    if (!A) return;
+    const t = tAtClientX(els.detail, e.clientX, view.t0, view.t1);
+    if (dragState && !dragState.moved) selectFrame(frameAt(t));
+    dragState = null;
+  });
+  els.detail.addEventListener("pointerleave", () => { hover = null; els.tip.hidden = true; if (A) drawDetail(); });
+
+  els.overview.addEventListener("pointerdown", (e) => {
+    if (!A) return;
+    els.overview.setPointerCapture(e.pointerId);
+    const t = tAtClientX(els.overview, e.clientX, A.ov0, A.ov1);
+    ovDrag = { a: t, b: t };
+  });
+  els.overview.addEventListener("pointermove", (e) => {
+    if (!A || !ovDrag) return;
+    ovDrag.b = tAtClientX(els.overview, e.clientX, A.ov0, A.ov1);
+    const a = Math.min(ovDrag.a, ovDrag.b), b = Math.max(ovDrag.a, ovDrag.b);
+    if (b - a > 0.04) clampView(a, b);
+    else {
+      const w = view.t1 - view.t0;
+      clampView(ovDrag.b - w / 2, ovDrag.b + w / 2);
+    }
+    drawOverview(); drawDetail(); drawFilm();
+  });
+  els.overview.addEventListener("pointerup", () => { ovDrag = null; });
+
+  els.tabs.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tab]");
+    if (!b) return;
+    tab = b.getAttribute("data-tab");
+    renderTab();
+  });
+  els.tabBody.addEventListener("click", (e) => {
+    const tr = e.target.closest("tr[data-t]");
+    if (!tr || !A) return;
+    const t = +tr.getAttribute("data-t");
+    const f = frameAt(t);
+    if (f) {
+      const w = Math.max(0.4, (view.t1 - view.t0) * 0.5);
+      clampView(f.t - w * 0.35, f.t + w * 0.65);
+      drawOverview(); drawDetail(); drawFilm();
+      selectFrame(f);
+    }
+  });
+
+  els.src.addEventListener("change", () => setSource(els.src.value));
+  els.btnReset.addEventListener("click", () => {
+    if (!A) return;
+    clampView(A.viewT0, A.viewT1);
+    drawOverview(); drawDetail(); drawFilm();
+  });
+  els.btnClear.addEventListener("click", clearAll);
+  els.btnSample.addEventListener("click", loadSample);
+  els.sampleLink.addEventListener("click", (e) => { e.preventDefault(); loadSample(); });
+  els.file.addEventListener("change", () => { const f = els.file.files && els.file.files[0]; if (f) loadFile(f); els.file.value = ""; });
+  els.file2.addEventListener("change", () => { const f = els.file2.files && els.file2.files[0]; if (f) loadFile(f); els.file2.value = ""; });
+
+  let dragN = 0;
+  window.addEventListener("dragenter", (e) => { e.preventDefault(); dragN++; els.drag.hidden = false; });
+  window.addEventListener("dragover", (e) => e.preventDefault());
+  window.addEventListener("dragleave", (e) => { e.preventDefault(); dragN = Math.max(0, dragN - 1); if (!dragN) els.drag.hidden = true; });
+  window.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dragN = 0; els.drag.hidden = true;
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) loadFile(f);
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (!A) return;
+    if (e.key === "Escape") { els.tip.hidden = true; return; }
+    if (e.key === "r" || e.key === "R") {
+      clampView(A.viewT0, A.viewT1); drawOverview(); drawDetail(); drawFilm();
+    }
+    if (e.key === "[" || e.key === "]") {
+      const list = A.worst.slice(0, 30);
+      if (!list.length) return;
+      let i = list.findIndex((f) => sel && Math.abs(f.t - sel.t) < 1e-4);
+      i = e.key === "]" ? i + 1 : i - 1;
+      if (i < 0) i = list.length - 1;
+      if (i >= list.length) i = 0;
+      const f = list[i];
+      clampView(f.t - 0.25, f.t + 0.55);
+      drawOverview(); drawDetail(); drawFilm();
+      selectFrame(f);
+    }
+  });
+
+  window.addEventListener("resize", () => { if (A) { drawOverview(); drawDetail(); drawFilm(); drawWaterfall(); } });
+
+  async function loadUrl(url) {
+    showLoad("Fetching " + url + "…");
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Could not fetch " + url + " (" + res.status + ")");
+      showLoad("Parsing JSON…");
+      const data = await res.json();
+      const name = url.split("?")[0].split("/").pop() || url;
+      showLoad("Analyzing " + name + "…");
+      await new Promise((r) => setTimeout(r, 20));
+      applyAnalysis(analyzeTrace(data, name));
+      showLoad("");
+    } catch (err) {
+      showLoad((err && err.message) ? err.message : String(err));
+    }
+  }
+
+  const boot = new URLSearchParams(location.search);
+  if (boot.get("sample") === "1") loadSample();
+  else if (boot.get("trace")) {
+    // Only a trace on this same site: a link must not make the page fetch someone else's file.
+    let at = null;
+    try { at = new URL(boot.get("trace"), location.href); } catch (e) { at = null; }
+    if (at && at.origin === location.origin) loadUrl(at.href);
+    else showLoad("Not loading a trace from another site. Drop the file here instead.");
+  }
+})();
+</script>
+</body>
+</html>

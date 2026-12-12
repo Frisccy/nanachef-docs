@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chrome FPS Drop Analyzer</title>
+<style>
+  :root { 
+    --bg: #f9fafb; --card: #ffffff; --text: #1f2937; 
+    --border: #e5e7eb; --accent: #3b82f6; --danger: #ef4444; 
+    --warning: #f59e0b; --info: #0ea5e9;
+  }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 2rem; margin: 0; }
+  .container { max-width: 1100px; margin: 0 auto; }
+  .upload-box { background: var(--card); border: 2px dashed var(--border); padding: 2rem; border-radius: 8px; text-align: center; margin-bottom: 2rem; }
+  h1 { margin-top: 0; font-size: 1.5rem; }
+  .upload-box p { color: #6b7280; margin-bottom: 1rem; }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; display: none; }
+  .card { background: var(--card); padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border); text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  .card .value { font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .card .label { color: #6b7280; font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .danger { color: var(--danger); }
+  .warning { color: var(--warning); }
+  .info { color: var(--info); font-weight: 600; }
+  table { width: 100%; background: var(--card); border-radius: 8px; overflow: hidden; border-collapse: collapse; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: #f3f4f6; font-weight: 600; color: #4b5563; }
+  tr:hover td { background: #f9fafb; }
+  #results { display: none; }
+  #loading { display: none; margin-top: 1rem; font-weight: 600; color: var(--accent); }
+  .code { font-family: ui-monospace, monospace; background: #f3f4f6; padding: 0.2rem 0.4rem; border-radius: 4px; font-size: 0.85em; }
+  .muted { color: #6b7280; font-size: 0.85em; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="upload-box">
+    <h1>FPS Drop Analyzer</h1>
+    <p>Upload a <code>Trace-*.json</code> or <code>Profile-*.json</code> file exported from Chrome's Performance Panel.</p>
+    <input type="file" id="fileInput" accept=".json">
+    <div id="loading">Analyzing trace... This may take a few seconds for large files.</div>
+  </div>
+
+  <div class="metrics" id="metrics">
+    <div class="card">
+      <div class="value danger" id="valLongTasks">0</div>
+      <div class="label">Long Tasks (>50ms)</div>
+    </div>
+    <div class="card">
+      <div class="value warning" id="valJankyEvents">0</div>
+      <div class="label">Janky Operations (>16.6ms)</div>
+    </div>
+    <div class="card">
+      <div class="value" id="valTraceTime">0s</div>
+      <div class="label">Trace Duration</div>
+    </div>
+  </div>
+
+  <div id="results">
+    <h2>Top Frame-Dropping Functions</h2>
+    <p class="muted">Showing the heaviest main-thread operations that took longer than 16.6ms, sorted by duration.</p>
+    <table id="dataTable">
+      <thead>
+        <tr>
+          <th>Duration</th>
+          <th>Event Type</th>
+          <th>Function / Source</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// What a trace says goes into the table as text, never as markup.
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('metrics').style.display = 'none';
+  document.getElementById('results').style.display = 'none';
+
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const data = JSON.parse(evt.target.result);
+      
+      // Guard against accidental JS CPU Profile uploads
+      if (data.nodes && data.samples && !data.traceEvents) {
+        throw new Error("This looks like a JavaScript CPU Profile (.cpuprofile). Please export a trace from the 'Performance' tab instead.");
+      }
+
+      const traceEvents = Array.isArray(data) ? data : (data.traceEvents || []);
+      if (!traceEvents.length) throw new Error("No trace events found in file.");
+      
+      // Yield to let UI update loading text before freezing main thread
+      setTimeout(() => analyzeTrace(traceEvents), 50); 
+    } catch (err) {
+      alert("Error parsing JSON: " + err.message);
+      document.getElementById('loading').style.display = 'none';
+    }
+  };
+  reader.readAsText(file);
+});
+
+function analyzeTrace(events) {
+  const completeEvents = [];
+  const callStacks = {};
+  let minTs = Infinity;
+  let maxTs = 0;
+  const mainTids = new Set();
+
+  // 1. Sort events chronologically to build accurate stack trees
+  events.sort((a, b) => a.ts - b.ts);
+
+  for (const ev of events) {
+    if (!ev.ts) continue;
+    minTs = Math.min(minTs, ev.ts);
+    maxTs = Math.max(maxTs, ev.ts);
+
+    // Identify the main rendering thread
+    if (ev.name === "thread_name" && ev.args && ev.args.name === "CrRendererMain") {
+      mainTids.add(ev.tid);
+    }
+
+    if (!callStacks[ev.tid]) callStacks[ev.tid] = [];
+
+    // Map Begin/End pairs to Complete events
+    if (ev.ph === 'B') {
+      callStacks[ev.tid].push(ev);
+    } else if (ev.ph === 'E') {
+      const b = callStacks[ev.tid].pop();
+      if (b) {
+        completeEvents.push({
+          name: b.name,
+          ts: b.ts,
+          dur: ev.ts - b.ts,
+          args: b.args || ev.args || {},
+          tid: b.tid
+        });
+      }
+    } else if (ev.ph === 'X' && ev.dur) {
+      completeEvents.push(ev);
+    }
+  }
+
+  // Fallback: If no explicit main thread is named, guess the thread with the most events
+  if (mainTids.size === 0) {
+    const counts = {};
+    let bestTid = null;
+    let max = 0;
+    completeEvents.forEach(e => {
+      counts[e.tid] = (counts[e.tid] || 0) + 1;
+      if (counts[e.tid] > max) { max = counts[e.tid]; bestTid = e.tid; }
+    });
+    if (bestTid !== null) mainTids.add(bestTid);
+  }
+
+  // 2. Filter to the Main Thread
+  const mainEvents = completeEvents.filter(e => mainTids.has(e.tid));
+  
+  // 16.6ms = 16,666 microseconds (1 frame at 60FPS)
+  const JANK_THRESHOLD = 16666; 
+  // 50ms = 50,000 microseconds (Standard Long Task definition)
+  const LONG_TASK_THRESHOLD = 50000;
+  
+  const jankyEvents = mainEvents.filter(e => e.dur > JANK_THRESHOLD);
+  const longTasks = mainEvents.filter(e => e.dur > LONG_TASK_THRESHOLD && (e.name === "RunTask" || e.name === "Task"));
+
+  // 3. Update top-level metrics
+  document.getElementById('valLongTasks').textContent = longTasks.length;
+  document.getElementById('valJankyEvents').textContent = jankyEvents.length;
+  document.getElementById('valTraceTime').textContent = ((maxTs - minTs) / 1000000).toFixed(2) + 's';
+
+  // 4. Extract actionable function calls (ignore pure wrapper tasks so you can see the actual cause)
+  let heavyFunctions = jankyEvents.filter(e => {
+    const n = e.name;
+    return !n.includes("RunTask") && !n.includes("MessageLoop") && n !== "Task";
+  });
+  
+  heavyFunctions.sort((a, b) => b.dur - a.dur);
+  heavyFunctions = heavyFunctions.slice(0, 100); // Limit to top 100 to prevent browser freeze
+
+  const tbody = document.querySelector('#dataTable tbody');
+  tbody.innerHTML = '';
+
+  if (heavyFunctions.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">No janky events found (>16.6ms). Excellent performance! 🎉</td></tr>';
+  } else {
+    heavyFunctions.forEach(ev => {
+      const tr = document.createElement('tr');
+      const durMs = (ev.dur / 1000).toFixed(1);
+      
+      let durClass = 'info';
+      if (ev.dur > LONG_TASK_THRESHOLD) durClass = 'danger';
+      else if (ev.dur > JANK_THRESHOLD) durClass = 'warning';
+
+      let funcSource = '-';
+      let details = '';
+
+      if (ev.args && ev.args.data) {
+        const d = ev.args.data;
+        if (d.functionName) {
+          funcSource = `<strong>${esc(d.functionName)}</strong>`;
+        } else if (ev.name === "EventDispatch" && d.type) {
+          funcSource = `Event: <strong>${esc(d.type)}</strong>`;
+        } else if (d.type) {
+          funcSource = `<strong>${esc(d.type)}</strong>`;
+        }
+
+        if (d.url) {
+          const file = d.url.split('/').pop() || d.url;
+          funcSource += `<br><span class="code">${esc(file)}:${esc(d.lineNumber || '?')}</span>`;
+        }
+
+        const copyD = { ...d };
+        delete copyD.functionName;
+        delete copyD.url;
+        delete copyD.lineNumber;
+        
+        if (Object.keys(copyD).length > 0) {
+            details = `<span class="muted">${esc(JSON.stringify(copyD).substring(0, 120))}</span>`;
+        }
+      }
+
+      tr.innerHTML = `
+        <td><span class="${durClass}">${durMs} ms</span></td>
+        <td><span class="code">${esc(ev.name)}</span></td>
+        <td>${funcSource}</td>
+        <td>${details}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('metrics').style.display = 'grid';
+  document.getElementById('results').style.display = 'block';
+}
+</script>
+</body>
+</html>

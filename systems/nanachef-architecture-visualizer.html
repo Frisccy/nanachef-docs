@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nanachef — how the modules would change</title>
+  <style>
+    :root {
+      --bg: #12100e;
+      --panel: #1c1814;
+      --line: #3a3228;
+      --text: #f2ead8;
+      --muted: #9a8f7d;
+      --gold: #e4b84a;
+      --ghost: #6ec8e8;
+      --green: #8fe0a8;
+      --flag: #e07a4a;
+      --ink: #1a1612;
+      --drive: #9aa6c4;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+    a { color: var(--gold); }
+    button, select {
+      background: #2a241c; color: var(--text); border: 1px solid var(--line);
+      border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer;
+    }
+    button:hover, select:hover { border-color: var(--gold); }
+    button.active { background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 600; }
+    kbd {
+      font: 11px ui-monospace, Consolas, monospace;
+      background: #2a241c; border: 1px solid var(--line);
+      border-radius: 4px; padding: 1px 5px; color: var(--muted);
+    }
+    code { font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--ghost); }
+    header {
+      padding: 16px 28px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #161310;
+      position: sticky; top: 0; z-index: 8;
+    }
+    header h1 { font-size: 16px; font-weight: 600; margin: 0 0 4px; letter-spacing: 0.02em; }
+    header h1 span { color: var(--gold); font-weight: 500; }
+    .sub { color: var(--muted); font-size: 13px; max-width: 86ch; }
+    .tabs, .mods { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .mods { margin-top: 8px; }
+    .mods button { font-size: 13px; padding: 5px 10px; }
+    .mods button.active { background: #3a3220; color: var(--gold); border-color: var(--gold); }
+    main { max-width: 1240px; margin: 0 auto; padding: 20px 28px 80px; }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 14px 22px;
+      margin: 0 0 10px; font-size: 12px; color: var(--muted);
+    }
+    .legend i {
+      display: inline-block; width: 22px; height: 0;
+      border-top: 2px solid currentColor; vertical-align: middle; margin-right: 6px;
+    }
+    .legend .flag i { border-top-style: dashed; color: var(--flag); }
+    .legend .flag { color: var(--flag); }
+    .legend .drive i { color: var(--drive); }
+    .legend .read i { border-top-style: dotted; color: var(--ghost); }
+    .legend .floor i { border-top-width: 8px; border-radius: 2px; height: 8px; border-top: 0; background: var(--green); width: 16px; }
+    .legend .hub i { border-top-width: 8px; border-radius: 2px; height: 8px; border-top: 0; background: var(--gold); width: 16px; }
+    .stage-row {
+      display: grid; grid-template-columns: 1fr 320px; gap: 16px;
+      align-items: stretch;
+    }
+    .stage {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 8px 0;
+      overflow: hidden;
+      min-height: 520px;
+      position: relative;
+    }
+    .stage svg { display: block; width: 100%; height: auto; }
+    .band { font: 10px/1 ui-monospace, Consolas, monospace; letter-spacing: 0.12em; fill: var(--muted); text-transform: uppercase; }
+    .node { cursor: pointer; }
+    .node rect { stroke-width: 1.5; }
+    .node:hover rect { stroke-width: 2.2; }
+    .node.picked rect { stroke-width: 2.4; filter: drop-shadow(0 0 6px rgba(228, 184, 74, 0.35)); }
+    .node.dim { opacity: 0.18; pointer-events: none; }
+    .edge.dim { opacity: 0.12; }
+    .insp {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px 18px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .insp .kicker {
+      font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    }
+    .insp h2 { font-size: 18px; margin: 0; font-weight: 650; }
+    .insp p { margin: 0; color: var(--text); font-size: 13.5px; }
+    .insp .muted { color: var(--muted); }
+    .files { font: 11px/1.45 ui-monospace, Consolas, monospace; color: var(--ghost); }
+    .caption { font-size: 13px; color: var(--muted); margin: 8px 2px 22px; max-width: 90ch; }
+    .caption strong { color: var(--gold); font-weight: 600; }
+    .stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0 0 18px;
+    }
+    @media (max-width: 1100px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+    }
+    .stat {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+    }
+    .stat b { display: block; font-size: 26px; line-height: 1.1; color: var(--gold); font-weight: 650; }
+    .stat.good b { color: var(--green); }
+    .stat.bad b { color: var(--flag); }
+    .stat span { color: var(--muted); font-size: 12.5px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px;
+    }
+    .card h3 { font-size: 15px; margin: 0 0 8px; color: var(--gold); font-weight: 600; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    .sim-keys { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .sim-keys button { min-width: 42px; font-family: ui-monospace, Consolas, monospace; font-weight: 700; }
+    .sim-keys button.on { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+    .readout {
+      font: 12px/1.55 ui-monospace, Consolas, monospace;
+      background: #14110e; border: 1px solid var(--line); border-radius: 8px;
+      padding: 12px 14px; color: #cfc3b0;
+    }
+    .readout .ok { color: var(--green); }
+    .readout .no { color: var(--flag); }
+    .readout .dim { color: var(--muted); }
+    .pill {
+      display: inline-block; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+      border-radius: 999px; padding: 2px 8px; font-weight: 600;
+    }
+    .pill.go { background: var(--green); color: var(--ink); }
+    .pill.stop { background: var(--flag); color: var(--ink); }
+    .pill.slow { background: var(--gold); color: var(--ink); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+    footer { color: var(--muted); font-size: 12px; margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; }
+    h2.section { font-size: 20px; margin: 32px 0 8px; }
+    @media (max-width: 960px) {
+      .stage-row, .grid-2, .stats { grid-template-columns: 1fr; }
+      main, header { padding-left: 16px; padding-right: 16px; }
+    }
+  </style>
+</head>
+<body data-view="today" data-mod="all">
+  <header>
+    <h1>Nanachef <span>how the modules would change</span></h1>
+    <div class="sub">
+      Camera, Input, Walk, Hands, HUD. Same boxes. The arrows in are what change.
+      Walking already compiles against the debug overlay for one bool; the camera still names Left Alt.
+      After, both read one snapshot. Feel in Play stays identical.
+    </div>
+    <div class="tabs" role="tablist">
+      <button type="button" class="active" data-view="today">1 · Today</button>
+      <button type="button" data-view="after">2 · After</button>
+      <button type="button" data-view="keep">3 · What already works</button>
+    </div>
+    <div class="mods" role="tablist" aria-label="Module filter">
+      <button type="button" class="active" data-mod="all">All</button>
+      <button type="button" data-mod="camera">Camera</button>
+      <button type="button" data-mod="input">Input</button>
+      <button type="button" data-mod="walk">Walk</button>
+      <button type="button" data-mod="hands">Hands</button>
+      <button type="button" data-mod="hud">HUD</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="stats" id="stats"></div>
+
+    <div class="legend">
+      <span class="flag"><i></i>fact / key — a bool, a GetKey, a nested name</span>
+      <span class="drive"><i></i>drive — writes, calls, moves</span>
+      <span class="read"><i></i>read — CinemaState, seat, wish</span>
+      <span class="hub"><i></i>FrameInput — one snapshot per frame</span>
+      <span class="floor"><i></i>Contracts — shared facts, no gameplay</span>
+    </div>
+
+    <div class="stage-row">
+      <div class="stage" aria-label="Module wiring">
+        <svg id="graph" viewBox="0 0 980 540" xmlns="http://www.w3.org/2000/svg" role="img"></svg>
+      </div>
+      <aside class="insp" id="insp">
+        <div class="kicker" id="insp-kicker">Pick a box</div>
+        <h2 id="insp-title">The wiring is the redesign</h2>
+        <p id="insp-body">
+          Click Camera or Input in the row above, or a box in the picture.
+          Orange dotted lines are “I only needed your flag or your key.”
+          Those are what move. Grey lines that actually move her stay.
+        </p>
+        <div class="files" id="insp-files"></div>
+      </aside>
+    </div>
+    <p class="caption" id="cap">
+      <strong>Today.</strong> Pause, HUD phase, and the overlay sit on behaviour classes.
+      GameplayInput, the camera, and the arms each compile against whoever owns the bool.
+    </p>
+
+    <div class="card">
+      <h3>One frame of input — same keys, different gates</h3>
+      <p class="muted" style="color:var(--muted);margin:0 0 8px;font-size:13px;">
+        Hold W, tick Pause, tick Overlay. Today the zeroing is spread across
+        <code>GameplayInput</code>, <code>NanachiFollowCamera</code>, and <code>VrArmGuide</code>.
+        After, the snapshot is already quiet.
+      </p>
+      <div class="sim-keys">
+        <button type="button" data-sim="w">W</button>
+        <button type="button" data-sim="a">A</button>
+        <button type="button" data-sim="s">S</button>
+        <button type="button" data-sim="d">D</button>
+        <button type="button" data-sim="alt">Alt</button>
+        <button type="button" data-sim="v">V</button>
+        <button type="button" data-sim="paused">Pause</button>
+        <button type="button" data-sim="menu">Menu</button>
+        <button type="button" data-sim="overlay">Overlay</button>
+      </div>
+      <label class="muted" style="font-size:13px;color:var(--muted);">Look stick X
+        <input id="look-x" type="range" min="-1" max="1" step="0.05" value="0" style="accent-color:#e4b84a;vertical-align:middle;width:180px;" />
+      </label>
+      <div class="grid-2" style="margin-top:12px;">
+        <div>
+          <div class="kicker" style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Today — three files gate</div>
+          <div class="readout" id="sim-today"></div>
+        </div>
+        <div>
+          <div class="kicker" style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">After — one snapshot</div>
+          <div class="readout" id="sim-after"></div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="section">What I would actually change</h2>
+    <p class="caption" style="margin-top:0;">
+      Not eight assemblies. Not an event bus for tidy fog. The modules already have one writer each.
+      They keep reaching sideways for a name. Pull the facts down; leave the solvers.
+      The flag extract is drawn in <a href="contracts-before-after.html">contracts-before-after.html</a>.
+      This page is the same idea for Camera and Input.
+    </p>
+
+    <div class="grid-2" id="module-cards"></div>
+
+    <h2 class="section">Side by side</h2>
+    <table>
+      <thead>
+        <tr><th></th><th>Today</th><th>After</th><th>Leave it</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Camera look</td>
+          <td><code>GameplayInput.Look</code> plus <code>NanachefInput.Held(LeftAlt)</code></td>
+          <td><code>FrameInput.Look</code> / <code>.Alt</code></td>
+          <td>Cinemachine knobs on the director. Ground clamp. XR mirror reads <code>Current</code>.</td>
+        </tr>
+        <tr>
+          <td>Camera pause</td>
+          <td><code>MenuPause.Paused</code> on the director</td>
+          <td><code>GameState.Paused</code> (MenuPause still writes it)</td>
+          <td>Brain is still the only writer of Main Camera.</td>
+        </tr>
+        <tr>
+          <td>VR seat</td>
+          <td><code>VrArmGuide</code> finds <code>NanachiFollowCamera</code> and calls <code>SetVrSeat</code></td>
+          <td>Same call, wired once</td>
+          <td>Do not lerp one orbit. Priority swap stay.</td>
+        </tr>
+        <tr>
+          <td>Walk wish</td>
+          <td><code>GameplayInput</code> reads pause, HUD phase, overlay</td>
+          <td><code>FrameInput.Move</code> already gated</td>
+          <td>XR &gt; pad &gt; keyboard. Deadzone 0.2. SphereMover writes the ball.</td>
+        </tr>
+        <tr>
+          <td>Keys</td>
+          <td>Camera, arms, stove, glow all call <code>NanachefInput.Down</code></td>
+          <td>Only the sampler calls GetKey</td>
+          <td>Keep silencing the Input System Keyboard. That is the hitch fix.</td>
+        </tr>
+        <tr>
+          <td>Seat</td>
+          <td><code>LastInput</code> asks <code>ControlHintHud</code> if the desk moved</td>
+          <td>Seat from devices</td>
+          <td>One seat for HUD, camera, gloves. That file already exists.</td>
+        </tr>
+        <tr>
+          <td>Hands file</td>
+          <td>3,845 lines: mode, mouse hand, IK, grab</td>
+          <td>Inbound edges now; split files later if you want</td>
+          <td>Grab stays the only writer of a held prop. HeldProp layer stays.</td>
+        </tr>
+        <tr>
+          <td>HUD host</td>
+          <td>Every publisher <code>Find("HudHost")</code></td>
+          <td>Shell spawns companions once; name lives on <code>UiState</code></td>
+          <td><code>HudProps</code> fragment merge is on purpose — do not EventBus tidy into smoke.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <footer>
+      Keys <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> switch the picture.
+      Sibling maps:
+      <a href="system_design_visualizer.html">how it works today</a> ·
+      <a href="contracts-before-after.html">shared flags</a> ·
+      <a href="graph.html">pickup graph</a> ·
+      <a href="nanachef.md">whole game</a>
+    </footer>
+  </main>
+
+  <script>
+    const LAYOUT = {
+      today: {
+        bands: [
+          { y: 22, label: "FACTS ON PEOPLE" },
+          { y: 148, label: "INPUT STATICS" },
+          { y: 292, label: "WRITERS" },
+          { y: 430, label: "READERS" }
+        ],
+        nodes: [
+          { id: "pause", x: 40, y: 40, w: 150, h: 50, name: "MenuPause", sub: "Paused", kind: "fact", mods: ["input", "camera", "hands", "hud"] },
+          { id: "hud", x: 210, y: 40, w: 140, h: 50, name: "Hud", sub: "Phase / Host", kind: "fact", mods: ["input", "hands", "hud"] },
+          { id: "overlay", x: 370, y: 40, w: 160, h: 50, name: "VrPerfHud", sub: "OverlayOn", kind: "fact", mods: ["input"] },
+          { id: "hint", x: 550, y: 40, w: 170, h: 50, name: "ControlHintHud", sub: "DeskTouched", kind: "fact", mods: ["input", "hud"] },
+          { id: "keys", x: 40, y: 168, w: 160, h: 54, name: "NanachefInput", sub: "GetKey + silence", kind: "hub", mods: ["input", "camera", "hands"] },
+          { id: "wish", x: 230, y: 168, w: 170, h: 54, name: "GameplayInput", sub: "Move / Look / Run", kind: "writer", mods: ["input", "camera", "walk"] },
+          { id: "seat", x: 430, y: 168, w: 150, h: 54, name: "LastInput", sub: "Seat", kind: "writer", mods: ["input", "camera", "hands", "hud"] },
+          { id: "menuIn", x: 610, y: 168, w: 160, h: 54, name: "HudMenuInput", sub: "stick → blob", kind: "writer", mods: ["input", "hud"] },
+          { id: "cam", x: 70, y: 312, w: 190, h: 58, name: "FollowCamera", sub: "orbit + VR seat", kind: "writer", mods: ["camera"] },
+          { id: "walk", x: 300, y: 312, w: 170, h: 58, name: "SphereMover", sub: "writes the ball", kind: "writer", mods: ["walk"] },
+          { id: "arms", x: 510, y: 312, w: 190, h: 58, name: "VrArmGuide", sub: "3,845 lines", kind: "writer", mods: ["hands"] },
+          { id: "mirror", x: 70, y: 448, w: 190, h: 50, name: "XrMirror", sub: "reads Current", kind: "reader", mods: ["camera"] },
+          { id: "ghost", x: 300, y: 448, w: 170, h: 50, name: "Ghost / ragdoll", sub: "follows the ball", kind: "reader", mods: ["walk"] },
+          { id: "kitchen", x: 510, y: 448, w: 190, h: 50, name: "Grabbable / Home", sub: "held, then shelf", kind: "reader", mods: ["hands"] }
+        ],
+        edges: [
+          { from: "pause", to: "wish", kind: "fact", label: "Paused" },
+          { from: "hud", to: "wish", kind: "fact", label: "Phase" },
+          { from: "overlay", to: "wish", kind: "fact", label: "OverlayOn" },
+          { from: "hint", to: "seat", kind: "fact", label: "desk / pad" },
+          { from: "keys", to: "wish", kind: "fact", label: "WASD" },
+          { from: "keys", to: "cam", kind: "fact", label: "Alt" },
+          { from: "keys", to: "arms", kind: "fact", label: "V Alt F" },
+          { from: "pause", to: "cam", kind: "fact", label: "Paused" },
+          { from: "pause", to: "arms", kind: "fact", label: "Paused" },
+          { from: "hud", to: "arms", kind: "fact", label: "Phase" },
+          { from: "hud", to: "menuIn", kind: "fact", label: "Phase" },
+          { from: "wish", to: "cam", kind: "drive", label: "Look" },
+          { from: "wish", to: "walk", kind: "drive", label: "Move" },
+          { from: "seat", to: "cam", kind: "read", label: "InVr" },
+          { from: "seat", to: "arms", kind: "read", label: "AtDesk" },
+          { from: "arms", to: "cam", kind: "drive", label: "Find + SetVrSeat" },
+          { from: "cam", to: "mirror", kind: "read", label: "Current" },
+          { from: "cam", to: "walk", kind: "read", label: "heading" },
+          { from: "cam", to: "arms", kind: "read", label: "view origin" },
+          { from: "walk", to: "ghost", kind: "drive", label: "ball pose" },
+          { from: "arms", to: "kitchen", kind: "drive", label: "grab writer" }
+        ]
+      },
+      after: {
+        bands: [
+          { y: 22, label: "CONTRACTS  —  nobody in here may know about the game" },
+          { y: 132, label: "DEVICES" },
+          { y: 228, label: "ONE SNAPSHOT" },
+          { y: 338, label: "WRITERS  —  same as today" },
+          { y: 448, label: "READERS  —  same as today" }
+        ],
+        nodes: [
+          { id: "ui", x: 70, y: 40, w: 150, h: 50, name: "UiState", sub: "Phase / Paused", kind: "floor", mods: ["input", "hud", "hands"] },
+          { id: "gs", x: 250, y: 40, w: 170, h: 50, name: "GameState", sub: "Paused / OverlayOn", kind: "floor", mods: ["input", "camera", "walk"] },
+          { id: "cinema", x: 450, y: 40, w: 180, h: 50, name: "CinemaState", sub: "already exists", kind: "floor", mods: ["camera", "walk", "hands"] },
+          { id: "keys", x: 70, y: 150, w: 160, h: 50, name: "NanachefInput", sub: "raw keys only", kind: "reader", mods: ["input", "camera", "hands"] },
+          { id: "xr", x: 260, y: 150, w: 150, h: 50, name: "XrTracking", sub: "sticks / poses", kind: "reader", mods: ["input", "walk"] },
+          { id: "seat", x: 440, y: 150, w: 150, h: 50, name: "LastInput", sub: "from devices", kind: "writer", mods: ["input", "camera", "hands", "hud"] },
+          { id: "frame", x: 200, y: 246, w: 300, h: 58, name: "FrameInput", sub: "Move Look Run Omni V Alt Tab", kind: "hub", mods: ["input", "camera", "walk", "hands", "hud"] },
+          { id: "cam", x: 40, y: 356, w: 180, h: 54, name: "FollowCamera", sub: "reads snapshot", kind: "writer", mods: ["camera"] },
+          { id: "walk", x: 250, y: 356, w: 170, h: 54, name: "SphereMover", sub: "reads snapshot", kind: "writer", mods: ["walk"] },
+          { id: "arms", x: 450, y: 356, w: 180, h: 54, name: "VrArmGuide", sub: "wired SetVrSeat", kind: "writer", mods: ["hands", "camera"] },
+          { id: "menuIn", x: 660, y: 356, w: 150, h: 54, name: "HudMenuInput", sub: "reads snapshot", kind: "writer", mods: ["hud"] },
+          { id: "mirror", x: 40, y: 466, w: 180, h: 48, name: "XrMirror", sub: "reads Current", kind: "reader", mods: ["camera"] },
+          { id: "clamp", x: 250, y: 466, w: 170, h: 48, name: "GroundClamp", sub: "already sibling", kind: "reader", mods: ["camera"] },
+          { id: "kitchen", x: 450, y: 466, w: 180, h: 48, name: "Grabbable / Home", sub: "held, then shelf", kind: "reader", mods: ["hands"] }
+        ],
+        edges: [
+          { from: "ui", to: "frame", kind: "fact", label: "phase" },
+          { from: "gs", to: "frame", kind: "fact", label: "pause / overlay" },
+          { from: "gs", to: "cam", kind: "fact", label: "Paused" },
+          { from: "keys", to: "frame", kind: "read", label: "GetKey" },
+          { from: "xr", to: "frame", kind: "read", label: "sticks" },
+          { from: "xr", to: "seat", kind: "read", label: "poses" },
+          { from: "keys", to: "seat", kind: "read", label: "desk use" },
+          { from: "frame", to: "cam", kind: "drive", label: "Look / Alt" },
+          { from: "frame", to: "walk", kind: "drive", label: "Move / Run" },
+          { from: "frame", to: "arms", kind: "drive", label: "V / grab" },
+          { from: "frame", to: "menuIn", kind: "drive", label: "menu stick" },
+          { from: "seat", to: "cam", kind: "read", label: "InVr" },
+          { from: "seat", to: "arms", kind: "read", label: "AtDesk" },
+          { from: "arms", to: "cam", kind: "drive", label: "SetVrSeat" },
+          { from: "cam", to: "cinema", kind: "drive", label: "writes" },
+          { from: "cinema", to: "mirror", kind: "read", label: "Current" },
+          { from: "cam", to: "walk", kind: "read", label: "heading" },
+          { from: "cam", to: "arms", kind: "read", label: "view origin" },
+          { from: "cam", to: "clamp", kind: "drive", label: "shot pose" },
+          { from: "arms", to: "kitchen", kind: "drive", label: "grab writer" }
+        ]
+      },
+      keep: {
+        bands: [
+          { y: 22, label: "DO NOT REWRITE THESE" }
+        ],
+        nodes: [
+          { id: "brain", x: 40, y: 80, w: 170, h: 54, name: "CinemachineBrain", sub: "writes Main Camera", kind: "writer", mods: ["camera"] },
+          { id: "cinema", x: 250, y: 80, w: 170, h: 54, name: "CinemaState", sub: "public note", kind: "floor", mods: ["camera", "walk", "hands"] },
+          { id: "seat", x: 460, y: 80, w: 160, h: 54, name: "LastInput", sub: "one seat", kind: "writer", mods: ["input"] },
+          { id: "pick", x: 660, y: 80, w: 180, h: 54, name: "PickMove", sub: "XR > pad > kb", kind: "hub", mods: ["input"] },
+          { id: "ball", x: 140, y: 230, w: 180, h: 54, name: "SphereMover", sub: "only writer of the ball", kind: "writer", mods: ["walk"] },
+          { id: "grab", x: 400, y: 230, w: 180, h: 54, name: "VrArmGuide grab", sub: "only writer while held", kind: "writer", mods: ["hands"] },
+          { id: "home", x: 660, y: 230, w: 180, h: 54, name: "PropHome", sub: "only writer going home", kind: "writer", mods: ["hands"] },
+          { id: "silence", x: 140, y: 370, w: 220, h: 54, name: "NanachefInput silence", sub: "WebGL hitch fix", kind: "reader", mods: ["input"] },
+          { id: "held", x: 400, y: 370, w: 200, h: 54, name: "HeldProp layer", sub: "boom ignores the pan", kind: "reader", mods: ["camera", "hands"] },
+          { id: "clamp", x: 640, y: 370, w: 200, h: 54, name: "CinemaGroundClamp", sub: "already extracted", kind: "reader", mods: ["camera"] }
+        ],
+        edges: [
+          { from: "brain", to: "cinema", kind: "drive", label: "solved pose" },
+          { from: "cinema", to: "ball", kind: "read", label: "heading" },
+          { from: "cinema", to: "grab", kind: "read", label: "view" },
+          { from: "pick", to: "ball", kind: "drive", label: "wish math" },
+          { from: "grab", to: "held", kind: "drive", label: "layer" },
+          { from: "grab", to: "home", kind: "drive", label: "release near" },
+          { from: "clamp", to: "cinema", kind: "read", label: "floor lift" }
+        ]
+      }
+    };
+
+    const COPY = {
+      pause: {
+        kicker: "Fact living on a person",
+        title: "MenuPause.Paused",
+        today: "Walk, the camera, and the arms all compile against the pause class to know whether the room may move.",
+        after: "MenuPause still writes the bool. Everyone else reads GameState.Paused. Same frame, same feel.",
+        keep: "Pause is still a menu concern. Do not invent a second pause.",
+        files: "MenuPause.cs"
+      },
+      hud: {
+        kicker: "Fact living on a person",
+        title: "Hud.Phase / HudHost",
+        today: "GameplayInput zeros WASD when the opening sheet is up. Arms check Phase before V. Publishers Find(\"HudHost\").",
+        after: "UiState.Phase and UiState.ObjectName. Hud still mounts views. Companions spawn from a shell once.",
+        keep: "React HUD stays world-space on the cinema camera.",
+        files: "Hud.cs · HudProps.cs"
+      },
+      overlay: {
+        kicker: "The whole problem, in one line",
+        title: "VrPerfHud.OverlayOn",
+        today: "Walking asks the debug overlay whether arrows may page it instead of moving her.",
+        after: "GameState.OverlayOn. The overlay still writes it. GameplayInput never names VrPerfHud.",
+        keep: "Arrows page the overlay while it is up. WASD still walks.",
+        files: "VrPerfHud.cs · GameplayInput.cs"
+      },
+      hint: {
+        kicker: "Seat leakage",
+        title: "ControlHintHud.DeskTouched",
+        today: "LastInput asks the hint HUD whether the mouse moved. The HUD is a caption that became a sensor.",
+        after: "LastInput samples devices. The hint HUD only publishes the sheet for the current seat.",
+        keep: "One seat for camera, gloves, and hints. That idea stays.",
+        files: "LastInput.cs · ControlHintHud.cs"
+      },
+      keys: {
+        kicker: "Input",
+        title: "NanachefInput",
+        today: "Silences the Input System Keyboard (the hitch fix), then everyone calls GetKey: camera Alt, arms V, stove, glow, GameplayInput WASD.",
+        after: "Still the only place that touches GetKey and DisableDevice. The sampler is the only caller. Stove and glow read FrameInput.",
+        keep: "Do not re-enable the Input System Keyboard. Active Input Handling stays Both for XR.",
+        files: "NanachefInput.cs · NanachefInput.jslib"
+      },
+      wish: {
+        kicker: "Input",
+        title: "GameplayInput",
+        today: "The right pick order (XR > pad > keyboard) and deadzone live here — and so do MenuPause, Hud.Phase, and OverlayOn.",
+        after: "This becomes FrameInput. Same PickMove / PickLook / sprint latch. Gates come in as facts, not as class names.",
+        keep: "507 lines of device policy. That math is the module.",
+        files: "GameplayInput.cs"
+      },
+      frame: {
+        kicker: "The new hub",
+        title: "FrameInput",
+        today: "Does not exist. Look, Alt, V, and WASD are sampled in three files.",
+        after: "One struct per frame. First reader of the frame pays, everyone else gets the same answer — same trick LastInput already uses for the seat.",
+        keep: "Not an event bus. A snapshot. Zero alloc.",
+        files: "proposed FrameInput next to GameplayInput"
+      },
+      seat: {
+        kicker: "Input",
+        title: "LastInput",
+        today: "Correct idea, one leak: desk/pad touch comes from ControlHintHud.",
+        after: "Seat from device motion and presses. Camera, arms, HUD keep reading Seat.",
+        keep: "Presence is not use. A headset on the desk must not steal WASD.",
+        files: "LastInput.cs"
+      },
+      menuIn: {
+        kicker: "HUD",
+        title: "HudMenuInput",
+        today: "Samples sticks for the blob, and still names Hud.Phase / MenuPause.",
+        after: "Reads FrameInput menu fields. Phase gate is already applied.",
+        keep: "Y-hold is Esc. Trigger is Space. That mapping stays.",
+        files: "HudMenuInput.cs"
+      },
+      cam: {
+        kicker: "Camera",
+        title: "NanachiFollowCamera",
+        today: "Director is the right shape: two shots, Brain writes the lens, Current is the public note. Inbound mess: GameplayInput.Look, NanachefInput.Alt, MenuPause.Paused, LastInput.InVr, and arms Finding it for SetVrSeat.",
+        after: "Read FrameInput.Look / Alt / Omni and GameState.Paused. Keep SetVrSeat — wire it once. Do not split the knobs.",
+        keep: "Chest-bone tracking. Pitch side-step. Snap-in / ease-out occluder. Absolute VR pitch. Heading the only thing that crosses on V.",
+        files: "NanachiFollowCamera.cs (1,303) · CinemaGroundClamp.cs · XrMirrorCinemachine.cs"
+      },
+      cinema: {
+        kicker: "Already the contract",
+        title: "CinemaState",
+        today: "Origin, headset origin, heading, rotation, VR seat, blending. Hands and walk read it. They never write the camera.",
+        after: "Could live in Contracts/. Same struct. Same rule.",
+        keep: "This is the camera module's public surface. Do not add a LookChanged event.",
+        files: "NanachiFollowCamera.cs — struct CinemaState"
+      },
+      mirror: {
+        kicker: "Already right",
+        title: "XrMirrorCinemachine",
+        today: "Headset sits on cinema origin + heading, HMD look local on top. Never writes Main Camera.",
+        after: "Unchanged.",
+        keep: "allowXRRendering stays off on Main Camera.",
+        files: "XrMirrorCinemachine.cs"
+      },
+      clamp: {
+        kicker: "Already extracted",
+        title: "CinemaGroundClamp",
+        today: "Two probes down, highest wins, lift fitted under the ceiling. Not a god-class leftover.",
+        after: "Unchanged.",
+        keep: "Do not parent shots under Main Camera.",
+        files: "CinemaGroundClamp.cs"
+      },
+      walk: {
+        kicker: "Walk",
+        title: "SphereMover",
+        today: "1,733 lines of ball physics. Reads GameplayInput.Move / Run / Omni. Faces the lens while moving. Only writer of the walk ball.",
+        after: "Read FrameInput instead. That is the whole change. Do not extract a StepObstacleSolver unless a test needs it.",
+        keep: "Two writers of the ball is the actual bug class. Facing from cinema heading, never from measured velocity.",
+        files: "SphereMover.cs"
+      },
+      ghost: {
+        kicker: "Already right",
+        title: "Ghost / Physical",
+        today: "Invisible pose, visible ragdoll. Muscles chase. Camera tracks the ghost chest, not the jitter.",
+        after: "Unchanged.",
+        keep: "Do not parent XR tracking under Chest (scale ~100).",
+        files: "FrostPunch ragdoll · DynamicPoseSyncer"
+      },
+      arms: {
+        kicker: "Hands",
+        title: "VrArmGuide",
+        today: "3,845 lines. Mode, mouse hand, reach latch, grab, gloves. Names MenuPause, Hud.Phase, NanachefInput, LastInput, and Finds the follow camera.",
+        after: "Now: inbound edges from FrameInput, SetVrSeat wired once. Later, if the file bothers you: MouseHand / ReachLatch / Grab as files. Grab stays the only writer of a held rigidbody.",
+        keep: "Do not put Unity's stock grab on her wrists. HeldProp layer while carried so the boom does not slap her head.",
+        files: "VrArmGuide.cs"
+      },
+      kitchen: {
+        kicker: "Already one writer each",
+        title: "Grabbable / PropHome",
+        today: "Hand owns the prop while held. Shelf owns it the moment she lets go near home.",
+        after: "Unchanged ownership. Stove / glow stop calling NanachefInput.Down and read FrameInput.",
+        keep: "SmokeVolume may keep reading PropTidyHud.ParkedShare. That is cheap glue, not a knot.",
+        files: "Grabbable.cs · PropHome.cs"
+      },
+      ui: {
+        kicker: "Contracts",
+        title: "UiState",
+        today: "ObjectName, Phase, MenuPhase, Paused live on Hud and MenuPause.",
+        after: "Publishers look down. Hud still installs the menu. Phase must push \"none\" on destroy.",
+        keep: "See contracts-before-after.html for the honest knot size.",
+        files: "proposed Contracts/UiState.cs"
+      },
+      gs: {
+        kicker: "Contracts",
+        title: "GameState",
+        today: "HoldingProps, OverlayOn, Busy live on WakeFromBed, VrPerfHud, SleepDoor.",
+        after: "Same bools, one floor. Busy must be pushed on every fade mutation.",
+        keep: "Feel identical if every computed flag is written, including reset.",
+        files: "proposed Contracts/GameState.cs"
+      },
+      xr: {
+        kicker: "Already a module",
+        title: "XrTracking",
+        today: "HMD / controller / hand pose. GameplayInput already reads sticks from here.",
+        after: "FrameInput and LastInput both read this. No new XR stack.",
+        keep: "OpenXR session stays where it is. Do not move it into an event bus.",
+        files: "XrTracking.cs"
+      },
+      brain: {
+        kicker: "Hard rule",
+        title: "CinemachineBrain",
+        today: "Only writer of Main Camera.",
+        after: "Still.",
+        keep: "Headset copies cinema. It does not write the desktop lens.",
+        files: "Unity Cinemachine"
+      },
+      pick: {
+        kicker: "Keep the math",
+        title: "PickMove / deadzone",
+        today: "XR stick > gamepad > keyboard. Lone XR stick is omni walk, not look.",
+        after: "Same functions, called from the FrameInput sampler.",
+        keep: "A BT keyboard must not walk her off a Quest.",
+        files: "GameplayInput.PickMove"
+      },
+      ball: {
+        kicker: "One writer",
+        title: "The walk ball",
+        today: "SphereMover writes it.",
+        after: "SphereMover writes it.",
+        keep: "Ragdoll follows. Do not drive facing from velocity.",
+        files: "SphereMover.cs"
+      },
+      grab: {
+        kicker: "One writer",
+        title: "Held prop",
+        today: "VrArmGuide writes while carried.",
+        after: "Same, even if Grab lives in its own file later.",
+        keep: "Two scripts moving a prop is a teleport.",
+        files: "VrArmGuide.cs"
+      },
+      home: {
+        kicker: "One writer",
+        title: "PropHome",
+        today: "Writes a prop going home.",
+        after: "Unchanged.",
+        keep: "Hand lets go near home, shelf takes over.",
+        files: "Kitchen/PropHome.cs"
+      },
+      silence: {
+        kicker: "Keep the hack",
+        title: "Keyboard silence",
+        today: "Input System Keyboard is disabled so WASD/E cannot hitch WebGL.",
+        after: "Unchanged. FrameInput still samples legacy GetKey.",
+        keep: "Do not 'clean this up' onto Input System actions.",
+        files: "NanachefInput.cs"
+      },
+      held: {
+        kicker: "Keep the glue",
+        title: "HeldProp layer",
+        today: "Carried pan would otherwise be a wall in the boom.",
+        after: "Unchanged.",
+        keep: "Physics colliders stay. Only the deoccluder is blind.",
+        files: "Grabbable.HeldLayerName"
+      }
+    };
+
+    const MODULES = {
+      camera: {
+        title: "Camera",
+        loc: "1,303 + clamp + mirror",
+        problem: "The director is already the right shape. Look, pause, and Alt still arrive as other people's names, and arms Finds the component to ask for a seat.",
+        change: "Read FrameInput and GameState. Wire SetVrSeat once. Leave Cinemachine knobs on one component.",
+        stay: "Brain writes the lens. Current is the public note. Ground clamp and XR mirror stay siblings. Do not EventBus look.",
+        pill: "inbound edges",
+        pillKind: "go"
+      },
+      input: {
+        title: "Input",
+        loc: "four statics",
+        problem: "GameplayInput is a good sampler that compiles against pause, HUD, and the overlay. Camera and arms still GetKey. LastInput asks the hint HUD if the desk moved.",
+        change: "One FrameInput snapshot. Same XR > pad > keyboard. Same silence. Gates from Contracts. Seat from devices.",
+        stay: "Do not put gameplay on the Input System Keyboard. That is the hitch.",
+        pill: "the real extract",
+        pillKind: "go"
+      },
+      walk: {
+        title: "Walk",
+        loc: "1,733",
+        problem: "File is long because physics is long. Coupling is one class: GameplayInput.",
+        change: "Read FrameInput.Move / Run / Omni. Face the lens from CinemaState, as now.",
+        stay: "Only writer of the ball. Do not split a motor out for cleanliness. Tap-W heading stays from raw axes, not velocity.",
+        pill: "one line change",
+        pillKind: "slow"
+      },
+      hands: {
+        title: "Hands",
+        loc: "3,845",
+        problem: "A real file-size problem, plus the same sideways flags as everyone else, plus Find camera.",
+        change: "Now: FrameInput + wired SetVrSeat. Later: MouseHand / ReachLatch / Grab files if you want to open them.",
+        stay: "Grab is the only writer while held. No XRIT grab on the wrists. HeldProp layer.",
+        pill: "edges now, files later",
+        pillKind: "slow"
+      },
+      hud: {
+        title: "HUD",
+        loc: "Hud + publishers",
+        problem: "Every publisher Finds HudHost. EnsureCompanions keeps the family alive. Phase and pause are read by walk and arms.",
+        change: "Facts on UiState. Shell spawns companions once. HudProps fragment merge can stay — it exists so two publishers do not overwrite props.",
+        stay: "Do not EventBus PropHome into SmokeVolume. ParkedShare is the right read. Do not replace React with a new UI stack.",
+        pill: "finds, not fog",
+        pillKind: "go"
+      }
+    };
+
+    const CAP = {
+      today: "<strong>Today.</strong> Pause, HUD phase, and the overlay sit on behaviour classes. GameplayInput, the camera, and the arms each compile against whoever owns the bool. GetKey is called from at least nine files.",
+      after: "<strong>After.</strong> Orange threads point down at Contracts and into FrameInput. Writers are the same people. Camera does not name LeftAlt. Walk does not name the overlay. Feel in Play is identical.",
+      keep: "<strong>What already works.</strong> One writer per moving thing. CinemaState. LastInput as the seat. Keyboard silence. Ground clamp. HeldProp. This page does not throw those away for an event bus."
+    };
+
+    const STATS = {
+      today: [
+        { n: "11", s: "Sideways flag / key reads between modules", cls: "bad" },
+        { n: "1,303", s: "Follow camera — director, already the right size" },
+        { n: "9 files", s: "Still call GetKey besides the sampler" },
+        { n: "1 writer", s: "Brain · ball · held · shelf", cls: "good" }
+      ],
+      after: [
+        { n: "0", s: "Sideways flag / key reads between modules", cls: "good" },
+        { n: "1 hub", s: "FrameInput snapshot — first reader of the frame pays" },
+        { n: "0", s: "GetKey in Camera, Walk, or Hands", cls: "good" },
+        { n: "1 writer", s: "Brain · ball · held · shelf", cls: "good" }
+      ],
+      keep: [
+        { n: "0", s: "New writers of the lens or the ball", cls: "good" },
+        { n: "kept", s: "CinemaState is already the public note" },
+        { n: "kept", s: "Keyboard silence — do not undo the hitch fix" },
+        { n: "1 writer", s: "Brain · ball · held · shelf", cls: "good" }
+      ]
+    };
+
+    let view = "today";
+    let mod = "all";
+    let picked = null;
+    let tPacket = 0;
+    const sim = { w: false, a: false, s: false, d: false, alt: false, v: false, paused: false, menu: false, overlay: false, look: 0 };
+
+    function svgEl(name, attrs) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+      Object.entries(attrs || {}).forEach(([k, v]) => el.setAttribute(k, v));
+      return el;
+    }
+
+    function nodeById(layout, id) {
+      return layout.nodes.find(n => n.id === id);
+    }
+
+    function fillFor(kind) {
+      if (kind === "fact") return "#2a1c16";
+      if (kind === "floor") return "#16241c";
+      if (kind === "hub") return "#2a2414";
+      if (kind === "writer") return "#1c1a22";
+      return "#181614";
+    }
+
+    function strokeFor(kind) {
+      if (kind === "fact") return "#e07a4a";
+      if (kind === "floor") return "#8fe0a8";
+      if (kind === "hub") return "#e4b84a";
+      if (kind === "writer") return "#9aa6c4";
+      return "#6ec8e8";
+    }
+
+    function visibleNode(n) {
+      return mod === "all" || (n.mods && n.mods.includes(mod));
+    }
+
+    function visibleEdge(layout, e) {
+      const a = nodeById(layout, e.from);
+      const b = nodeById(layout, e.to);
+      if (!a || !b) return false;
+      if (mod === "all") return true;
+      return visibleNode(a) && visibleNode(b);
+    }
+
+    function anchor(n, other) {
+      const cx = n.x + n.w / 2;
+      const cy = n.y + n.h / 2;
+      const ox = other.x + other.w / 2;
+      const oy = other.y + other.h / 2;
+      const dx = ox - cx;
+      const dy = oy - cy;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        return { x: dx > 0 ? n.x + n.w : n.x, y: cy };
+      }
+      return { x: cx, y: dy > 0 ? n.y + n.h : n.y };
+    }
+
+    function renderGraph() {
+      const layout = LAYOUT[view];
+      const svg = document.getElementById("graph");
+      svg.innerHTML = "";
+      const defs = svgEl("defs");
+      defs.innerHTML = `
+        <marker id="m-fact" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e07a4a"/></marker>
+        <marker id="m-drive" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa6c4"/></marker>
+        <marker id="m-read" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#6ec8e8"/></marker>
+      `;
+      svg.appendChild(defs);
+
+      layout.bands.forEach(b => {
+        const t = svgEl("text", { x: 16, y: b.y, class: "band" });
+        t.textContent = b.label;
+        svg.appendChild(t);
+      });
+
+      layout.edges.forEach((e, i) => {
+        const a = nodeById(layout, e.from);
+        const b = nodeById(layout, e.to);
+        if (!a || !b) return;
+        const p1 = anchor(a, b);
+        const p2 = anchor(b, a);
+        const g = svgEl("g", { class: "edge" + (visibleEdge(layout, e) ? "" : " dim") });
+        const dx = p2.x - p1.x;
+        const c1x = p1.x + dx * 0.4;
+        const c2x = p1.x + dx * 0.6;
+        const d = `M ${p1.x} ${p1.y} C ${c1x} ${p1.y}, ${c2x} ${p2.y}, ${p2.x} ${p2.y}`;
+        const color = e.kind === "fact" ? "#e07a4a" : e.kind === "drive" ? "#9aa6c4" : "#6ec8e8";
+        const path = svgEl("path", {
+          d,
+          fill: "none",
+          stroke: color,
+          "stroke-width": e.kind === "fact" ? 1.6 : 1.7,
+          "stroke-dasharray": e.kind === "fact" ? "5 4" : e.kind === "read" ? "2 3" : "none",
+          "marker-end": e.kind === "fact" ? "url(#m-fact)" : e.kind === "drive" ? "url(#m-drive)" : "url(#m-read)",
+          "data-i": String(i)
+        });
+        g.appendChild(path);
+        if (e.label && visibleEdge(layout, e)) {
+          const label = svgEl("text", {
+            x: (p1.x + p2.x) / 2,
+            y: (p1.y + p2.y) / 2 - 6,
+            fill: color,
+            "font-size": "10",
+            "font-family": "ui-monospace, Consolas, monospace",
+            "text-anchor": "middle"
+          });
+          label.textContent = e.label;
+          g.appendChild(label);
+        }
+        if (visibleEdge(layout, e) && (e.kind === "drive" || e.kind === "fact")) {
+          const dot = svgEl("circle", { r: 3.2, fill: color, class: "pkt", "data-i": String(i) });
+          g.appendChild(dot);
+        }
+        svg.appendChild(g);
+        e._d = d;
+        e._path = path;
+      });
+
+      layout.nodes.forEach(n => {
+        const g = svgEl("g", { class: "node" + (visibleNode(n) ? "" : " dim") + (picked === n.id ? " picked" : ""), "data-id": n.id });
+        const rect = svgEl("rect", {
+          x: n.x, y: n.y, width: n.w, height: n.h, rx: 8,
+          fill: fillFor(n.kind),
+          stroke: picked === n.id ? "#e4b84a" : strokeFor(n.kind)
+        });
+        g.appendChild(rect);
+        const t1 = svgEl("text", {
+          x: n.x + n.w / 2, y: n.y + n.h / 2 - 6,
+          fill: "#f2ead8", "font-size": "13", "font-weight": "650",
+          "text-anchor": "middle", "font-family": "Segoe UI, system-ui, sans-serif"
+        });
+        t1.textContent = n.name;
+        const t2 = svgEl("text", {
+          x: n.x + n.w / 2, y: n.y + n.h / 2 + 12,
+          fill: "#9a8f7d", "font-size": "11",
+          "text-anchor": "middle", "font-family": "ui-monospace, Consolas, monospace"
+        });
+        t2.textContent = n.sub;
+        g.appendChild(t1);
+        g.appendChild(t2);
+        g.addEventListener("click", () => inspect(n.id));
+        svg.appendChild(g);
+      });
+    }
+
+    function inspect(id) {
+      picked = id;
+      const c = COPY[id];
+      const kicker = document.getElementById("insp-kicker");
+      const title = document.getElementById("insp-title");
+      const body = document.getElementById("insp-body");
+      const files = document.getElementById("insp-files");
+      if (!c) return;
+      kicker.textContent = c.kicker;
+      title.textContent = c.title;
+      body.textContent = c[view] || c.today;
+      files.textContent = c.files;
+      renderGraph();
+    }
+
+    function inspectModule(id) {
+      const m = MODULES[id];
+      if (!m) return;
+      picked = null;
+      document.getElementById("insp-kicker").textContent = m.loc;
+      document.getElementById("insp-title").textContent = m.title;
+      document.getElementById("insp-body").textContent = view === "keep" ? m.stay : (view === "after" ? m.change : m.problem);
+      document.getElementById("insp-files").textContent = m.loc;
+      renderGraph();
+    }
+
+    function renderStats() {
+      const host = document.getElementById("stats");
+      host.innerHTML = STATS[view].map(s =>
+        `<div class="stat ${s.cls || ""}"><b>${s.n}</b><span>${s.s}</span></div>`
+      ).join("");
+    }
+
+    function setView(next) {
+      view = next;
+      document.body.dataset.view = next;
+      document.querySelectorAll("[data-view]").forEach(btn => {
+        if (btn.tagName !== "BUTTON") return;
+        btn.classList.toggle("active", btn.getAttribute("data-view") === next);
+      });
+      document.getElementById("cap").innerHTML = CAP[next];
+      renderStats();
+      if (mod !== "all" && MODULES[mod]) inspectModule(mod);
+      else if (picked) inspect(picked);
+      else renderGraph();
+    }
+
+    function setMod(next) {
+      mod = next;
+      document.body.dataset.mod = next;
+      document.querySelectorAll("button[data-mod]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-mod") === next);
+      });
+      if (next !== "all") inspectModule(next);
+      else {
+        picked = null;
+        document.getElementById("insp-kicker").textContent = "Pick a box";
+        document.getElementById("insp-title").textContent = "The wiring is the redesign";
+        document.getElementById("insp-body").textContent = "Click Camera or Input in the row above, or a box in the picture. Orange dotted lines are “I only needed your flag or your key.” Those are what move.";
+        document.getElementById("insp-files").textContent = "";
+        renderGraph();
+      }
+    }
+
+    function vec(x, y) {
+      const mag = Math.hypot(x, y);
+      if (mag > 1) return { x: x / mag, y: y / mag };
+      return { x, y };
+    }
+
+    function fmt(v) {
+      return "(" + v.x.toFixed(2) + ", " + v.y.toFixed(2) + ")";
+    }
+
+    function renderSim() {
+      const gated = sim.paused || sim.menu;
+      const arrowsOk = !sim.overlay;
+      let mx = 0, my = 0;
+      if (sim.d) mx += 1;
+      if (sim.a) mx -= 1;
+      if (sim.w) my += 1;
+      if (sim.s) my -= 1;
+      const kb = vec(mx, my);
+      const move = gated ? { x: 0, y: 0 } : kb;
+      const look = gated ? 0 : Number(sim.look);
+      const today = document.getElementById("sim-today");
+      const after = document.getElementById("sim-after");
+      const moveCls = move.x === 0 && move.y === 0 ? "no" : "ok";
+      today.innerHTML =
+        `<div class="dim">GameplayInput.Sample()</div>` +
+        `<div>if MenuPause.Paused || Hud.Phase == menu → ${gated ? '<span class="no">ZERO wish</span>' : '<span class="ok">sample</span>'}</div>` +
+        `<div>arrows = !VrPerfHud.OverlayOn → ${arrowsOk ? "WASD+arrows" : "WASD only"}</div>` +
+        `<div>Move ${fmt(move)}  <span class="${moveCls}">SphereMover</span></div>` +
+        `<div>Look.x ${look.toFixed(2)}  <span class="${look === 0 && !gated ? "dim" : "ok"}">FollowCamera</span></div>` +
+        `<div class="dim">NanachiFollowCamera still:</div>` +
+        `<div>NanachefInput.Held(LeftAlt) → <span class="${sim.alt ? "ok" : "dim"}">${sim.alt ? "orbit OFF" : "orbit on"}</span></div>` +
+        `<div>MenuPause.Paused → <span class="${sim.paused ? "no" : "ok"}">${sim.paused ? "look frozen" : "look live"}</span></div>` +
+        `<div class="dim">VrArmGuide still:</div>` +
+        `<div>NanachefInput.Down(V) && Hud.Phase != menu → <span class="${sim.v && !sim.menu ? "ok" : "dim"}">${sim.v && !sim.menu ? "SetVrSeat" : "no seat change"}</span></div>`;
+      after.innerHTML =
+        `<div class="dim">FrameInput.Sample(GameState, UiState)</div>` +
+        `<div>gates already applied → ${gated ? '<span class="no">quiet snapshot</span>' : '<span class="ok">live snapshot</span>'}</div>` +
+        `<div>Move ${fmt(move)}</div>` +
+        `<div>Look.x ${look.toFixed(2)}</div>` +
+        `<div>Alt ${sim.alt ? '<span class="ok">true</span>' : '<span class="dim">false</span>'}</div>` +
+        `<div>V ${sim.v && !sim.menu ? '<span class="ok">true</span>' : '<span class="dim">false</span>'}</div>` +
+        `<div class="ok">FollowCamera reads FrameInput only</div>` +
+        `<div class="ok">SphereMover reads FrameInput only</div>` +
+        `<div class="ok">VrArmGuide reads FrameInput only</div>` +
+        `<div class="dim">No GetKey in those three files.</div>`;
+    }
+
+    function renderCards() {
+      const host = document.getElementById("module-cards");
+      host.innerHTML = "";
+      Object.entries(MODULES).forEach(([id, m]) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML =
+          `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">` +
+          `<h3 style="margin:0;">${m.title}</h3>` +
+          `<span class="pill ${m.pillKind}">${m.pill}</span></div>` +
+          `<p style="margin:0 0 8px;font-size:13px;"><strong style="color:var(--flag);">Today.</strong> ${m.problem}</p>` +
+          `<p style="margin:0 0 8px;font-size:13px;"><strong style="color:var(--green);">After.</strong> ${m.change}</p>` +
+          `<p style="margin:0;font-size:13px;color:var(--muted);"><strong style="color:var(--gold);">Leave.</strong> ${m.stay}</p>`;
+        card.addEventListener("click", () => setMod(id));
+        host.appendChild(card);
+      });
+    }
+
+    function pointOnPath(path, u) {
+      const len = path.getTotalLength();
+      if (!len) return { x: 0, y: 0 };
+      return path.getPointAtLength((u % 1) * len);
+    }
+
+    function tick() {
+      tPacket += 0.004;
+      const svg = document.getElementById("graph");
+      svg.querySelectorAll("circle.pkt").forEach(dot => {
+        const i = Number(dot.getAttribute("data-i"));
+        const layout = LAYOUT[view];
+        const e = layout.edges[i];
+        if (!e || !e._path) return;
+        try {
+          const p = pointOnPath(e._path, tPacket + i * 0.17);
+          dot.setAttribute("cx", p.x);
+          dot.setAttribute("cy", p.y);
+        } catch (err) { /* path not ready */ }
+      });
+      requestAnimationFrame(tick);
+    }
+
+    document.querySelectorAll("button[data-view]").forEach(btn => {
+      btn.addEventListener("click", () => setView(btn.getAttribute("data-view")));
+    });
+    document.querySelectorAll("button[data-mod]").forEach(btn => {
+      btn.addEventListener("click", () => setMod(btn.getAttribute("data-mod")));
+    });
+    document.querySelectorAll("button[data-sim]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.getAttribute("data-sim");
+        sim[k] = !sim[k];
+        btn.classList.toggle("on", sim[k]);
+        renderSim();
+      });
+    });
+    document.getElementById("look-x").addEventListener("input", e => {
+      sim.look = e.target.value;
+      renderSim();
+    });
+    window.addEventListener("keydown", e => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+      if (e.key === "1") setView("today");
+      if (e.key === "2") setView("after");
+      if (e.key === "3") setView("keep");
+    });
+
+    renderCards();
+    renderStats();
+    renderGraph();
+    renderSim();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

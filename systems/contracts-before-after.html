@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nanachef — shared flags, before and after</title>
+  <style>
+    :root {
+      --bg: #12100e;
+      --panel: #1c1814;
+      --line: #3a3228;
+      --text: #f2ead8;
+      --muted: #9a8f7d;
+      --gold: #e4b84a;
+      --ghost: #6ec8e8;
+      --green: #8fe0a8;
+      --flag: #e07a4a;
+      --real: #9aa6c4;
+      --ink: #1a1612;
+      --warn: #e4b84a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+    a { color: var(--gold); }
+    header {
+      padding: 18px 28px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #161310;
+      position: sticky; top: 0; z-index: 5;
+    }
+    header h1 { font-size: 16px; font-weight: 600; margin: 0 0 4px; letter-spacing: 0.02em; }
+    header h1 span { color: var(--gold); font-weight: 500; }
+    .sub { color: var(--muted); font-size: 13px; max-width: 72ch; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .tabs button {
+      background: #2a241c; color: var(--text); border: 1px solid var(--line);
+      border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer;
+    }
+    .tabs button:hover { border-color: var(--gold); }
+    .tabs button.active { background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 600; }
+    main { max-width: 1100px; margin: 0 auto; padding: 24px 28px 80px; }
+    h2 { font-size: 20px; margin: 36px 0 8px; }
+    h3 { font-size: 15px; margin: 0 0 8px; color: var(--gold); font-weight: 600; }
+    p { color: var(--text); max-width: 72ch; }
+    .muted { color: var(--muted); }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 14px 22px;
+      margin: 12px 0 8px; font-size: 12px; color: var(--muted);
+    }
+    .legend i {
+      display: inline-block; width: 22px; height: 0;
+      border-top: 2px solid currentColor; vertical-align: middle; margin-right: 6px;
+    }
+    .legend .flag { color: var(--flag); }
+    .legend .flag i { border-top-style: dashed; }
+    .legend .real { color: var(--real); }
+    .legend .floor { color: var(--green); }
+    .legend .floor i { border-top-width: 8px; border-radius: 2px; height: 8px; border-top: 0; background: var(--green); width: 16px; }
+    .stage {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 8px 0;
+      margin: 14px 0 8px;
+      overflow: auto;
+    }
+    .stage svg { display: block; width: 100%; height: auto; min-width: 720px; }
+    .caption {
+      font-size: 13px; color: var(--muted); margin: 0 8px 14px; max-width: 80ch;
+    }
+    .caption strong { color: var(--gold); font-weight: 600; }
+    .pair {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px;
+    }
+    .card.bad { border-color: #6a3220; }
+    .card.ok { border-color: #2a4a34; }
+    .card.care { border-color: #5a4a18; }
+    .kicker {
+      font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px;
+    }
+    .stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0;
+    }
+    .stat {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px;
+    }
+    .stat b { display: block; font-size: 28px; line-height: 1.1; color: var(--gold); font-weight: 650; }
+    .stat span { color: var(--muted); font-size: 13px; }
+    .stat.dim b { color: var(--muted); }
+    .stat.good b { color: var(--green); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 12px 0 8px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+    code { font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--ghost); }
+    .pill {
+      display: inline-block; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+      border-radius: 999px; padding: 2px 8px; font-weight: 600;
+    }
+    .pill.go { background: var(--green); color: var(--ink); }
+    .pill.stop { background: var(--flag); color: var(--ink); }
+    .pill.slow { background: var(--gold); color: var(--ink); }
+    .mini { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+    footer { color: var(--muted); font-size: 12px; margin-top: 48px; border-top: 1px solid var(--line); padding-top: 16px; }
+    @media (max-width: 800px) {
+      .pair, .stats { grid-template-columns: 1fr; }
+      main, header { padding-left: 16px; padding-right: 16px; }
+    }
+    /* view switching inside the big svg */
+    .v-promised, .v-honest { display: none; }
+    body[data-view="promised"] .v-before { display: none; }
+    body[data-view="promised"] .v-promised { display: block; }
+    body[data-view="honest"] .v-before { display: none; }
+    body[data-view="honest"] .v-honest { display: block; }
+    body[data-view="promised"] #cap-before,
+    body[data-view="honest"] #cap-before { display: none; }
+    #cap-promised, #cap-honest { display: none; }
+    body[data-view="promised"] #cap-promised { display: block; }
+    body[data-view="honest"] #cap-honest { display: block; }
+  </style>
+</head>
+<body data-view="before">
+  <header>
+    <h1>Nanachef <span>shared flags, before and after</span></h1>
+    <div class="sub">
+      A comparison of today against a proposed <code>Contracts/</code> extract.
+      Orange dotted arrows are “I only needed your fact.” Grey arrows are real work.
+      Switch the picture; the boxes stay put so you can watch the arrows.
+    </div>
+    <div class="tabs" role="tablist">
+      <button type="button" class="active" data-view="before">1 · Today</button>
+      <button type="button" data-view="promised">2 · After they promised</button>
+      <button type="button" data-view="honest">3 · After you would actually get</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="legend">
+      <span class="flag"><i></i>fact — a bool, a name, a nested type</span>
+      <span class="real"><i></i>real call — setup, solve, mount a view</span>
+      <span class="floor"><i></i>Contracts/ — shared facts, no gameplay</span>
+    </div>
+
+    <div class="stage" aria-label="Dependency comparison">
+      <svg viewBox="0 0 960 620" xmlns="http://www.w3.org/2000/svg" role="img">
+        <defs>
+          <marker id="m-flag" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 z" fill="#e07a4a" />
+          </marker>
+          <marker id="m-real" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 z" fill="#9aa6c4" />
+          </marker>
+          <marker id="m-down" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 z" fill="#8fe0a8" />
+          </marker>
+        </defs>
+
+        <!-- nodes: always visible -->
+        <g font-family="Segoe UI, system-ui, sans-serif">
+          <!-- row 1 -->
+          <g id="n-wake">
+            <rect x="40" y="36" width="160" height="52" rx="8" fill="#33281c" stroke="#c4a07a" />
+            <text x="120" y="58" text-anchor="middle" fill="#f2ead8" font-size="13" font-weight="600">WakeFromBed</text>
+            <text x="120" y="74" text-anchor="middle" fill="#9a8f7d" font-size="10">room start</text>
+          </g>
+          <g id="n-hud">
+            <rect x="400" y="36" width="160" height="52" rx="8" fill="#1e3a28" stroke="#8fe0a8" />
+            <text x="480" y="58" text-anchor="middle" fill="#f2ead8" font-size="13" font-weight="600">Hud</text>
+            <text x="480" y="74" text-anchor="middle" fill="#9a8f7d" font-size="10">the one React host</text>
+          </g>
+          <g id="n-menu">
+            <rect x="760" y="36" width="160" height="52" rx="8" fill="#1e3a28" stroke="#8fe0a8" />
+            <text x="840" y="58" text-anchor="middle" fill="#f2ead8" font-size="13" font-weight="600">MenuPause</text>
+            <text x="840" y="74" text-anchor="middle" fill="#9a8f7d" font-size="10">Esc over a live room</text>
+          </g>
+          <!-- row 2 -->
+          <g id="n-sleep">
+            <rect x="40" y="160" width="160" height="52" rx="8" fill="#33281c" stroke="#c4a07a" />
+            <text x="120" y="182" text-anchor="middle" fill="#f2ead8" font-size="13" font-weight="600">SleepDoor</text>
+            <text x="120" y="198" text-anchor="middle" fill="#9a8f7d" font-size="10">fade owns the lens</text>
+          </g>
+          <g id="n-walk">
+            <rect x="400" y="160" width="160" height="52" rx="8" fill="#5c3d24" stroke="#e09a4a" />
+            <text x="480" y="182" text-anchor="middle" fill="#f2ead8" font-size="13" font-weight="600">GameplayInput</text>
+            <text x="480" y="198" text-anchor="middle" fill="#9a8f7d" font-size="10">the walk wish</text>
+          </g>
+          <g id="n-arms">
+            <rect x="760" y="160" width="160" height="52" rx="8" fill="#3b2a4a" stroke="#c9a0ff" />
+            <text x="840" y="182" text-anchor="middle" fill="#f2ead8" font-size="13" font-weight="600">VrArmGuide</text>
+            <text x="840" y="198" text-anchor="middle" fill="#9a8f7d" font-size="10">her hands</text>
+          </g>
+          <!-- row 3 -->
+          <g id="n-home">
+            <rect x="40" y="284" width="160" height="52" rx="8" fill="#1a3344" stroke="#6ec8e8" />
+            <text x="120" y="306" text-anchor="middle" fill="#f2ead8" font-size="13" font-weight="600">PropHome</text>
+            <text x="120" y="322" text-anchor="middle" fill="#9a8f7d" font-size="10">where a thing lives</text>
+          </g>
+          <g id="n-perf">
+            <rect x="400" y="284" width="160" height="52" rx="8" fill="#3a2428" stroke="#e08a8a" />
+            <text x="480" y="306" text-anchor="middle" fill="#f2ead8" font-size="13" font-weight="600">VrPerfHud</text>
+            <text x="480" y="322" text-anchor="middle" fill="#9a8f7d" font-size="10">debug overlay</text>
+          </g>
+          <g id="n-keys">
+            <rect x="760" y="284" width="160" height="52" rx="8" fill="#3a2428" stroke="#e08a8a" />
+            <text x="840" y="306" text-anchor="middle" fill="#f2ead8" font-size="13" font-weight="600">DebugHotkeys</text>
+            <text x="840" y="322" text-anchor="middle" fill="#9a8f7d" font-size="10">` and the digit slots</text>
+          </g>
+          <!-- row 4 -->
+          <g id="n-graph">
+            <rect x="220" y="408" width="160" height="52" rx="8" fill="#2a2e38" stroke="#9aa6c4" />
+            <text x="300" y="430" text-anchor="middle" fill="#f2ead8" font-size="13" font-weight="600">XpbdGraph</text>
+            <text x="300" y="446" text-anchor="middle" fill="#9a8f7d" font-size="10">mesh → cloth</text>
+          </g>
+          <g id="n-solver">
+            <rect x="580" y="408" width="160" height="52" rx="8" fill="#2a2e38" stroke="#9aa6c4" />
+            <text x="660" y="430" text-anchor="middle" fill="#f2ead8" font-size="13" font-weight="600">XpbdSolver</text>
+            <text x="660" y="446" text-anchor="middle" fill="#9a8f7d" font-size="10">the step itself</text>
+          </g>
+        </g>
+
+        <!-- TODAY: sideways fact arrows + real calls -->
+        <g class="v-before">
+          <!-- Walk → MenuPause.Paused -->
+          <path d="M560,176 C680,176 760,120 760,88" fill="none" stroke="#e07a4a" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#m-flag)" />
+          <text x="700" y="168" fill="#e07a4a" font-size="10">Paused</text>
+          <!-- Walk → Hud.Phase -->
+          <path d="M480,160 L480,88" fill="none" stroke="#e07a4a" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#m-flag)" />
+          <text x="492" y="128" fill="#e07a4a" font-size="10">Phase</text>
+          <!-- Walk → VrPerfHud.OverlayOn -->
+          <path d="M480,212 L480,284" fill="none" stroke="#e07a4a" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#m-flag)" />
+          <text x="492" y="252" fill="#e07a4a" font-size="10">OverlayOn</text>
+          <!-- Arms → MenuPause.Paused -->
+          <path d="M840,160 L840,88" fill="none" stroke="#e07a4a" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#m-flag)" />
+          <text x="852" y="128" fill="#e07a4a" font-size="10">Paused</text>
+          <!-- Arms → Hud.Phase -->
+          <path d="M760,176 L560,72" fill="none" stroke="#e07a4a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#m-flag)" />
+          <text x="620" y="150" fill="#e07a4a" font-size="10">Phase</text>
+          <!-- Arms → OverlayOn -->
+          <path d="M760,200 L560,300" fill="none" stroke="#e07a4a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#m-flag)" />
+          <!-- PropHome → HoldingProps (left of the column so Busy can use the centre) -->
+          <path d="M80,284 L80,62 L40,62" fill="none" stroke="#e07a4a" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#m-flag)" />
+          <text x="88" y="190" fill="#e07a4a" font-size="10">HoldingProps</text>
+          <!-- publishers → Hud.ObjectName (wake as stand-in) -->
+          <path d="M200,48 L400,48" fill="none" stroke="#e07a4a" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#m-flag)" />
+          <text x="300" y="40" text-anchor="middle" fill="#e07a4a" font-size="10">ObjectName</text>
+          <!-- MenuPause / Wake → SleepDoor.Busy -->
+          <path d="M760,88 C520,100 280,140 200,160" fill="none" stroke="#e07a4a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#m-flag)" />
+          <text x="430" y="108" fill="#e07a4a" font-size="10">Busy</text>
+          <path d="M140,88 L140,160" fill="none" stroke="#e07a4a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#m-flag)" />
+          <!-- VrPerfHud → DebugHotkeys helpers -->
+          <path d="M560,310 L760,310" fill="none" stroke="#e07a4a" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#m-flag)" />
+          <text x="660" y="300" text-anchor="middle" fill="#e07a4a" font-size="10">Chord · Label</text>
+          <!-- DebugHotkeys.Slot → OverlayOn -->
+          <path d="M800,284 C800,260 520,260 520,284" fill="none" stroke="#e07a4a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#m-flag)" />
+          <text x="660" y="252" text-anchor="middle" fill="#e07a4a" font-size="10">OverlayOn</text>
+          <!-- Graph nested type -->
+          <path d="M380,428 L580,428" fill="none" stroke="#e07a4a" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#m-flag)" />
+          <text x="480" y="420" text-anchor="middle" fill="#e07a4a" font-size="10">DistanceConstraint</text>
+
+          <!-- real calls -->
+          <path d="M560,62 L760,62" fill="none" stroke="#9aa6c4" stroke-width="1.8" marker-end="url(#m-real)" />
+          <text x="660" y="74" text-anchor="middle" fill="#9aa6c4" font-size="10">Ensure</text>
+          <path d="M200,72 C280,110 360,110 400,72" fill="none" stroke="#9aa6c4" stroke-width="1.8" marker-end="url(#m-real)" />
+          <text x="300" y="122" text-anchor="middle" fill="#9aa6c4" font-size="10">Show / On</text>
+          <path d="M760,88 C700,128 580,128 560,88" fill="none" stroke="#9aa6c4" stroke-width="1.8" marker-end="url(#m-real)" />
+          <text x="700" y="140" fill="#9aa6c4" font-size="10">Show</text>
+          <path d="M380,448 L580,448" fill="none" stroke="#9aa6c4" stroke-width="1.8" marker-end="url(#m-real)" />
+          <text x="480" y="464" text-anchor="middle" fill="#9aa6c4" font-size="10">ProjectTethers</text>
+
+          <text x="480" y="510" text-anchor="middle" fill="#9a8f7d" font-size="12">Today: facts travel sideways. Walking compiles against the overlay.</text>
+          <text x="480" y="528" text-anchor="middle" fill="#e4b84a" font-size="13" font-weight="600">one knot · about 60 files · this picture is the middle of it</text>
+        </g>
+
+        <!-- PROMISED AFTER -->
+        <g class="v-promised">
+          <!-- contracts floor -->
+          <rect x="40" y="500" width="880" height="88" rx="10" fill="#14241a" stroke="#8fe0a8" />
+          <text x="56" y="522" fill="#8fe0a8" font-size="11" letter-spacing="0.12em">CONTRACTS — nothing in the game may live in here</text>
+          <rect x="56" y="534" width="190" height="40" rx="6" fill="#1e3a28" stroke="#8fe0a8" />
+          <text x="151" y="558" text-anchor="middle" fill="#f2ead8" font-size="12">UiState</text>
+          <rect x="268" y="534" width="190" height="40" rx="6" fill="#1e3a28" stroke="#8fe0a8" />
+          <text x="363" y="558" text-anchor="middle" fill="#f2ead8" font-size="12">GameState</text>
+          <rect x="480" y="534" width="190" height="40" rx="6" fill="#1e3a28" stroke="#8fe0a8" />
+          <text x="575" y="558" text-anchor="middle" fill="#f2ead8" font-size="12">DebugDraw</text>
+          <rect x="692" y="534" width="210" height="40" rx="6" fill="#1e3a28" stroke="#8fe0a8" />
+          <text x="797" y="558" text-anchor="middle" fill="#f2ead8" font-size="12">XpbdTypes</text>
+
+          <!-- facts go down -->
+          <path d="M480,212 L363,534" fill="none" stroke="#8fe0a8" stroke-width="1.5" marker-end="url(#m-down)" />
+          <path d="M840,212 L363,534" fill="none" stroke="#8fe0a8" stroke-width="1.3" marker-end="url(#m-down)" />
+          <path d="M120,88 L363,534" fill="none" stroke="#8fe0a8" stroke-width="1.3" marker-end="url(#m-down)" />
+          <path d="M120,336 L363,534" fill="none" stroke="#8fe0a8" stroke-width="1.3" marker-end="url(#m-down)" />
+          <path d="M480,88 L151,534" fill="none" stroke="#8fe0a8" stroke-width="1.5" marker-end="url(#m-down)" />
+          <path d="M840,88 L151,534" fill="none" stroke="#8fe0a8" stroke-width="1.3" marker-end="url(#m-down)" />
+          <path d="M480,336 L575,534" fill="none" stroke="#8fe0a8" stroke-width="1.5" marker-end="url(#m-down)" />
+          <path d="M840,336 L575,534" fill="none" stroke="#8fe0a8" stroke-width="1.3" marker-end="url(#m-down)" />
+          <path d="M300,460 L797,534" fill="none" stroke="#8fe0a8" stroke-width="1.5" marker-end="url(#m-down)" />
+
+          <!-- leftover real knot: hud-menu-wake + xpbd -->
+          <path d="M560,62 L760,62" fill="none" stroke="#9aa6c4" stroke-width="1.8" marker-end="url(#m-real)" />
+          <path d="M120,88 C200,130 400,130 400,88" fill="none" stroke="#9aa6c4" stroke-width="1.8" marker-end="url(#m-real)" />
+          <path d="M760,88 C700,130 560,130 560,88" fill="none" stroke="#9aa6c4" stroke-width="1.8" marker-end="url(#m-real)" />
+          <path d="M380,446 L580,446" fill="none" stroke="#9aa6c4" stroke-width="1.8" marker-end="url(#m-real)" />
+
+          <rect x="388" y="20" width="384" height="84" rx="12" fill="none" stroke="#e4b84a" stroke-dasharray="4 3" />
+          <text x="580" y="18" text-anchor="middle" fill="#e4b84a" font-size="10">leftover cycle — leave it</text>
+
+          <text x="480" y="494" text-anchor="middle" fill="#8fe0a8" font-size="13" font-weight="600">promised: facts point down · knot shrinks to ~9 files</text>
+        </g>
+
+        <!-- HONEST AFTER -->
+        <g class="v-honest">
+          <rect x="40" y="500" width="880" height="88" rx="10" fill="#14241a" stroke="#8fe0a8" />
+          <text x="56" y="522" fill="#8fe0a8" font-size="11" letter-spacing="0.12em">CONTRACTS — the orange threads really do land here</text>
+          <rect x="56" y="534" width="190" height="40" rx="6" fill="#1e3a28" stroke="#8fe0a8" />
+          <text x="151" y="558" text-anchor="middle" fill="#f2ead8" font-size="12">UiState</text>
+          <rect x="268" y="534" width="190" height="40" rx="6" fill="#1e3a28" stroke="#8fe0a8" />
+          <text x="363" y="558" text-anchor="middle" fill="#f2ead8" font-size="12">GameState</text>
+          <rect x="480" y="534" width="190" height="40" rx="6" fill="#1e3a28" stroke="#8fe0a8" />
+          <text x="575" y="558" text-anchor="middle" fill="#f2ead8" font-size="12">DebugDraw</text>
+          <rect x="692" y="534" width="210" height="40" rx="6" fill="#1e3a28" stroke="#8fe0a8" />
+          <text x="797" y="558" text-anchor="middle" fill="#f2ead8" font-size="12">XpbdTypes</text>
+
+          <path d="M480,212 L363,534" fill="none" stroke="#8fe0a8" stroke-width="1.5" marker-end="url(#m-down)" />
+          <path d="M840,212 L363,534" fill="none" stroke="#8fe0a8" stroke-width="1.2" marker-end="url(#m-down)" />
+          <path d="M120,336 L363,534" fill="none" stroke="#8fe0a8" stroke-width="1.2" marker-end="url(#m-down)" />
+          <path d="M480,88 L151,534" fill="none" stroke="#8fe0a8" stroke-width="1.5" marker-end="url(#m-down)" />
+          <path d="M840,88 L151,534" fill="none" stroke="#8fe0a8" stroke-width="1.2" marker-end="url(#m-down)" />
+          <path d="M480,336 L575,534" fill="none" stroke="#8fe0a8" stroke-width="1.5" marker-end="url(#m-down)" />
+          <path d="M300,460 L797,534" fill="none" stroke="#8fe0a8" stroke-width="1.5" marker-end="url(#m-down)" />
+
+          <!-- real calls still a knot -->
+          <path d="M560,62 L760,62" fill="none" stroke="#9aa6c4" stroke-width="1.8" marker-end="url(#m-real)" />
+          <text x="660" y="54" text-anchor="middle" fill="#9aa6c4" font-size="10">Ensure</text>
+          <path d="M120,88 C200,140 420,140 400,88" fill="none" stroke="#9aa6c4" stroke-width="1.8" marker-end="url(#m-real)" />
+          <text x="210" y="128" fill="#9aa6c4" font-size="10">Show / On</text>
+          <path d="M760,88 C700,140 560,140 560,88" fill="none" stroke="#9aa6c4" stroke-width="1.8" marker-end="url(#m-real)" />
+          <text x="720" y="148" fill="#9aa6c4" font-size="10">Show</text>
+          <path d="M200,62 L40,62 40,310 40,400 220,434" fill="none" stroke="#9aa6c4" stroke-width="1.4" marker-end="url(#m-real)" />
+          <path d="M380,446 L580,446" fill="none" stroke="#9aa6c4" stroke-width="1.8" marker-end="url(#m-real)" />
+          <text x="480" y="462" text-anchor="middle" fill="#9aa6c4" font-size="10">ProjectTethers</text>
+          <path d="M840,212 C840,250 200,250 200,88" fill="none" stroke="#9aa6c4" stroke-width="1.3" marker-end="url(#m-real)" />
+
+          <text x="480" y="494" text-anchor="middle" fill="#e4b84a" font-size="13" font-weight="600">honest: facts point down · the knot is still a knot</text>
+        </g>
+      </svg>
+      <p class="caption" id="cap-before">
+        <strong>Today.</strong> Orange is the proposed move. Grey is work you would still do after.
+        Walking, the hands, tidy, and the overlay are all in each other’s pockets for a bool.
+      </p>
+      <p class="caption" id="cap-promised">
+        <strong>What the brief promised.</strong> A green floor of facts. Leftover cycles (gold dashed)
+        stay, on purpose. The rest of the hideout can be reasoned about file by file.
+      </p>
+      <p class="caption" id="cap-honest">
+        <strong>What you would actually get.</strong> The green floor is real, and walking really does
+        stop compiling against the overlay. Hud still installs the menu. Wake still mounts views.
+        The cloth graph still asks the solver to step. That is a knot, not a flag.
+      </p>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <b>~60</b>
+        <span>files in today’s biggest knot. The brief said 50; the tree has grown.</span>
+      </div>
+      <div class="stat dim">
+        <b>~9</b>
+        <span>files the brief said would remain. That number does not reproduce.</span>
+      </div>
+      <div class="stat good">
+        <b>1 bool</b>
+        <span>GameplayInput → VrPerfHud.OverlayOn. This edge really would go away.</span>
+      </div>
+    </div>
+
+    <h2>The whole problem, in one line</h2>
+    <p>
+      She is walking. The debug overlay is up. Arrow keys should page the overlay, not steer her.
+      Today that decision is a read of someone else’s field.
+    </p>
+    <div class="pair">
+      <div class="card bad">
+        <p class="kicker">Today</p>
+        <h3>Walking asks the overlay</h3>
+        <svg class="mini" viewBox="0 0 420 120" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="34" width="150" height="52" rx="8" fill="#5c3d24" stroke="#e09a4a" />
+          <text x="85" y="64" text-anchor="middle" fill="#f2ead8" font-size="13">GameplayInput</text>
+          <path d="M160,60 L250,60" fill="none" stroke="#e07a4a" stroke-width="2" stroke-dasharray="5 4" />
+          <polygon points="250,56 262,60 250,64" fill="#e07a4a" />
+          <text x="205" y="50" text-anchor="middle" fill="#e07a4a" font-size="10">OverlayOn</text>
+          <rect x="262" y="34" width="148" height="52" rx="8" fill="#3a2428" stroke="#e08a8a" />
+          <text x="336" y="64" text-anchor="middle" fill="#f2ead8" font-size="13">VrPerfHud</text>
+        </svg>
+        <p class="muted" style="margin:0">Line 263. A locomotion file compiles against a debug HUD.</p>
+      </div>
+      <div class="card ok">
+        <p class="kicker">After</p>
+        <h3>Both point at a fact</h3>
+        <svg class="mini" viewBox="0 0 420 140" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="8" width="150" height="44" rx="8" fill="#5c3d24" stroke="#e09a4a" />
+          <text x="85" y="35" text-anchor="middle" fill="#f2ead8" font-size="13">GameplayInput</text>
+          <rect x="260" y="8" width="150" height="44" rx="8" fill="#3a2428" stroke="#e08a8a" />
+          <text x="335" y="35" text-anchor="middle" fill="#f2ead8" font-size="13">VrPerfHud</text>
+          <path d="M85,52 L85,78 L210,78" fill="none" stroke="#8fe0a8" stroke-width="1.8" />
+          <path d="M335,52 L335,78 L210,78" fill="none" stroke="#8fe0a8" stroke-width="1.8" />
+          <path d="M210,78 L210,92" fill="none" stroke="#8fe0a8" stroke-width="1.8" />
+          <polygon points="206,92 210,102 214,92" fill="#8fe0a8" />
+          <rect x="130" y="102" width="160" height="32" rx="6" fill="#1e3a28" stroke="#8fe0a8" />
+          <text x="210" y="123" text-anchor="middle" fill="#f2ead8" font-size="12">GameState.OverlayOn</text>
+        </svg>
+        <p class="muted" style="margin:0">Same bool. Overlay still writes it. Walking only reads it.</p>
+      </div>
+    </div>
+
+    <h2>Four slices</h2>
+    <p>They are not the same kind of move. One is types. One is helpers. Two are flags, and two of those flags are computed, not stored.</p>
+
+    <div class="pair">
+      <div class="card ok">
+        <p class="kicker">Slice A · do this</p>
+        <h3>Cloth types come out of the solver</h3>
+        <p><span class="pill go">clean</span> &nbsp; <code>Contracts/XpbdTypes.cs</code></p>
+        <p class="muted">
+          <code>XpbdSolver.DistanceConstraint</code> becomes a neighbour named
+          <code>DistanceConstraint</code>. 29 mentions in the graph file. No Unity types, no gameplay types.
+          The graph still calls the solver to run a step — that grey arrow stays, on purpose.
+        </p>
+      </div>
+      <div class="card bad">
+        <p class="kicker">Slice B · stop and rewrite</p>
+        <h3>Debug helpers are not a fact bag</h3>
+        <p><span class="pill stop">blocked</span> &nbsp; <code>Contracts/DebugDraw.cs</code></p>
+        <p class="muted">
+          <code>Chord(key)</code> presses keys through <code>NanachefInput</code>.
+          <code>CaptureNearOrigin</code> finds the walk ball. The overlay enum is not even on the move list.
+          A folder that must depend on nothing cannot take those with it.
+        </p>
+      </div>
+      <div class="card care">
+        <p class="kicker">Slice C · careful</p>
+        <h3>UI facts, one of them computed</h3>
+        <p><span class="pill slow">push Phase</span> &nbsp; <code>Contracts/UiState.cs</code></p>
+        <p class="muted">
+          Host name and <code>"menu"</code> are consts. Pause is a stored bool — MenuPause keeps writing it.
+          <code>Hud.Phase</code> is a getter over the instance. Destroying the HUD today makes it read
+          <code>"none"</code> without writing anything. A push model has to push that too.
+        </p>
+      </div>
+      <div class="card care">
+        <p class="kicker">Slice D · careful</p>
+        <h3>Play facts, one of them computed</h3>
+        <p><span class="pill slow">push Busy</span> &nbsp; <code>Contracts/GameState.cs</code></p>
+        <p class="muted">
+          Frozen props and overlay-up are stored flags with a reset on domain-reload skip.
+          <code>SleepDoor.Busy</code> is “are we mid-fade,” computed from two private fields that change
+          in reset, in BeginCut, and in the fade machine. Miss one write and Esc desyncs.
+        </p>
+      </div>
+    </div>
+
+    <h2>What would actually feel better</h2>
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Today</th>
+          <th>Promised</th>
+          <th>What you would get</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Biggest knot</td>
+          <td>~60 files</td>
+          <td>~9 files</td>
+          <td>Still a large knot</td>
+        </tr>
+        <tr>
+          <td>Walking → overlay</td>
+          <td>Reads <code>VrPerfHud.OverlayOn</code></td>
+          <td>Gone</td>
+          <td><strong>Gone.</strong> This part is true.</td>
+        </tr>
+        <tr>
+          <td>Publishers find the HUD</td>
+          <td><code>Find(Hud.ObjectName)</code></td>
+          <td><code>UiState.ObjectName</code></td>
+          <td>Same, if you grep — <code>DebugHintHud</code> is missing from the brief’s list.</td>
+        </tr>
+        <tr>
+          <td>Tidy freeze</td>
+          <td><code>WakeFromBed.HoldingProps</code></td>
+          <td><code>GameState.HoldingProps</code></td>
+          <td>Same. Wake still owns the write.</td>
+        </tr>
+        <tr>
+          <td>Cloth constraint types</td>
+          <td>Nested inside the solver</td>
+          <td>Top-level in Contracts</td>
+          <td><strong>Same.</strong> Slice A holds.</td>
+        </tr>
+        <tr>
+          <td>Debug digit helpers</td>
+          <td>On <code>DebugHotkeys</code></td>
+          <td>On <code>DebugDraw</code></td>
+          <td>Only the pure bool math can move.</td>
+        </tr>
+        <tr>
+          <td>Feel in Play</td>
+          <td>—</td>
+          <td>Identical</td>
+          <td>Identical if computed flags are pushed on destroy and reset too.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>The two leftover grey knots, in words</h2>
+    <div class="pair">
+      <div class="card">
+        <h3>The shell</h3>
+        <p class="muted" style="margin:0">
+          Hud brings MenuPause (and the tidy counter, the hint, Esc) up with it.
+          WakeFromBed mounts <code>"menu"</code> / <code>"play"</code> through <code>Hud.On</code> and <code>Hud.Show</code>.
+          The brief leaves that API alone. So the shell stays a knot even after every flag has moved.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Cloth and the room</h3>
+        <p class="muted" style="margin:0">
+          The graph still asks the solver to project tethers. Soft bodies still contact the walk ball.
+          Hands still grab props. None of that was a static bool. Moving flags does not unpick it,
+          and should not try to.
+        </p>
+      </div>
+    </div>
+
+    <p>
+      Longer prose, with mermaid you can preview in the editor:
+      <a href="contracts-before-after.md">contracts-before-after.md</a>.
+      Whole-game map: <a href="nanachef.md">nanachef.md</a>.
+    </p>
+
+    <footer>
+      Measured against the tree as it stood when this page was written — Unity 6000.5.7f1,
+      117 production C# files excluding Tests and the WebXR assembly.
+      Orange counts are facts. Grey counts are architecture.
+    </footer>
+  </main>
+  <script>
+    const buttons = document.querySelectorAll(".tabs button");
+    buttons.forEach((b) => {
+      b.addEventListener("click", () => {
+        buttons.forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        document.body.dataset.view = b.dataset.view;
+      });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "1") document.querySelector("[data-view=before]").click();
+      if (e.key === "2") document.querySelector("[data-view=promised]").click();
+      if (e.key === "3") document.querySelector("[data-view=honest]").click();
+    });
+  </script>
+</body>
+</html>
