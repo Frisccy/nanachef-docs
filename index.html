@@ -270,7 +270,7 @@ pre.formula { font-family: var(--mono); font-size: 13px; background: var(--code-
   <div>
     <div class="kicker">Nanachef · Assets/Scenes/Land.unity</div>
     <h1>The Land scene, layer by layer</h1>
-    <p class="lede">One seeded Perlin field becomes cliffs and flat-topped mesas. Biomes and rocks are scattered across it, and goblets grow in the low land, a few of them giants, and some grow smaller goblets on branches off their stems. Every goblet is a wooden wine glass holding a pool. The pool pours through torn lips into the goblets below, and a boiling blue mist sits over each pool. Where Nanachi wades, the water rises in real waves round her legs, and a fall she climbs into parts round her and sprays off her. Glowing yellow butterfly swarms hover over bush clumps along the rims; a swarm whose goblet falls with no bushes in reach dies off, one by one, each dropping like a dead leaf. Now and then a stem snaps, and the top goes over, spilling as it falls and sometimes knocking the next one down. Nanachi carries a knotted climbing rope coiled on their hip and a bow and quiver across their back: throw the hook, climb hand over hand, or sit on a rim with the bow low across their shins, drawing the foot bow with both hands while butterflies land on their nose for luck, and carry the fallen lizards back on their belt. <kbd>C</kbd> gets Nanachi down on all fours and up again, from clips a text-to-motion model made and its Studio cut to length; down there they crawl about, and in a goblet&rsquo;s water they wade. Herds of small mobs live up on the goblets, each a walk ball like theirs ridden by a trotting lizard: they wander bowls and lips, step across tops that meet, hop from lip to lip, climb straight up a stem from the ground, crawl along the branches out to the babies, and leave a goblet the moment it starts to give way, riding its top off as it hangs. Nanachi can climb the goblets themselves too: take hold of a stem or a cup wall from the air, slide to a stop when Nanachi falls onto one, and jump for the lip from the top of the wall. From 2 m up to about 4.6 m Nanachi lands in a roll and walks on; up to about 8.6 m the roll goes limp part way; past that, Nanachi goes straight down. Their walk ball is narrower than Nanachi is: when it drops off a lip their body is still caught on, Nanachi slips through to the ball instead of hanging on the wood. On a pad, L1 held with the right stick is the wheel. One giant lizard, the boss, roams the big goblets too, six times a mob’s size: its body lies along its way like a snake’s, it crouches and vaults bowl to bowl, its weight snaps goblets, and it is solid, so Nanachi can jump onto it and ride it wherever it goes. Flocks of flyers roam the whole land at every height, from skimming the woods up into the mist, on their own wings, flap-gliding, banking and hovering upright, and now and then come down on a lip or the ground to walk about: Nanachi can climb onto one and ride it too, or hang from one on the rope, and the leader of each flock can be whistled down, flown on the reins and landed. Anyone given a script can be talked to: walk up, press <kbd>T</kbd>, and the lines float over whoever says them while both of them act them out, and whatever happens nearby cuts in (so far only the pose stage&rsquo;s two stand-in merchants have one). Each trip from the kitchen door rolls a new land round the same home ground. Within about 400&nbsp;m of the middle the land is the home seed&rsquo;s every trip, and it blends into the trip&rsquo;s land over the next 128&nbsp;m. Nanachi starts 600&ndash;760&nbsp;m out on the trip&rsquo;s land, with an errand of mushrooms, flowers and bitterleaf to gather. A pillar of light and a pip on the radar show the way to her door, and standing at the door takes her home. Every instrument on this page runs the same formulas as the C#, set to the numbers saved in the scene.</p>
+    <p class="lede">One seeded Perlin field becomes cliffs and flat-topped mesas, with biomes, rocks and woods scattered over it. Goblets, wooden wine glasses holding pools, grow in the low land, pour into each other and snap. Nanachi climbs, wades, fights and gathers across it, and every trip is a new land round the same home ground. Each section below is one layer, and its instrument runs the game&rsquo;s own maths live.</p>
     <div class="facts">
       <div><b>320 m</b><span>patch, streamed infinitely in 64 m tiles</span></div>
       <div><b>90 m</b><span>amplitude, drifts by &plusmn;45% regionally</span></div>
@@ -323,11 +323,23 @@ pre.formula { font-family: var(--mono); font-size: 13px; background: var(--code-
       </div>
       <div class="knob" style="align-self:end"><button id="k-reset" type="button">Back to the scene values</button></div>
     </div>
-    <p class="cap">These knobs drive every instrument below. Defaults are the scene's: seed 8, scale 90, amplitude 90, 8 octaves, roughness 0.5, sharpness 16, hill line 0.1, cliff height 0.3, flat top 1 between 0.36 and 0.54, no warp, and the stem hotspot at 8 m. Goblets, giants and rocks are recomputed a moment after you stop dragging, on the full candidate grids (640² for stems, 210² for rocks). A height picture replaces the seeded Perlin, the same way <code>Land.heightMap</code> does. These knobs are a land opened in the editor, with its own seed and no home ground. The home ground&rsquo;s view (<a href="#home">Home ground &amp; trips</a>) rolls a trip&rsquo;s seed on the same shape knobs.</p>
+    <p class="cap">These knobs drive every instrument below, starting at the scene&rsquo;s values. Goblets, giants and rocks recompute a moment after you stop dragging, and a dropped height picture replaces the Perlin field. This is a land opened in the editor, with no home ground (that is <a href="#home">Home ground &amp; trips</a>).</p>
   </div>
 </section>
 
 <section id="pipeline" class="mod">
+<div class="ver" data-v="4" data-date="2026-12-12" data-code="0c36cb6+">
+<div class="eyebrow">LandRecipe.cs (LandKnobs.Stamp) &middot; Land.cs (SplatStamp) &middot; StemDraw.cs</div>
+  <h2>What rebuilds what: a new trip rebuilds everything</h2><div class="changed"><b>What changed in v4</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v3 tab.</li></ul></div>
+  <p>Each layer hashes what it reads into a stamp and rebuilds only when that stamp changes. A trip brings a new seed and a home ground together (<a href="#home">home v1</a>), and the home ground is in every stamp, so a new trip rebuilds every cache.</p>
+  <ul>
+    <li><b>Every stamp:</b> the land&rsquo;s, the splat&rsquo;s, the stems&rsquo;, the rocks&rsquo;, the roots&rsquo;, the foliage&rsquo;s and <code>StemDraw</code>&rsquo;s redraw check.</li>
+    <li><b>No home ground, no change:</b> a land opened in the editor rebuilds exactly as before.</li>
+    <li><b>Shape knobs</b> still leave the splat alone: its stamp is the seed, the home ground and the biome knobs.</li>
+    <li><b>Round the middle</b> a new trip builds what the last one built, and builds it again: the stamps cover the whole land.</li>
+  </ul>
+  <p>Pick <b>A new trip</b> in the instrument.</p>
+</div>
 <div class="ver" data-v="3" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">LandRecipe.cs (LandKnobs.Stamp) &middot; Land.cs (SplatStamp) &middot; StemLayer.cs &middot; StemStream.cs &middot; BiomeLayer.cs &middot; RockStream.cs &middot; RootRecipe.cs &middot; FoliageRecipe.cs &middot; StemDraw.cs</div>
   <h2>What rebuilds what: a new trip rebuilds everything</h2><div class="changed"><b>What changed in v3</b><ul><li><b>The home ground is in every stamp</b> (<a href="#home">home v1</a>). A trip brings a new seed and a home ground together, so a new trip rebuilds every cache.</li><li><b>The instrument</b> has a row for a new trip.</li></ul></div>
@@ -368,6 +380,18 @@ pre.formula { font-family: var(--mono); font-size: 13px; background: var(--code-
 <div class="part" id="ground"><span>Part I</span><h2>Ground</h2></div>
 
 <section id="perlin" class="mod">
+<div class="ver" data-v="3" data-date="2026-12-12" data-code="45ccbe5">
+<div class="eyebrow">PerlinSampler.cs</div>
+  <h2>Seeded Perlin noise</h2><div class="changed"><b>What changed in v3</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v2 tab.</li></ul></div>
+  <p><code>Mathf.PerlinNoise</code> can&rsquo;t take a seed, so <code>PerlinSampler</code> is plain C# gradient noise with the seed in the hash. Every layer calls <code>Sample</code> with its own salt and scale.</p>
+  <ul>
+    <li>Each lattice corner hashes its cell and the seed to pick one of four diagonal gradients.</li>
+    <li>The fade is quintic; a cubic leaves a crease on the lattice lines.</li>
+    <li>Each octave is twice the frequency and <b>persistence</b> times the height of the one before. The land passes its <b>Roughness</b> knob (0.1–0.9).</li>
+    <li>Salts: warp +7717 / +9931, temperature / moisture +50011 / +70001, rock clumps +90001, stem scatter +51011.</li>
+  </ul>
+  <p>The instrument shows one octave and how the octaves add up. Toggle the cubic fade to see the crease.</p>
+</div>
 <div class="ver" data-v="2" data-date="2026-09-29" data-code="45ccbe5">
 <div class="eyebrow">PerlinSampler.cs</div>
   <h2>Seeded Perlin noise</h2><div class="changed"><b>What changed in v2</b><ul><li>New persistence argument. The land passes its <b>Roughness</b> knob in place of the fixed 0.5.</li><li>Warp adds two more samplers (salts 7717 and 9931).</li></ul></div>
@@ -426,6 +450,17 @@ pre.formula { font-family: var(--mono); font-size: 13px; background: var(--code-
 </section>
 
 <section id="cliffs" class="mod">
+<div class="ver" data-v="3" data-date="2026-12-12" data-code="45ccbe5">
+<div class="eyebrow">LandRecipe.cs</div>
+  <h2>Cliffs, hill line and flat tops</h2><div class="changed"><b>What changed in v3</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v2 tab.</li></ul></div>
+  <p><code>LandRecipe</code> turns noise into height: <code>Field01</code> gives 0..1, <code>Cliff</code> shapes it into low land, a face and a top, and <code>FlatBand</code> squeezes a height band flat. Everything else reads <code>BaseHeight</code>.</p>
+  <ul>
+    <li><b>Hill line</b> moves the lip off 0.5. Up leaves less high ground.</li>
+    <li><b>Cliff height</b> is the share of the amplitude the face climbs. High is a tall wall with a low top; low, a short step under a tall dome.</li>
+    <li><b>Flat top</b> squeezes the band between <b>flat low</b> and <b>flat high</b> toward one level. A hill peaking inside it ends as a table; one climbing past stands on it as a shelf. The tallest peak never gets shorter.</li>
+    <li><code>FlatBed</code> gives the caprock band to the <code>LandStrata</code> shader.</li>
+  </ul>
+</div>
 <div class="ver" data-v="2" data-date="2026-09-29" data-code="45ccbe5">
 <div class="eyebrow">LandRecipe.cs</div>
   <h2>Cliffs, hill line and flat tops</h2><div class="changed"><b>What changed in v2</b><ul><li><b>Hill line</b> moves the lip off 0.5, and <b>cliff height</b> replaces the fixed 0.55.</li><li>New <b>flat band</b> squeezes a height range into mesa tops.</li><li>New <code>FlatBed</code> caprock band for the <code>LandStrata</code> shader.</li></ul></div>
@@ -471,6 +506,18 @@ height = lerp(t, shaped, clamp01(sharpness − 1)) · amplitude</pre>
 </section>
 
 <section id="warp" class="mod">
+<div class="ver" data-v="3" data-date="2026-12-12" data-code="0c36cb6+">
+<div class="eyebrow">LandRecipe.Field &middot; LandRecipe.Field01</div>
+  <h2>The field round the middle is the home ground&rsquo;s</h2><div class="changed"><b>What changed in v3</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v2 tab.</li></ul></div>
+  <p><code>LandRecipe.Field</code> reads the land&rsquo;s field: a seed&rsquo;s own warp, then its Perlin. Round the middle it is the <a href="#home">home ground</a>&rsquo;s.</p>
+  <ul>
+    <li>At the home ground&rsquo;s weight 0 it is the land seed&rsquo;s field. At 1 it is the home seed&rsquo;s, with its own warp (salts 7717 and 9931).</li>
+    <li>Between, the two are joined by <code>HomeBase.Mix01</code>, which keeps the field&rsquo;s spread.</li>
+    <li>The mix comes before the cliff curve, so the cliffs, <code>CliffMarks</code> and the goblets&rsquo; clearance from a face follow it. Mixed heights would be a ramp in a land of walls.</li>
+    <li>A height picture (<code>Land.heightMap</code>) is the same for both seeds, so it is read alone.</li>
+  </ul>
+  <p>The instrument has no home ground: it shows the warp bending one square&rsquo;s cliff lip.</p>
+</div>
 <div class="ver" data-v="2" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">LandRecipe.Field &middot; LandRecipe.Field01</div>
   <h2>The field round the middle is the home ground&rsquo;s</h2><div class="changed"><b>What changed in v2</b><ul><li><code>LandRecipe.Field</code> reads the home seed&rsquo;s field round the middle and mixes the two seeds&rsquo; fields across the blend, before the cliff curve (<a href="#home">home v1</a>).</li><li>Each seed&rsquo;s field has its own warp (<code>Field(x, z, knobs, seed)</code>).</li></ul></div>
@@ -496,6 +543,19 @@ height = lerp(t, shaped, clamp01(sharpness − 1)) · amplitude</pre>
 </section>
 
 <section id="mesh" class="mod">
+<div class="ver" data-v="7" data-date="2026-12-12" data-code="0c36cb6+">
+<div class="eyebrow">Land.cs &middot; LandSoil.cs &middot; LandTileBuild.cs &middot; PlayModeGeneratedKeep.cs</div>
+  <h2>The home ground in the ground</h2><div class="changed"><b>What changed in v7</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v6 tab.</li></ul></div>
+  <p>On a trip the ground round the middle is the <a href="#home">home ground</a>&rsquo;s. It is play-only, so it never reaches a saved scene.</p>
+  <ul>
+    <li><code>Land.PlayHome</code> is set with <code>PlaySeed</code> by a trip and reset when play starts. <code>Land.Home</code> is off at edit time. <code>Land.Knobs()</code> carries it to every worker.</li>
+    <li>The heights come from <code>LandRecipe.Field</code> (<a href="#warp">warp</a>) and <code>Soil01</code> (<a href="#ponds">ponds</a>).</li>
+    <li>The soil&rsquo;s drift past the patch rolls with the home seed on the home ground and the trip&rsquo;s past it, blended on the 8&nbsp;m nodes (<code>LandSoil.Node</code>).</li>
+    <li>The splat picks biomes with the home ground (<a href="#biomes">biomes</a>).</li>
+    <li>A trip never reuses the patch mesh saved in the editor.</li>
+  </ul>
+  <p>The instruments here have no home ground, so they draw as before.</p>
+</div>
 <div class="ver" data-v="6" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">Land.cs &middot; LandSoil.cs &middot; LandTileBuild.cs &middot; PlayModeGeneratedKeep.cs</div>
   <h2>The home ground in the ground: play-only, stamped, drifting as the home seed&rsquo;s land</h2><div class="changed"><b>What changed in v6</b><ul><li><b><code>Land.PlayHome</code></b> is a play-only home ground, set with <code>PlaySeed</code> by a trip. <code>Land.Home</code> is that home ground in play and off at edit time, and <code>Knobs()</code> carries it.</li><li><b>The soil&rsquo;s drift</b> past the patch rolls the home seed&rsquo;s region over the home ground (<code>LandSoil.Node</code>).</li><li><b>The splat&rsquo;s stamp</b> folds in the home ground, and <code>LandTileBuild.Splat</code> picks biomes with it.</li><li>A trip never reuses the patch mesh saved in the editor.</li></ul></div>
@@ -660,6 +720,18 @@ pond   = waterLevel &gt; 0  &amp;&amp;  height &lt; waterLevel</pre>
 </section>
 
 <section id="caves" class="mod">
+<div class="ver" data-v="13" data-date="2026-12-12" data-code="0c36cb6+">
+<div class="eyebrow">LandCaves.cs &middot; Hideout.cs &middot; CaveDecorField.cs &middot; CaveLooseStones.cs &middot; CaveTrapdoor.cs</div>
+  <h2>Caves on the home ground</h2><div class="changed"><b>What changed in v13</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v12 tab.</li></ul></div>
+  <p>The caves on the <a href="#home">home ground</a> are the home seed&rsquo;s, plain or hideout, every trip. The trip&rsquo;s own caves keep off it.</p>
+  <ul>
+    <li>A cave rolls with one seed, <code>HomeBase.SeedAt</code> at its door. That seed rolls its rocks, its decor and a hideout&rsquo;s rooms.</li>
+    <li><code>LandCaves.FindIn</code> keeps the home seed&rsquo;s caves that lie wholly on the home ground. The trip&rsquo;s search fills the rest of the region round them: no door or oblong on the home ground, and each clear of the kept ones.</li>
+    <li>A home-seed cave that reaches across the edge is left out, carve and all.</li>
+    <li>Loose stones that were taken are kept by the door and the seed.</li>
+    <li>The trap doors&rsquo; corners read the home-aware biome (<a href="#biomes">biomes</a>).</li>
+  </ul>
+</div>
 <div class="ver" data-v="12" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">LandCaves.cs &middot; Hideout.cs &middot; CaveDecorField.cs &middot; CaveLooseStones.cs &middot; CaveTrapdoor.cs</div>
   <h2>Caves on the home ground</h2><div class="changed"><b>What changed in v12</b><ul><li>A cave rolls with one seed, <code>HomeBase.SeedAt</code> at its door (<a href="#home">home v1</a>). That seed rolls its rocks, its decor and a hideout&rsquo;s rooms.</li><li><code>LandCaves.FindIn</code> keeps the home seed&rsquo;s caves on the home ground, and the trip&rsquo;s keep off it.</li><li>Loose stones that were taken are kept by the door and the seed.</li><li>The trap doors&rsquo; corners read the home-aware biome.</li></ul></div>
@@ -895,6 +967,17 @@ view    : ground(outAt + 6), ground(outAt + 12) &lt; floor &minus; 8</pre>
 </section>
 
 <section id="biomes" class="mod">
+<div class="ver" data-v="5" data-date="2026-12-12" data-code="0c36cb6+">
+<div class="eyebrow">BiomeRecipe.Climate &middot; BiomeRecipe.Dominant &middot; Acting/BodyLanguage/Climate.cs</div>
+  <h2>The climate round the middle is the home ground&rsquo;s</h2><div class="changed"><b>What changed in v5</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v4 tab.</li></ul></div>
+  <p>Biomes are picked from the climate: a temperature and a moisture read from Perlin noise. Round her house the climate is the home seed&rsquo;s whatever the trip; far out it is the trip&rsquo;s alone; across the blend the two mix.</p>
+  <ul>
+    <li><code>Climate</code>, <code>Rock01</code> and <code>Field01</code> blend the two seeds&rsquo; Perlin with <code>HomeBase.Mix</code> (<a href="#home">home</a>). <code>Dominant</code> reads the home weight once. Pictures skip the blend.</li>
+    <li>A land with no home ground is the same to the bit.</li>
+    <li>The splat, the moss, the trap doors&rsquo; corners, the plants&rsquo; mix and the body&rsquo;s sense of the weather all read this climate.</li>
+  </ul>
+  <p>The instrument shows climate space: temperature left to right, moisture up, each biome&rsquo;s band, and 400 samples from the patch.</p>
+</div>
 <div class="ver" data-v="4" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">BiomeRecipe.Climate &middot; BiomeRecipe.Dominant &middot; BiomeRecipe.Rock01 &middot; BiomeRecipe.Field01 &middot; Acting/BodyLanguage/Climate.cs</div>
   <h2>The climate round the middle is the home ground&rsquo;s</h2><div class="changed"><b>What changed in v4</b><ul><li><code>Climate</code>, <code>Rock01</code> and the fields&rsquo; <code>Field01</code> take a home ground. Each blends its Perlin across the blend with <code>HomeBase.Mix</code> (<a href="#home">home v1</a>).</li><li><code>Dominant</code> reads the home weight once, for its climate and its fields.</li><li>The splat, the moss, the trap doors&rsquo; corners, the plants&rsquo; mix and the body&rsquo;s sense of the weather all read the home-aware climate.</li></ul></div>
@@ -939,6 +1022,18 @@ splat colour = Σ w_i·colour_i / Σ w_i;   biome = argmax w_i</pre>
 </section>
 
 <section id="rocks" class="mod">
+<div class="ver" data-v="6" data-date="2026-12-12" data-code="0c36cb6+">
+<div class="eyebrow">BiomeRecipe.Scan &middot; BiomeCaves.CaveRocks &middot; RockStream.cs</div>
+  <h2>Rocks on the home ground roll the home seed</h2><div class="changed"><b>What changed in v6</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v5 tab.</li></ul></div>
+  <p>On the home ground, rocks roll the home seed (<a href="#home">home v1</a>). Each 1.524&nbsp;m rock cell takes one seed, <code>HomeBase.SeedAt</code> at its middle, for all seven of its dice.</p>
+  <ul>
+    <li><b>Biome and rock noise</b> are the home-aware ones (<a href="#biomes">biomes v4</a>).</li>
+    <li><b>A cave&rsquo;s rocks</b> take one seed, at its door, so they are wholly the home&rsquo;s or wholly the trip&rsquo;s.</li>
+    <li><b>The stamps</b> fold in the home ground.</li>
+    <li><b><code>RockStream.AddBlockersAround</code></b> gives the rocks round any point, for her start far out (<a href="#spawn">spawn v3</a>).</li>
+  </ul>
+  <p>Streamed squares near the blend can differ from seed 1&rsquo;s; the core is exact. The instrument has the home ground off.</p>
+</div>
 <div class="ver" data-v="5" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">BiomeRecipe.Scan &middot; BiomeCaves.CaveRocks &middot; BiomeLayer.RockStamp &middot; RockStream.cs &middot; HomeGroundRocksTests.cs</div>
   <h2>Rocks on the home ground roll the home seed</h2><div class="changed"><b>What changed in v5</b><ul><li>Each 1.524&nbsp;m rock cell takes one seed, <code>HomeBase.SeedAt</code> at its middle, for all seven of its dice (<a href="#home">home v1</a>).</li><li>A cave&rsquo;s rocks take one seed, at its door.</li><li><code>RockStream.AddBlockersAround</code> gives the rocks round any point, for her start far out.</li><li>The rocks&rsquo; stamps fold in the home ground.</li></ul></div>
@@ -1011,6 +1106,17 @@ need    = max(0.8 · (r₁ + r₂), spacing · √(min(r₁, r₂) / max(r₁, r
 </section>
 
 <section id="vegetation" class="mod">
+<div class="ver" data-v="9" data-date="2026-12-12" data-code="c2c1a47">
+<div class="eyebrow">VegetationRecipe.cs &middot; VegetationFields.cs &middot; LandVegetation.cs &middot; VegetationWind.cs &middot; VegetationCore.hlsl</div>
+  <h2>Home-seed plants, and a gust that leans them home</h2><div class="changed"><b>What changed in v9</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v8 tab.</li><li><b>A gust turns the plants&rsquo; lean toward home</b> (<a href="#sky">sky v7</a>), 85% of the way from a 0.7 gust up, so the grass leans home whichever way the land&rsquo;s wind blows. Against that wind a plant stands up and goes over the other way, never swinging round.</li><li><b>A little lean of its own</b> in soft bands 50&nbsp;m apart rolling home, about 4&deg; for grass at a crest: grass most, a tree a little, a stone not at all. The land&rsquo;s own gusts fade from the lean while it blows.</li><li><b>Gated by the soil</b> the plant grows from, so a trap door&rsquo;s blades hanging in a shaft take none. Between gusts the wind is as before. <code>VegetationWind</code> is <code>VegWind</code>&rsquo;s C# mirror, line for line.</li></ul></div>
+  <p>Round her house the plants are the home seed&rsquo;s on every trip; past the home ground each trip grows its own. A gust home turns them its way.</p>
+  <ul>
+    <li><b>One seed per cell</b>, read at its middle (<code>HomeBase.SeedAt</code>): trees 4&nbsp;m, bushes 2&nbsp;m, swards and ferns 1&nbsp;m, meadow 0.8&nbsp;m, grass, flowers, undergrowth and stones 0.5&nbsp;m. Each 64&nbsp;m plot picks its seed at its middle.</li>
+    <li>The woods, the stands and the noise blend the two seeds (<code>HomeBase.Mix</code>).</li>
+    <li><code>LandVegetation.AddBlockersAround</code> gives the tree trunks round any point, for her start far out.</li>
+    <li><b>In a gust</b> their lean turns most of the way home, and the grass folds a little more.</li>
+  </ul>
+</div>
 <div class="ver" data-v="8" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">VegetationRecipe.cs &middot; VegetationFields.cs &middot; LandVegetation.cs &middot; GroundMoss.cs &middot; HomeGroundPlantsTests.cs</div>
   <h2>Plants on the home ground are the home seed&rsquo;s</h2><div class="changed"><b>What changed in v8</b><ul><li>One seed per cell, <code>HomeBase.SeedAt</code> at the cell&rsquo;s middle (<a href="#home">home v1</a>). The cells are trees (4&nbsp;m), bushes (2&nbsp;m), swards and ferns (1&nbsp;m), meadow (0.8&nbsp;m), and grass, flowers, undergrowth and stones (0.5&nbsp;m).</li><li>Each 64&nbsp;m plot picks its seed at its middle, for its jitter, its nudge and its flower.</li><li>The woods (<code>Forest</code>), the stands, the plots&rsquo; slow and straw noise and the stones&rsquo; and flowers&rsquo; drift blend the two seeds.</li><li><code>LandVegetation.AddBlockersAround</code> gives the tree trunks round any point, for her start far out.</li></ul></div>
@@ -1106,6 +1212,17 @@ need    = max(0.8 · (r₁ + r₂), spacing · √(min(r₁, r₂) / max(r₁, r
 </section>
 
 <section id="stems" class="mod">
+<div class="ver" data-v="6" data-date="2026-12-12" data-code="0c36cb6+">
+<div class="eyebrow">StemRecipe.cs &middot; StemLayer.cs &middot; StemStream.cs</div>
+  <h2>Goblets on the home ground are the home seed&rsquo;s</h2><div class="changed"><b>What changed in v6</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v5 tab.</li></ul></div>
+  <p>Goblets are picked cell by cell from the stem noise and a scatter. On the home ground these come from the home seed, so the patch&rsquo;s goblets are the same every trip; far out they are the trip&rsquo;s alone.</p>
+  <ul>
+    <li><b>Across the blend</b> the noise, the scatter and the jitter&rsquo;s axes mix the two seeds (<code>HomeBase.Mix</code>, <a href="#home">home</a>).</li>
+    <li><b>Each kept stem</b> takes one seed for its height and giant rolls (<code>StemRecipe.CellSeed</code>).</li>
+    <li><b>Squares within a square or two</b> of the blend ring can differ from trip to trip.</li>
+  </ul>
+  <p>The instrument shows one square&rsquo;s stems, giants in gold, and how width and height follow clearance from the cliff.</p>
+</div>
 <div class="ver" data-v="5" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">StemRecipe.cs &middot; StemTiles.cs &middot; StemLayer.cs &middot; StemStream.cs &middot; StemLayerEditor.cs &middot; HomeGroundGobletsTests.cs</div>
   <h2>Goblets on the home ground are the home seed&rsquo;s</h2><div class="changed"><b>What changed in v5</b><ul><li>The stem noise, the scatter and the jitter&rsquo;s axes blend the two seeds across the blend (<code>Procedural01</code>, <code>Noise01</code>, <code>Axis01</code>, and so <code>Scatter01</code> and <code>Placement01</code>).</li><li>Each kept stem takes one seed, <code>StemRecipe.CellSeed</code>, at its cell&rsquo;s unjittered middle, for its height roll and its giant roll. <code>StemPoint.home</code> and <code>TileStem.home</code> say whether it took the home seed.</li><li>The stamps fold in the home ground, so a new trip is new stems.</li><li><code>StemStream.AddBlockersAround</code> gives the stems round any point, for her start far out.</li></ul></div>
@@ -1353,6 +1470,17 @@ stem height such that flareBottom = arc length         // the bark neither stret
 </section>
 
 <section id="lip" class="mod">
+<div class="ver" data-v="2" data-date="2026-12-12" data-code="74dbb2a">
+<div class="eyebrow">GobletShape.Lip &middot; StemCup.WriteLip &middot; Ridges &middot; LipLift</div>
+  <h2>The lip rounds over, and grows ridges</h2><div class="changed"><b>What changed in v2</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v1 tab.</li></ul></div>
+  <p>The lip is not a flat ring. The wood domes over from the outer wall toward the pool, ridged and gnarled, so it reads as grown wood.</p>
+  <ul>
+    <li><b>The dome</b> (<code>GobletShape.Lip</code>): the outer wall stands upright to <code>outerDrop = min(0.55&middot;wall, 0.4&middot;depth)</code> below the brim, the inner to <code>innerDrop = min(0.25&middot;wall, 0.2&middot;depth, 1.5&middot;waterGap)</code>, and the crown is at <code>crownR = outerR &minus; 0.65&middot;wall</code>. A brimming pool meets the nearly square inner side with no gap.</li>
+    <li><b>Ridges:</b> about <code>2&pi;&middot;crownR / (0.55&middot;wall)</code> of them (16 to 64), overlapping into a thicket. 35% fork.</li>
+    <li><b>Gnarl</b> (<code>LipLift</code>): circular value noise with no seam, up to 0.07 &times; wall, on distant goblets (<code>GobletLite</code>) too.</li>
+  </ul>
+  <p>The instrument shows the cross-section at any angle and the lip unrolled.</p>
+</div>
 <div class="ver" data-v="1" data-date="2026-09-29" data-code="74dbb2a">
 <div class="eyebrow">GobletShape.Lip · StemCup.WriteLip · Ridges · LipLift</div>
   <h2>The lip rounds over, and grows ridges</h2>
@@ -1375,6 +1503,19 @@ stem height such that flareBottom = arc length         // the bark neither stret
 </section>
 
 <section id="tears" class="mod">
+<div class="ver" data-v="3" data-date="2026-12-12" data-code="74dbb2a">
+<div class="eyebrow">RimBreak &middot; GobletWater &middot; StemCup.AppendBreak</div>
+  <h2>Torn lips and how full the bowl is</h2><div class="changed"><b>What changed in v3</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v2 tab.</li></ul></div>
+  <p>Each goblet&rsquo;s lip is torn in one to three places, and its bowl is rolled a fill. A pool that reaches a tear pours through it.</p>
+  <ul>
+    <li><b>Tears:</b> one (32%), two (42%) or three (26%); at most six pieces.</li>
+    <li><b>Widths:</b> 26% one rib, 26% a stream, 48% a sheet from 26&deg; up to 86&deg; (the scene&rsquo;s <code>breakMargin</code>).</li>
+    <li><b>Notch</b> (sill height): 60% low, 25% middle, 15% near the brim, so even a shallow pool finds one.</li>
+    <li><b>Fill:</b> 7% dry, 31% a puddle, 32% half full, 30% full. <code>MeetTears</code> drops a pool to the lowest sill it reaches; a pouring sill is cut <code>SillDip</code> under the waterline.</li>
+    <li><b>Broken wood:</b> splintered sills, ragged shoulders, snapped cheeks.</li>
+  </ul>
+  <p>The instrument shows this goblet&rsquo;s rim and the odds.</p>
+</div>
 <div class="ver" data-v="2" data-date="2026-09-29" data-code="74dbb2a">
 <div class="eyebrow">RimBreak · GobletWater · StemCup.AppendBreak</div>
   <h2>Torn lips and how full the bowl is</h2><div class="changed"><b>What changed in v2</b><ul><li>The width roll was rebalanced so about half the tears are wide sheets.</li><li>Pouring sills are now cut <code>SillDip</code> under the waterline.</li><li><b>Notch distribution rebalanced:</b> 60% low (0.08–0.32), 25% middle (0.32–0.62), 15% near brim (0.66–0.95), so even shallow puddles have sills to pour through.</li><li><b>Carved sill splinters &amp; pits (<code>TornCarve</code>):</b> Sills are built on a 5-row fine grid, carved into splinters, pits and chunks up to <code>0.18 × wall</code> deep, with lip branch ridges continuing across the break.</li><li><b>Ragged shoulders on dry tears:</b> Dry breaks climb in a jagged shoulder toward standing cheeks instead of dropping off a cliff.</li><li><b>Snapped, irregular cheeks:</b> Cheeks push in and out with value noise, reading broken and splintered rather than flat-sawn.</li><li>Vertex alpha shades splinter tops light (0.9) and pits dark (0.3).</li></ul></div>
@@ -1406,6 +1547,19 @@ stem height such that flareBottom = arc length         // the bark neither stret
 </section>
 
 <section id="vines" class="mod">
+<div class="ver" data-v="3" data-date="2026-12-12" data-code="74dbb2a">
+<div class="eyebrow">GobletVines.cs &middot; GobletMoss.cs</div>
+  <h2>Bark is real geometry</h2><div class="changed"><b>What changed in v3</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v2 tab.</li></ul></div>
+  <p>The wood core shows only in the grooves. The bark is a second mesh of tubes, grown from <code>VineSeed(landSeed, position)</code>.</p>
+  <ul>
+    <li><b>8 trunks</b> climb from the neck, fork three times and hook over the lip as claws.</li>
+    <li><b>Crowns:</b> about 12 roots start at the middle of the bowl floor, fork up to three times and climb the inside wall to the lip.</li>
+    <li><b>Roots</b> run 3.5&ndash;7.5 neck radii along the slope.</li>
+    <li><b>At a tear</b> a strand stops just under the bowl floor (<code>BreakCut</code>).</li>
+    <li><b>Collision and moss:</b> the vines have a <code>MeshCollider</code>, so Nanachi can walk on the roots. Moss on upward bark grows 18 shells of fur grass (<code>GobletMoss</code>).</li>
+  </ul>
+  <p>The instrument shows the bark unrolled.</p>
+</div>
 <div class="ver" data-v="2" data-date="2026-09-29" data-code="74dbb2a">
 <div class="eyebrow">GobletVines.cs · GobletMoss.cs</div>
   <h2>Bark is real geometry</h2><div class="changed"><b>What changed in v2</b><ul><li>Crowns now start at the middle of the bowl floor and fork three times.</li><li>The third trunk fork moved up onto the wall.</li><li><code>BreakCut</code> moved below the bowl floor, and the ropes along torn edges were removed.</li><li><code>VineSeed</code> now includes the land seed.</li><li><b>Walkable vine colliders:</b> <code>MeshCollider</code> on vines with <code>ColliderCooking</code> lets Nanachi stand and walk directly on the roots.</li><li><b>Goblet moss shells:</b> Short fur-shader grass on bark moss blobs.</li></ul></div>
@@ -1443,6 +1597,18 @@ stem height such that flareBottom = arc length         // the bark neither stret
 </section>
 
 <section id="falls" class="mod">
+<div class="ver" data-v="3" data-date="2026-12-12" data-code="eee60c3+">
+<div class="eyebrow">GobletFall.cs &middot; GobletFallFade.cs &middot; GobletFallStage.cs &middot; GobletFall.shader</div>
+  <h2>Falls run out, bend round her, and draw only their nearest layer</h2><div class="changed"><b>What changed in v3</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v2 tab.</li></ul></div>
+  <p>A fall is the sheet of water a pouring tear sends over the lip. It runs out when its goblet snaps, and gives way round Nanachi.</p>
+  <ul>
+    <li><b>Running out.</b> The sheet starts at the lip at once; the last water turns over at 2&nbsp;m/s, then falls freely.</li>
+    <li><b>Round her.</b> Within 2.5&nbsp;m of her a fall is cut fine, and the shader pushes it round her sides and over her back, parted below her until it joins up 0.9&nbsp;m down.</li>
+    <li><b>Spray</b> leaves where the water meets her, 18 to 70 drops a second.</li>
+    <li><b>Only its nearest layer</b> is drawn, and over the pool only its foam streaks and glints.</li>
+  </ul>
+  <p><b>Snap it</b> in the instrument runs a fall out.</p>
+</div>
 <div class="ver" data-v="2" data-date="2026-11-11" data-code="eee60c3+">
 <div class="eyebrow">GobletFall.cs &middot; GobletFallSheet.cs &middot; GobletFallTouch.cs &middot; GobletFallFade.cs &middot; GobletFallStage.cs &middot; GobletFall.shader &middot; GobletFallCore.hlsl &middot; GobletBody.hlsl</div>
   <h2>Falls that run out, give way round Nanachi, and draw only their nearest layer</h2><div class="changed"><b>What changed in v2</b><ul><li><b>A snapped goblet&rsquo;s falls run out</b> instead of fading. The water on the pool and the lip goes with the bowl, so the sheet starts at the lip&rsquo;s outer edge at the snap; the last water past it goes on down the path the way the rest did, so the fall empties from the top down; the foot keeps spraying until that water lands there.</li><li><b>She bends a fall.</b> A fall near her is cut fine round her, and the shader pushes its sheet out of her body: round her sides and over her back, parted below her until it closes again, bowed out where the water she turned aside is thrown off her. It goes white where the water breaks on her.</li><li><b>Spray off her</b> where the water first meets her, as hard as how much of its width she blocks.</li><li><b>The tongue on the pool leaves the pool to the pool.</b> Its shader refracted a copy of the frame taken before the pools were drawn, so wherever the tongue lay between the eye and the pool it cut a window of dry bowl into the water. There it now lays only its foam streaks and glints, no flat tint of its own, over the clear pool.</li><li><b>Only the nearest layer of a fall is drawn.</b> Seen through its own curve, a fall drew whichever layer its mesh lists later over the other, near or not: a sliver of the tongue&rsquo;s inner face cut across the flow over the lip.</li><li>The instrument&rsquo;s path follows the code again: the turn ends at 30% of the path (it said 46%) and its radius is a third of the wall.</li></ul></div>
@@ -1503,6 +1669,18 @@ whole  = (lerp(copy, water, &alpha;), fade)</pre>
 </section>
 
 <section id="ripples" class="mod">
+<div class="ver" data-v="4" data-date="2026-12-12" data-code="eee60c3+">
+<div class="eyebrow">GobletRippleSim.cs &middot; GobletRipples.cs &middot; GobletBody.cs &middot; GobletPool.shader</div>
+  <h2>Real waves round Nanachi</h2><div class="changed"><b>What changed in v4</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v3 tab.</li></ul></div>
+  <p>Where Nanachi wades, the water moves in real waves. <code>GobletRippleSim</code> steps a damped wave equation on a grid round her and lifts the water by it, so waves travel, cross, bounce off the bowl&rsquo;s wall and pile into a V behind her when she outruns them.</p>
+  <ul>
+    <li><b>The grid:</b> 128 &times; 128 cells over 8&nbsp;m, 60 steps a second.</li>
+    <li><b>Her body stirs it:</b> the walk ball and a capsule per physical bone (<code>GobletBody</code>). Below <code>minSpeed</code> the water stays calm.</li>
+    <li><b>Knobs</b> include <code>lifetime</code>, <code>speed</code>, <code>amplitude</code> and <code>froth</code>.</li>
+    <li><b>Clear water:</b> the pool&rsquo;s own cyan builds with the water&rsquo;s depth, to its full 0.45 by 0.8&nbsp;m.</li>
+  </ul>
+  <p>The instrument runs the grid and the stirring line for line: press to break in, drag to wade.</p>
+</div>
 <div class="ver" data-v="3" data-date="2026-11-11" data-code="eee60c3+">
 <div class="eyebrow">GobletRippleSim.cs &middot; GobletRipples.cs &middot; GobletBody.cs &middot; GobletRipple.hlsl &middot; GobletPool.shader &middot; LandWater.shader</div>
   <h2>Real waves: a wave grid round Nanachi, drawn with height</h2><div class="changed"><b>What changed in v3</b><ul><li><b>The water is simulated, not painted.</b> The rings were up to eight analytic rings that only tilted the pool&rsquo;s normal over a flat disk. Now <code>GobletRippleSim</code> steps a damped wave equation on a 128 &times; 128 grid over 8 m (6.25 cm a cell), 60 steps a second whatever the frame rate. Waves travel, cross and add, pile into a V behind her when she wades faster than they run, and bounce off the bowl&rsquo;s wall.</li><li><b>Drawn with real height.</b> Where the grid lies over the water she is in, a patch of that water, 129 &times; 129 vertices of the pool&rsquo;s or the pond&rsquo;s own material with <code>GOBLET_RIPPLE_PATCH</code> on, is lifted by the grid and shaded by its true slope. The pool&rsquo;s coarse disk and the pond&rsquo;s sheet cut themselves away under it (<code>GobletRippleCovered</code>).</li><li><b>Her body, not points.</b> The probes are the walk ball and a capsule for every physical bone&rsquo;s collider (<code>GobletBody</code>). What each one&rsquo;s footprint on the surface does from one frame to the next is done to the water.</li><li><b>Froth</b> where she churns the water, and where a wave too tall for its place breaks.</li><li><b>A fall pouring into her water</b> keeps it rippling where it lands.</li><li><b>Knobs:</b> <code>spacing</code> is gone. <code>lifetime</code> is how long a wave takes to die, <code>speed</code> how fast waves run, <code>amplitude</code> how high a full splash rings; <code>shade</code> now drives the pool&rsquo;s crest tint too. New: <code>froth</code>.</li><li><b>Clear water, coloured by its depth.</b> The pool was a third-opaque sheet of its cyan over a copy of the bowl already pulled toward it. Now the surface is clear but for its sheen toward the edges, its foam, its glints and the light on its crests, and the pool&rsquo;s own cyan builds with the metres of water in front of the floor: none where the water meets it, most where it is deepest.</li></ul></div>
@@ -1562,6 +1740,19 @@ strength = 0.55 + 0.45·smoothstep((speed − min)/(full − min))</pre>
 </section>
 
 <section id="snap" class="mod">
+<div class="ver" data-v="10" data-date="2026-12-12" data-code="c580915+">
+<div class="eyebrow">GobletImpact.cs &middot; GobletCollapse.cs &middot; GobletDebris.cs &middot; GobletWreck.cs</div>
+  <h2>A blow: harder than a goblet going on its own</h2><div class="changed"><b>What changed in v10</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v9 tab.</li></ul></div>
+  <p>A blow is something heavy, such as a crashing <a href="#flyers">flyer</a>, losing its speed against a goblet: its momentum over what the neck holds (<code>GobletImpact</code>).</p>
+  <ul>
+    <li><b>Hold</b> = 20000 &middot; neckR&sup2; kg&middot;m/s: 223 for the smallest goblet, 41472 for a giant.</li>
+    <li><b>Blow</b> from 0.02: splinters. From 0.1 it also startles flyers and is kept as strain.</li>
+    <li><b>Snap chance</b> = clamp01((blow &minus; 0.25) / 0.75) + strain + her weight on it.</li>
+    <li><b>Severity</b> = clamp(blow / 2, 0.15, 1): a lower cut, a shorter hang, more lip and plate torn off where it was hit, more wood and pool thrown along the blow, a harder knock down the chain.</li>
+    <li>A goblet going on its own has severity 0 and goes as it always did.</li>
+  </ul>
+  <p class="note">Not yet seen in the editor.</p>
+</div>
 <div class="ver" data-v="9" data-date="2026-12-10" data-code="c580915+">
 <div class="eyebrow">GobletImpact.cs &middot; GobletCollapse.cs &middot; GobletDebris.cs &middot; GobletWreck.cs &middot; LandEventsTests.cs</div>
   <h2>A blow: harder than a goblet going on its own</h2><div class="changed"><b>What changed in v9</b><ul><li><b>A way in for blows.</b> <code>GobletCollapse.Impact(cup, point, going, momentum, who)</code>: something heavy lost its speed against a goblet. A flyer crashing is the first (<a href="#flyers">flyers v6</a>).</li><li><b>The blow</b> is the momentum over what the goblet&rsquo;s neck holds (<code>GobletImpact</code>): nothing, splinters, strain, or the stem goes.</li><li><b>Severity.</b> A goblet that goes to a blow carries a severity, 0 to 1: a lower cut, a shorter hang, more of the lip and plate gone where it was hit, more wood and its pool thrown along the blow, and a harder knock from its top, a bounded way down the chain.</li><li><b>On its own nothing changed.</b> Severity is 0 for every other goblet, and each of those is behind <code>Severity &gt; 0</code>: the same cut, tears, hold, debris, knock and rolls.</li><li><code>SnapLone</code> lets a far goblet go by itself, for the land&rsquo;s events (<a href="#events">events v1</a>).</li></ul></div>
@@ -1696,6 +1887,17 @@ slide  = (poolR · cos(lean) − radius) · 0.85, toward the low side</pre>
 </section>
 
 <section id="foliage" class="mod">
+<div class="ver" data-v="7" data-date="2026-12-12" data-code="c2c1a47">
+<div class="eyebrow">FoliageRecipe.cs &middot; FoliageLayer.cs</div>
+  <h2>A goblet&rsquo;s grass rolls with its seed, and tips with the gust home</h2><div class="changed"><b>What changed in v7</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v6 tab.</li><li><b>The gust home</b> tips the goblets&rsquo; grass clumps about 4&deg; its way, and bushes a quarter as far (<code>FoliageLayer.GustPress</code>). Clumps a cave gives are skipped.</li></ul></div>
+  <p>Grass clumps and bushes grow on the goblets&rsquo; lips. Each goblet rolls its spots with its own seed, and a gust tips them.</p>
+  <ul>
+    <li><code>FoliageRecipe.GobletSeed</code> is the home seed when the home ground is on and the goblet&rsquo;s seed is the home seed, else the land seed. All its spots roll with it.</li>
+    <li>The noise and clumps (<code>Noise01</code>, <code>Clump01</code>) blend the two seeds across the <a href="#home">home ground</a>&rsquo;s edge.</li>
+    <li>The clumps have no wind of their own. A gust home tips a grass clump about 4&deg; its way at a band&rsquo;s crest, as the land&rsquo;s <a href="#vegetation">grass</a> round it folds, and a bush a quarter as far. They stand up again as it dies away.</li>
+    <li>A cave&rsquo;s clumps stand still.</li>
+  </ul>
+</div>
 <div class="ver" data-v="6" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">FoliageRecipe.cs &middot; FoliageLayer.cs</div>
   <h2>A goblet&rsquo;s grass rolls with the goblet&rsquo;s seed</h2><div class="changed"><b>What changed in v6</b><ul><li><code>FoliageKnobs.homeBase</code>, folded into its stamp.</li><li><code>Noise01</code> and <code>Clump01</code> blend the two seeds (<a href="#home">home v1</a>).</li><li><code>Place</code> rolls each goblet&rsquo;s spots with that goblet&rsquo;s seed (<code>GobletSeed</code>).</li></ul></div>
@@ -1752,6 +1954,18 @@ a lip thinner than 0.3 m is grass only</pre>
 </section>
 
 <section id="butterflies" class="mod">
+<div class="ver" data-v="5" data-date="2026-12-12" data-code="5ff0f4c+">
+<div class="eyebrow">Butterflies.cs · ButterflyMath.cs · Butterfly.shader</div>
+  <h2>With no bushes left they die off</h2><div class="changed"><b>What changed in v5</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v4 tab.</li></ul></div>
+  <p>When a swarm&rsquo;s bushes go in her sight and none are within 30&nbsp;m, it no longer flies off. It loops where they were, tiring, and dies one by one, as the instrument shows (<b>Bushes gone</b>).</p>
+  <ul>
+    <li><b>Tiring:</b> over 25&nbsp;s to 60% of its speed, 0.8&nbsp;m lower.</li>
+    <li><b>Dying:</b> the first 3 to 6&nbsp;s in, then one every 1.5 to 4&nbsp;s. Nine are gone some 28&nbsp;s after their goblet snaps.</li>
+    <li><b>Falling:</b> wings limp, glow dimming, it drops like a dead leaf at about 1.5&nbsp;m/s.</li>
+    <li><b>Lying:</b> 20 to 40&nbsp;s where it lands, then it fades; at most 40 at once.</li>
+    <li>A swarm whose goblet still stands, its bushes only streamed out, still flies off.</li>
+  </ul>
+</div>
 <div class="ver" data-v="4" data-date="2026-12-10" data-code="5ff0f4c+">
 <div class="eyebrow">Butterflies.cs · ButterflyMath.cs · Butterfly.shader</div>
   <h2>With no bushes left they die off, falling one by one like dead leaves</h2><div class="changed"><b>What changed in v4</b><ul><li><b>No more flying off for good.</b> A swarm whose bushes go from under it in her sight, with none within <code>relocateReach</code> (30 m), now stays where they were and dies off. This covers a goblet that snaps, a clump that is cut away, and new bushes that go while the swarm is on its way. Before, after their panic, they flew off and faded.</li><li><b>Where their bushes were is a point in the world.</b> A swarm keeps it (<code>Swarm.at</code>). Before, a swarm whose holder had been destroyed read its holder-space clump middle as world coordinates and was pulled toward the land's origin. That lasted until the next scan, or a whole relocation if the snap came first.</li><li><b>Fell or only taken away.</b> A holder that goes counts as bushes gone only when the collapse says its goblet has snapped or is going (<code>GobletCollapse.CutAt</code>). A holder the stream takes from a goblet that still stands (drawn far off, pooled, the land built again) still sends its swarm flying off. Every patch on a snapped cup panics, not just the first one found.</li><li><b>A safety net:</b> a butterfly nothing has moved for 1.5 s is taken for one with no bushes, and dies off where it is.</li><li><b>Wings dim:</b> how bright a butterfly's wings are rides in its instance's unused y scale (the wing is flat), so a dead one's go dull gold. No new shader property.</li></ul></div>
@@ -1801,6 +2015,16 @@ steer = separate + align + cohere + home               // boids bounded within c
 <div class="part" id="air"><span>Part IV</span><h2>Air</h2></div>
 
 <section id="fog" class="mod">
+<div class="ver" data-v="4" data-date="2026-12-12" data-code="203aa1a+">
+<div class="eyebrow">DistanceFog.cs &middot; DistanceFogFeature.cs &middot; DistanceFog.shader</div>
+  <h2>The same haze, lit</h2><div class="changed"><b>What changed in v4</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v3 tab.</li></ul></div>
+  <p>The haze is as thick, and the land seen as far, as in v2. With a <code>LandSky</code> it is lit: the far land fades into lit air, dark in a goblet&rsquo;s shadow.</p>
+  <ul>
+    <li><b>The air pass</b> takes the fog sheet&rsquo;s slot (<a href="#sky">sky</a>); the falls, lens blur and HUD still follow it.</li>
+    <li><b>The fog colour</b> is the sky&rsquo;s <code>HazeColorNow</code>, so the water, the falls and the bowl mist follow the time of day.</li>
+    <li><b>Cost per renderer</b> (downsample / air steps / mist steps / shafts / mist map): PC 2 / 20 / 16 / shafts / 256; WebXR 4 / 10 / 8 / shafts / 128; Mobile 4 / 8 / 6 / no shafts / 128.</li>
+  </ul>
+</div>
 <div class="ver" data-v="3" data-date="2026-11-18" data-code="203aa1a+">
 <div class="eyebrow">DistanceFog.cs &middot; DistanceFogFeature.cs &middot; DistanceFog.shader &middot; LandDrawDistance.cs</div>
   <h2>The same haze, lit: the land&rsquo;s air in the sheet&rsquo;s place</h2><div class="changed"><b>What changed in v3</b><ul><li><b>The air takes the sheet&rsquo;s slot.</b> With a <code>LandSky</code> enabled, <code>DistanceFogFeature</code> enqueues its <code>AirPass</code> (column map, reduced march, composite) instead of <code>FogPass</code> (<a href="#sky">sky</a>). The falls, the lens blur and the HUD still follow it, in that order.</li><li><b>The fog colour is the sky&rsquo;s.</b> <code>Apply</code> hands <code>_DistanceFogColor</code> the sky&rsquo;s <code>HazeColorNow</code>, the lit haze looking across at this hour, so the water, the falls and the bowl mist that fade themselves follow the time of day. With no sky it is <code>color</code>, as before.</li><li><b>What the air costs is per renderer:</b> <code>air</code>, <code>airDownsample</code>, <code>airSteps</code>, <code>mistSteps</code>, <code>airShafts</code>, <code>mistMap</code>, and <code>airShader</code>, set on each asset so a build that strips by reference keeps the shader. PC 2 / 20 / 16 / shafts / 256; WebXR 4 / 10 / 8 / shafts / 128; Mobile 4 / 8 / 6 / no shafts / 128.</li></ul></div>
@@ -1851,6 +2075,17 @@ fog   = 1 − e^(−τ);   out = (colour·fog, fog)    // premultiplied, RGB onl
 </section>
 
 <section id="sky" class="mod">
+<div class="ver" data-v="7" data-date="2026-12-12" data-code="c2c1a47">
+<div class="eyebrow">LandSky.cs &middot; LandGust.cs &middot; LandClouds.cs &middot; LandFogFluid.cs &middot; LandAir.hlsl</div>
+  <h2>Flyers wake the fog, and a gust blows home</h2><div class="changed"><b>What changed in v7</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v6 tab.</li><li><b>A gust toward home</b> (<code>LandGust</code>): one in each 60&nbsp;s stretch of the clock, at a rolled moment (15 to 105&nbsp;s apart), 15&nbsp;s long, from her toward her door. It calms within 30&nbsp;m of the door and is gone inside 6&nbsp;m. On a land opened on its own it blows the land&rsquo;s wind way. Only in Play.</li><li><b>Four knobs</b>, after the wind&rsquo;s turns: <b>Gusts</b> (on), <b>Gust Every</b> (60&nbsp;s), <b>Gust Seconds</b> (15&nbsp;s), <b>Gust Strength</b> (100%, up to 200%).</li><li><b>The fog on the land</b> drifts 1&nbsp;m/s more its way at a whole gust, its tops leaning up to 2&nbsp;m ahead. The ground is read where the fog really is, so a leaning bank follows a hill down and never comes through it. The near smoke stays on the land&rsquo;s wind.</li></ul></div>
+  <p>Flyers wake the fog on the land and the mist overhead. About once a minute a faint gust blows toward her door, so the land itself shows her the way home.</p>
+  <ul>
+    <li><b>Fog on the land.</b> A flyer in a bank near her clears the fog it passes, and the air its wings drive down (<a href="#fluid">the air</a>) blows it out.</li>
+    <li><b>Mist overhead.</b> Flyers leave tubes of thinner mist that widen, fill in and drift.</li>
+    <li><b>The gust</b> lasts 15&nbsp;s and calms near the door. It drifts the fog on the land and leans its tops, never into a hill, and moves the <a href="#vegetation">plants</a> and the <a href="#mist">bowls&rsquo; mist</a>.</li>
+  </ul>
+  <p>The instrument shows a day&rsquo;s light and a slice through the air.</p>
+</div>
 <div class="ver" data-v="6" data-date="2026-12-10" data-code="065d153+">
 <div class="eyebrow">LandClouds.cs &middot; LandFogFluid.cs &middot; LandSky.cs &middot; LandAir.hlsl &middot; LandAir.shader</div>
   <h2>Flyers wake the fog on the land and the mist overhead</h2><div class="changed"><b>What changed in v6</b><ul><li><b>The fog on the land.</b> A flyer in a bank near her wakes the box as a falling piece does: its body parts the air and clears the fog out of itself, and the air its wings drive down (a disk along them and a jet under and behind them, <a href="#fluid">the air v2</a>) blows it down and out. A low pass bores a lane as wide as its wings that curls shut; a landing blows a column out to the ground. The box takes the flyers&rsquo; pushes after hers, the tops&rsquo; and the pieces&rsquo;, the ones worth most first, never past its 64 bodies (<code>LandClouds.Flyers</code>, <code>LandFogFluid.Room</code>).</li><li><b>The mist overhead.</b> Flyers in it leave tubes of thinner mist along their way (<code>LandSky.Wakes</code>, at most 32, 12 in a WebGL player) that widen, fill in and drift on the wind; the march thins each step by the share of it inside them, and the column map lets the light down a fresh tunnel. With no flyer in the mist nothing is drawn differently.</li><li><b>Four knobs</b> under <b>Wakes in the mist</b>: <b>Wake Strength</b> (1), <b>Wake Seconds</b> (12), <b>Wake Width</b> (3 times the flyer&rsquo;s span), <b>Wake Widen</b> (0.75).</li></ul></div>
@@ -1937,6 +2172,18 @@ stir     = hole (r &middot; 1.3, 85% of the cloud, &minus;&#8532; in 3.5 s) + tw
 </section>
 
 <section id="fluid" class="mod">
+<div class="ver" data-v="3" data-date="2026-12-12" data-code="065d153+">
+<div class="eyebrow">LandClouds.cs (FogFlyers) &middot; LandFogFluid.cs &middot; GobletFog.cs &middot; LandSky.cs</div>
+  <h2>What flies pushes the air, and the fog shows its wake</h2><div class="changed"><b>What changed in v3</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v2 tab.</li></ul></div>
+  <p>The fog on the land and in the bowls rides on air. Whatever flies pushes that air too, and the fog shows its wake.</p>
+  <ul>
+    <li><b>A flyer pushes</b> with its body, a <b>disk</b> along its wings moving down, and a <b>jet</b> of the air it drove down.</li>
+    <li><b>On the land</b> a low pass bores a lane: deep in a bank, a scale-1 flyer leaves 8% of the fog, back to three quarters in a second.</li>
+    <li><b>The bowls</b> wake to a flyer swooping through or landing on the lip.</li>
+    <li><b>The mist overhead</b> keeps flyers&rsquo; paths as tubes (<code>LandSky.Wakes</code>) that thin it and let light down.</li>
+  </ul>
+  <p>Checked in JavaScript ports only, not yet in the editor. The instrument has no flyer, only a body you drag through a slice of fog.</p>
+</div>
 <div class="ver" data-v="2" data-date="2026-12-10" data-code="065d153+">
 <div class="eyebrow">LandClouds.cs (FogFlyers) &middot; LandFogFluid.cs &middot; GobletFog.cs &middot; LandSky.cs &middot; LandAir.hlsl &middot; LandAir.shader</div>
   <h2>What flies pushes the air too, and the fog shows its wake</h2><div class="changed"><b>What changed in v2</b><ul><li><b>Flyers are bodies.</b> Whatever flies gives its capsules to <code>AirMovers</code> (<code>IAirMover</code>: a flyer&rsquo;s trunk and each wing, each at its own velocity). <code>FogFlyers</code> reads them once a frame, gathers the capsules that touch into flyers, and hands each air a flyer&rsquo;s body, a <b>disk</b> along its wings moving down at its downwash, and a <b>jet</b> of the air it drove down a moment ago.</li><li><b>The land&rsquo;s box</b> wakes to a flyer in a bank as to a falling piece, and takes its pushes after hers and the tops&rsquo;, the ones worth most first, never past its 64 bodies.</li><li><b>The bowls</b> wake to a flyer swooping through or landing on the lip (<a href="#mist">mist v15</a>).</li><li><b>The mist overhead</b>, which has no air, keeps the flyers&rsquo; ways through it as tubes: the march thins the mist inside them, and the column map lets the light down them.</li></ul></div>
@@ -1982,6 +2229,18 @@ project    h&sup2;&middot;&nabla;&middot;u = &Sigma;<sub>air</sub>(p<sub>n</sub>
 </section>
 
 <section id="mist" class="mod">
+<div class="ver" data-v="16" data-date="2026-12-12" data-code="c2c1a47">
+<div class="eyebrow">GobletFog.cs &middot; GobletSteam.cs</div>
+  <h2>Flyers stir a bowl&rsquo;s fog, and a gust drifts it home</h2><div class="changed"><b>What changed in v16</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v15 tab.</li><li><b>The gust home drifts the mist</b> (<a href="#sky">sky v7</a>). At a whole gust the rolls and patches drift 0.15&nbsp;m/s more its way and the wisps 0.1, so the fog slides about a metre toward home inside its column and lies still again. The column never moves.</li><li><b>The steam turns toward home</b>, most of the way at a gust&rsquo;s peak, and leans as far as the wind does at its authored strength: a gust turns the steam rather than leaning it further. As a gust comes a draft turns from its foot; as it dies the turn rises away up the draft.</li></ul></div>
+  <p>A bowl&rsquo;s fog is air: she, a falling top and now a flyer stir it, and a gust home drifts it.</p>
+  <ul>
+    <li><b>Flyers wake a bowl</b> when any part of one, or the air its wings drive down, moves through the column faster than 0.25&nbsp;m/s.</li>
+    <li>A flyer&rsquo;s body clears the fog as her pill does, its downwash blows it out over the water, and its wingtips shed swirls.</li>
+    <li><b>Her bowl first.</b> Of the bowls awake at once (two, one in a WebGL player), a flyer&rsquo;s never takes the room of hers.</li>
+    <li>In the port, a scale-1 flyer landing on the lip blows half its fog against and over the far rim.</li>
+    <li><b>In a gust</b> the fog slides toward home and the steam turns home.</li>
+  </ul>
+</div>
 <div class="ver" data-v="15" data-date="2026-12-10" data-code="065d153+">
 <div class="eyebrow">GobletFog.cs</div>
   <h2>A flyer through a bowl&rsquo;s fog stirs it, and her bowl keeps its air</h2><div class="changed"><b>What changed in v15</b><ul><li><b>Flyers wake a bowl.</b> Any part of one, or the air its wings drive down, moving through the column faster than she must (0.25&nbsp;m/s) wakes it (<code>FlyersThrough</code>).</li><li><b>They stir it.</b> A flyer&rsquo;s body parts the fog and clears it as her pill does; the disk and the jet of the air its wings drive down (<a href="#fluid">the air v2</a>) blow it down and out over the water; its wingtips shed swirls, about one a stroke (<code>ShedTips</code>).</li><li><b>Her bowl first.</b> Of the bowls awake at once (two, one in a WebGL player), a flyer&rsquo;s never takes the room of the bowl she stands in, and one only flyers are stirring gives its room up to hers or a falling top&rsquo;s (<code>GivesWay</code>).</li></ul></div>
@@ -2159,6 +2418,19 @@ wall  = 1 &minus; smoothstep(reach &minus; WallFade, reach, r)</pre>
 </section>
 
 <section id="order" class="mod">
+<div class="ver" data-v="3" data-date="2026-12-12" data-code="a78b823">
+<div class="eyebrow">GobletFallStage.cs &middot; NanachiFurRendererFeature.cs &middot; NanachiCoat.shader</div>
+  <h2>Why the water draws after the fog</h2><div class="changed"><b>What changed in v3</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v2 tab.</li></ul></div>
+  <p>The fog only knows the depth buffer, and falls write no depth, so a fall drawn before the fog is tinted with the cliff behind it. <code>GobletFallStage</code> draws the water in one pass after <code>DistanceFogFeature</code>:</p>
+  <ul>
+    <li><b>Before it, her coat:</b> the fur shells, then their depth (where a shell covers at least 0.5), copied into the depth texture, so the pool and the bowl fog stop at her strands.</li>
+    <li><b>Copy</b> the fogged frame, once for all falls.</li>
+    <li><b>Pools</b> warp that copy and replace their pixels.</li>
+    <li><b>Falls</b> warp it the same way.</li>
+    <li><b>Mist:</b> the bowl haze, on top of the water.</li>
+  </ul>
+  <p>The instrument steps through the passes and shows a fall washed out to fog blue without the stage.</p>
+</div>
 <div class="ver" data-v="2" data-date="2026-11-21" data-code="a78b823">
 <div class="eyebrow">GobletFallStage.cs &middot; NanachiFurRendererFeature.cs &middot; NanachiCoat.shader</div>
   <h2>Why the water draws after the fog, and stops at her coat</h2><div class="changed"><b>What changed in v2</b><ul><li><b>Her coat is in the depth.</b> Her fur shells write no depth, so over a pool the water painted over every strand past her outline, and the bowl fog, the steam and the haze went through them to the water behind: no fur at her edges. The fur feature now lays the strands' depth in after her shells and copies it into <code>_CameraDepthTexture</code> again, before anything below draws.</li></ul></div>
@@ -2199,6 +2471,17 @@ wall  = 1 &minus; smoothstep(reach &minus; WallFade, reach, r)</pre>
 <div class="part" id="scene"><span>Part V</span><h2>Scene</h2></div>
 
 <section id="spawn" class="mod">
+<div class="ver" data-v="4" data-date="2026-12-12" data-code="0c36cb6+">
+<div class="eyebrow">LandSpawn.cs &middot; LandNanachi.cs &middot; Travel.cs</div>
+  <h2>Where Nanachi starts</h2><div class="changed"><b>What changed in v4</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v3 tab.</li></ul></div>
+  <p><code>LandSpawn</code> searches round a centre for a spot she can stand on, clear of goblets, rocks, trees and caves. On a trip the centre is the trip&rsquo;s point; otherwise it is the middle.</p>
+  <ul>
+    <li><b>The window</b> is &plusmn;160&nbsp;m round the centre, searched in rings outward.</li>
+    <li><b>A trip&rsquo;s point</b> is 600&ndash;760&nbsp;m out, and its own roll picks the spot, so the same trip is the same start. With nowhere to stand there, she starts on the middle&rsquo;s search.</li>
+    <li><b>Her door</b> is the middle&rsquo;s best spot (<code>LandNanachi.FindDoor</code>): on the home ground, the same spot every trip.</li>
+  </ul>
+  <p>The instrument tests the ground round the spawn, ignoring blockers: 16 rays out to 8&nbsp;m and a 2.5&nbsp;m disk that must pass.</p>
+</div>
 <div class="ver" data-v="3" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">LandSpawn.cs &middot; LandNanachi.cs &middot; StemStream.cs &middot; RockStream.cs &middot; LandVegetation.cs &middot; Travel.cs &middot; LandTripTests.cs</div>
   <h2>Where Nanachi starts, round any point</h2><div class="changed"><b>What changed in v3</b><ul><li><b>The search takes a centre.</b> With the centre in the middle it is the old search to the bit. The old overloads call the new ones with zero.</li><li><b>A trip</b> searches round the point it rolled, 600&ndash;760&nbsp;m out (<a href="#home">home v1</a>), and its own roll picks the spot.</li><li><b>Blockers round a far point:</b> the goblets, rocks, trees and caves round it, plus the patch&rsquo;s own.</li><li><b>Fallback:</b> with nowhere to stand round the far point, she starts on the middle&rsquo;s search.</li><li><b>Her door</b> (<code>LandNanachi.FindDoor</code>) is the middle&rsquo;s best spot.</li></ul></div>
@@ -2240,6 +2523,20 @@ wall  = 1 &minus; smoothstep(reach &minus; WallFade, reach, r)</pre>
 </section>
 
 <section id="home" class="mod">
+<div class="ver" data-v="2" data-date="2026-12-12" data-code="c2c1a47">
+<div class="eyebrow">HomeBase.cs &middot; LandTrip.cs &middot; Travel.cs &middot; HomeErrand.cs &middot; Pantry.cs &middot; HomeWay.cs &middot; LandGust.cs</div>
+  <h2>Her home ground, a new land every trip, and the way home</h2><div class="changed"><b>What changed in v2</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v1 tab.</li><li><b>The wind home</b> (<code>LandGust</code>): about once a minute a faint gust blows from her toward the door, calming within 30&nbsp;m of it and gone inside 6&nbsp;m.</li></ul></div>
+  <p>Every trip goes to a new land round the same home ground. One roll at the kitchen door (<code>LandTrip.Begin</code>) gives the land, her start and the errand.</p>
+  <ul>
+    <li><b>The home ground.</b> Within about 400&nbsp;m of the middle the land is the home seed&rsquo;s (1): the old Hunting Ground, with her door on it. Over the next 128&nbsp;m it blends into the trip&rsquo;s land.</li>
+    <li><b>Her start</b> is 600 to 760&nbsp;m out, about 3.5 to 4 minutes&rsquo; run.</li>
+    <li><b>The errand:</b> 2&ndash;3 mushrooms, 2&ndash;4 flowers and 1&ndash;3 bitterleaf for the pantry.</li>
+    <li><b>The way home:</b> a HUD mark, a 60&nbsp;m pillar of light on the door, and the door on the <a href="#radar">radar</a>. After 0.75&nbsp;s at the door she goes in.</li>
+    <li><b>The wind home.</b> About once a minute a faint gust blows from her toward the door, calming within 30&nbsp;m and gone inside 6&nbsp;m. It folds the <a href="#vegetation">grass</a> and drifts the <a href="#sky">fog</a>, the bowls&rsquo; <a href="#mist">mist</a> and the steam its way.</li>
+  </ul>
+  <p>The instrument shows the home ground and each trip&rsquo;s start.</p>
+  <p class="note">Not yet run in Unity.</p>
+</div>
 <div class="ver" data-v="1" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">HomeBase.cs &middot; LandTrip.cs &middot; LandNanachi.cs &middot; Travel.cs &middot; HomeErrand.cs &middot; Pantry.cs &middot; HomeWay.cs &middot; Hud.cs &middot; LandHud.tsx &middot; GoalsPanel.tsx &middot; HomeBaseTests.cs &middot; LandTripTests.cs &middot; HomeErrandTests.cs</div>
   <h2>Nanachi&rsquo;s home ground, a new land every trip, and an errand home</h2>
@@ -2306,6 +2603,18 @@ start = (cos angle &middot; r, sin angle &middot; r)</pre>
 </section>
 
 <section id="radar" class="mod">
+<div class="ver" data-v="6" data-date="2026-12-12" data-code="0c36cb6+">
+<div class="eyebrow">LandMapHud.cs &middot; LandHud.tsx &middot; _land.scss</div>
+  <h2>Her door on the radar</h2><div class="changed"><b>What changed in v6</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v5 tab.</li></ul></div>
+  <p>The radar maps a window 320&nbsp;m across onto 192 &times; 192 texels. On a trip a light-blue pip marks her door.</p>
+  <ul>
+    <li>Inside the window the pip sits on the door&rsquo;s texel; outside it, on the rim toward the door (<code>PullInside</code>).</li>
+    <li>She starts 600&ndash;760&nbsp;m out, so for most of the walk home the pip sits on the rim and shows the way.</li>
+    <li>With no door (<code>LandTrip.HasDoor</code> false) the pip is scaled to 0.</li>
+    <li>Its colour is the pillar&rsquo;s (<a href="#home">home</a>), and her wedge draws over it. <code>LandMapHud.DriveHome</code> moves it.</li>
+  </ul>
+  <p>The radar on this page is a land opened in the editor, with no trip, so it shows no pip.</p>
+</div>
 <div class="ver" data-v="5" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">LandMapHud.cs &middot; LandHud.tsx &middot; _land.scss</div>
   <h2>Her door on the radar</h2><div class="changed"><b>What changed in v5</b><ul><li><b>A home pip.</b> On a trip a light-blue pip marks her door (<code>.radar-home</code>, driven by <code>LandMapHud.DriveHome</code>). It sits on the door&rsquo;s texel inside the window, and on the rim toward the door outside it.</li></ul></div>
@@ -2351,6 +2660,17 @@ start = (cos angle &middot; r, sin angle &middot; r)</pre>
 </section>
 
 <section id="controls" class="mod">
+<div class="ver" data-v="26" data-date="2026-12-12" data-code="034f45b+">
+<div class="eyebrow">Emote.cs &middot; MenuPause.cs</div>
+  <h2>U I O, J K L, M , . are emotes; the menu is Enter</h2><div class="changed"><b>What changed in v26</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v25 tab.</li></ul></div>
+  <p>On the land, nine keys play emotes. The menu key is <kbd>Enter</kbd>; <kbd>I</kbd>, once a menu key too, is now an emote. Everything else is as in v24.</p>
+  <ul>
+    <li><b>Emotes:</b> <kbd>U</kbd> <kbd>I</kbd> <kbd>O</kbd> / <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> / <kbd>M</kbd> <kbd>,</kbd> <kbd>.</kbd> play three dances, a wave, a bow, a cheer, a clap, a shrug and sitting down (<code>Emote</code>). The same key again stops it.</li>
+    <li><b>Ended by</b> the walk, the jump, a click, <kbd>C</kbd>, <kbd>E</kbd>, <kbd>F</kbd>, a knock, a foe&rsquo;s grab, flying, a cutscene or a character switch.</li>
+    <li><b>While she talks</b> Enter is the conversation&rsquo;s; only a held B on a pad (Y or B on a headset) opens the menu.</li>
+  </ul>
+  <p>The instrument lights the keys you hold and shows the velocity each mode would apply.</p>
+</div>
 <div class="ver" data-v="25" data-date="2026-11-27" data-code="034f45b+">
 <div class="eyebrow">Emote.cs &middot; MenuPause.cs &middot; Grapple.cs &middot; CompanionRig.cs &middot; copy.ts</div>
   <h2>U I O, J K L, M , . are emotes; the menu is Enter</h2><div class="changed"><b>What changed in v25</b><ul><li><b>Nine emote keys</b> on the land, on the player&rsquo;s feet: <kbd>U</kbd> <kbd>I</kbd> <kbd>O</kbd> / <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> / <kbd>M</kbd> <kbd>,</kbd> <kbd>.</kbd> (the comma and full stop are the keys <kbd>&lt;</kbd> and <kbd>&gt;</kbd> are on). Each plays its slot of the moves&rsquo; <code>emote</code> (<a href="#crawl">moves v14</a>): three dances, a wave, a bow, a cheer, a clap, a shrug and sitting down. The same key again stops it; another slot&rsquo;s key crosses into that one (<code>Emote</code>).</li><li><b>What ends one:</b> the walk (WASD, the stick), the jump (<kbd>Space</kbd>, pad A), a click (kick, bow, rope), <kbd>C</kbd>, <kbd>E</kbd>, <kbd>F</kbd>, and the pad&rsquo;s north and west buttons and triggers. Each of those goes on from there: the jump is buffered by the walk ball, so it jumps. A knock, a foe&rsquo;s grab (<code>Grapple</code> drops it as it does the stance), flying, a cutscene or a switch of character end it too. Not with <kbd>Ctrl</kbd> or <kbd>Alt</kbd> held, nor while a headset&rsquo;s stick has the walk.</li><li><b>The menu key is <kbd>Enter</kbd></b> (the number pad&rsquo;s too). <kbd>I</kbd> was a menu key as well; the emotes took it. <kbd>I</kbd> still puts the kitchen door&rsquo;s panel away there, where there are no emotes (<code>MenuPause.DoorKey</code>). While she talks Enter is the conversation&rsquo;s, so only a held B on a pad (Y or B on a headset) brings the menu up then; the keyboard has none.</li><li>The walk and coil sheets list <kbd>U I O J K L M , .</kbd> Emotes and <kbd>Enter</kbd> Menu; the kitchen&rsquo;s sheet lists <kbd>Enter</kbd> Menu.</li><li>A companion&rsquo;s copy of the player has no <code>Emote</code> (<code>CompanionRig.Stripped</code>).</li></ul></div>
@@ -2656,6 +2976,18 @@ start = (cos angle &middot; r, sin angle &middot; r)</pre>
 </section>
 
 <section id="flyers" class="mod">
+<div class="ver" data-v="7" data-date="2026-12-12" data-code="c580915+">
+<div class="eyebrow">Flyer.cs &middot; FlyerFlock.cs &middot; GobletImpact.cs</div>
+  <h2>A crash is a blow on the goblet, and a hard one kills</h2><div class="changed"><b>What changed in v7</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v6 tab.</li></ul></div>
+  <p>What a crash takes off a flyer, the goblet it hit takes as a blow: chips, strain, or its stem goes (<a href="#snap">snap v9</a>). A hard hit kills the flyer.</p>
+  <ul>
+    <li><b>A hit</b> is the speed one physics step took off it; the goblet takes its momentum.</li>
+    <li><b>It dies</b> at a hit of 11&nbsp;&middot;&nbsp;&radic;scale&nbsp;m/s: 5.5 for a boid of 0.25, 19 for a giant of 3. After a softer crash it gets up.</li>
+    <li><b>The dead</b> lie where they fell and are taken away after 120&nbsp;s once out of sight, or at 360&nbsp;s.</li>
+    <li><b><code>Flyer.Fell</code></b> knocks one out of the air to die of whatever it hits next (<a href="#events">events v1</a>).</li>
+  </ul>
+  <p class="note">Not yet seen in the editor.</p>
+</div>
 <div class="ver" data-v="6" data-date="2026-12-10" data-code="c580915+">
 <div class="eyebrow">Flyer.cs &middot; FlyerFlock.cs &middot; FlyerBody.cs &middot; GobletImpact.cs &middot; LandEventsTests.cs</div>
   <h2>A crash is a blow on the goblet, and a hard one kills</h2><div class="changed"><b>What changed in v6</b><ul><li><b>Into a goblet.</b> What a crash takes off a flyer, the goblet it hit takes as a blow (<code>FlyerFlock.Struck</code>, <code>GobletCollapse.Impact</code>): chips, strain, or its stem goes (<a href="#snap">snap v9</a>).</li><li><b>Dying.</b> A hit that takes 11&nbsp;m/s off it at once, by the root of its size, kills it (<code>GobletImpact.Kills</code>, <code>Flyer.Dead</code>). It never gets up, and its flock flies on without it.</li><li><b>The dead.</b> Its ragdoll, or its body as its ball left it, lies where it fell, goes on down with a goblet&rsquo;s top, moves no air once still, and is taken away later out of sight (<code>FlyerFlock.Corpses</code>).</li><li><b>Felled.</b> <code>Flyer.Fell</code> knocks one out of the air to die of whatever it hits next: the land&rsquo;s first event (<a href="#events">events v1</a>).</li><li>A softer crash is as it was: it gets up.</li></ul></div>
@@ -2787,6 +3119,23 @@ bank  ≤ min(40°, acos(g·load / the most lift at this speed))</pre>
 </section>
 
 <section id="events" class="mod">
+<div class="ver" data-v="2" data-date="2026-12-12" data-code="c580915+">
+<div class="eyebrow">Events/LandEvents.cs &middot; FlyerFallEvent.cs &middot; LoneSnapEvent.cs &middot; FlockWheelEvent.cs</div>
+  <h2>Things that happen by themselves</h2><div class="changed"><b>What changed in v2</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v1 tab.</li></ul></div>
+  <p>Now and then something happens near Nanachi that nobody did. <code>LandEvents</code> waits a random while (4&nbsp;min on average, at least 60&nbsp;s), then picks one by weight among those able now and past their cooldown.</p>
+  <div class="tablewrap"><table><tbody>
+    <tr><th>Event</th><th>Weight</th><th>Cooldown</th><th>What happens</th></tr>
+    <tr><td><code>flyer-fall</code></td><td class="n">3</td><td class="n">240 s</td><td>A flyer near her is thrown onto a goblet and dies; the goblet takes the blow.</td></tr>
+    <tr><td><code>lone-snap</code></td><td class="n">1</td><td class="n">300 s</td><td>A goblet 27 to 90&nbsp;m off creaks and goes by itself.</td></tr>
+    <tr><td><code>flock-wheel</code></td><td class="n">1</td><td class="n">180 s</td><td>A flock loops low round her.</td></tr>
+  </tbody></table></div>
+  <ul>
+    <li>None off the land, on a trip, in a cutscene, in a conversation that holds her, or paused.</li>
+    <li><kbd>'</kbd> starts the next event now; <kbd>/</kbd> the one named <b>Named</b>.</li>
+    <li>New events are listed in <code>LandEvents.Register</code>.</li>
+    <li>Not yet seen in the editor.</li>
+  </ul>
+</div>
 <div class="ver" data-v="1" data-date="2026-12-10" data-code="c580915+">
 <div class="eyebrow">Events/LandEvents.cs &middot; FlyerFallEvent.cs &middot; LoneSnapEvent.cs &middot; FlockWheelEvent.cs &middot; GobletImpact.cs &middot; LandEventsTests.cs</div>
   <h2>Land events: things that happen by themselves</h2>
@@ -2826,6 +3175,21 @@ lands at  &radic;(down&sup2; + 2 &middot; g &middot; drop)
 </section>
 
 <section id="companion" class="mod">
+<div class="ver" data-v="16" data-date="2026-12-12" data-code="034f45b+">
+<div class="eyebrow">Companion.cs &middot; CompanionMath.cs</div>
+  <h2>A bigger party spreads out, and each sees the player go in its own time</h2><div class="changed"><b>What changed in v16</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v15 tab.</li></ul></div>
+  <p>A party spreads out by its size, so each companion has the room one alone has. Each sees the player set off or stop a moment after she does, then sets off at a walk, so they no longer move as one machine.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Party</th><th>Standing, out to</th><th>Walk</th><th>Guard</th><th>Caught up within</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>3.4&nbsp;m</td><td>behind her</td><td>1.1&nbsp;m</td><td>10&nbsp;m</td></tr>
+      <tr><td>4</td><td>6.8&nbsp;m</td><td>2 abreast, 1.7&nbsp;m apart</td><td>1.6&nbsp;m</td><td>13.4&nbsp;m</td></tr>
+      <tr><td>17</td><td>14&nbsp;m</td><td>4 abreast, 2.4&nbsp;m apart, rows 1.7&nbsp;m</td><td>2.2&nbsp;m</td><td>20.6&nbsp;m</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Spread</b> (1; 0 is one companion&rsquo;s room), <b>Notice Min</b>/<b>Notice Most</b> (0.2/0.9&nbsp;s) and <b>Drift</b> (0.35&nbsp;m) set how far they spread, how slow they are and how loosely they keep their places.</p>
+  <p class="note">Not yet seen in Play.</p>
+</div>
 <div class="ver" data-v="15" data-date="2026-11-27" data-code="034f45b+">
 <div class="eyebrow">Companion.cs &middot; CompanionMath.cs</div>
   <h2>A bigger party spreads out, and each sees the player go in its own time</h2><div class="changed"><b>What changed in v15</b><ul><li><b>Spread by party size</b> (<code>spread</code>, 1): standing, the band a companion is happy in reaches <code>far</code> &times; <code>CompanionMath.Spread</code>, the square root of the party&rsquo;s size at a spread of 1. So each has the room one alone has. The walk&rsquo;s gaps, the guard&rsquo;s ring, the room between wanderers and the rings it is put down on grow by its square root (<code>GapNow</code>).</li><li><b>Wider rows:</b> behind the first, the party walks <code>CompanionMath.Abreast</code> abreast (two, then the square root of the rest), each row filled from the middle out, left first. A party of up to five walks as before.</li><li><b>Its own moment</b> (<code>Notice</code>): it sees the player set off or stop a moment after they do, picked afresh each time. A stop shorter than that it never sees.</li><li><b>Set off at a walk</b>, hurrying over 1.2&nbsp;s (<code>SetOffSeconds</code>). The player&rsquo;s way and pace it keeps a beat behind, and its place drifts a little (<code>drift</code>, <code>CompanionMath.Drift</code>).</li><li><b>Wandering</b> picks anywhere in the band, any square metre as likely as another, with room from the others and from where they are wandering to.</li><li><b>Caught up</b> within <code>closeEnough</code> plus however much further the band reaches.</li></ul></div>
@@ -3119,6 +3483,18 @@ goal  = lerp(driver's goal, laid goal, laid / reach)</pre>
 </section>
 
 <section id="climb" class="mod">
+<div class="ver" data-v="6" data-date="2026-12-12" data-code="ab60418+">
+<div class="eyebrow">GobletClimb.cs &middot; ClimbMath.cs &middot; ClimbMathTests.cs</div>
+  <h2>Taking hold of a goblet and climbing it</h2><div class="changed"><b>What changed in v6</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v5 tab.</li></ul></div>
+  <p>In the air, Nanachi takes hold of the nearest goblet wood in reach and climbs it the way the screen shows.</p>
+  <ul>
+    <li><b>Reach</b> from her walk ball: 1&nbsp;m (<code>grabReach</code>); 1.6&nbsp;m just off the rope; 1.8&nbsp;m to the goblet whose top she just walked off.</li>
+    <li><b>Only</b> after 0.1&nbsp;s off the floor, 0.4&nbsp;m or more up from its foot, not moving away faster than 1.5&nbsp;m/s.</li>
+    <li><b>Reaching in:</b> from further out she closes in on the wood at 8 per second (<code>ReachIn</code>).</li>
+    <li><b>The stick:</b> W climbs whichever way looks up the screen, D whichever looks right (<code>ClimbMath.OnScreen</code>).</li>
+  </ul>
+  <p>The instrument shows where she takes hold, her slide, and where her hands and feet rest.</p>
+</div>
 <div class="ver" data-v="5" data-date="2026-10-03" data-code="ab60418+">
 <div class="eyebrow">GobletClimb.cs &middot; ClimbMath.cs &middot; ClimbMathTests.cs</div>
   <h2>Nanachi takes hold of a goblet from twice as far, and climbs the way the screen shows</h2><div class="changed"><b>What changed in v5</b><ul><li><b>Twice the reach.</b> Nanachi takes hold of a stem, a flare or a cup wall whose wood is within 1 m of their walk ball (<code>grabReach</code>), not 0.5 m. Just off the rope Nanachi reaches 1.6 m (<code>ropeGrabReach</code>, was 0.8 m), and for the goblet whose top Nanachi has just walked off, 1.8 m (<code>rimGrabReach</code>, was 0.9 m).</li><li><b>The stick climbs the way the screen shows it.</b> W goes whichever way on the wood looks up the screen and D whichever looks right (<code>ClimbMath.OnScreen</code>). On a goblet standing up and seen from behind them that is up it and round it, as before; a top lying on its side, where W used to go along it, is climbed over as it lies.</li><li><b>Nanachi reaches in to the wood.</b> Taken hold of from out past where Nanachi holds it, Nanachi no longer jumps onto the wall in one physics step: Nanachi starts where Nanachi was and closes in on it at 8 per second (<code>ReachIn</code>).</li></ul></div>
@@ -3184,6 +3560,18 @@ goal  = lerp(driver's goal, laid goal, laid / reach)</pre>
 </section>
 
 <section id="roll" class="mod">
+<div class="ver" data-v="4" data-date="2026-12-12" data-code="4cd71fc+">
+<div class="eyebrow">LandingRoll.cs &middot; HardLanding.cs &middot; LandNanachi.cs &middot; Resources/Acting/moves.json</div>
+  <h2>A roll needs speed; slower, she lands on her feet</h2><div class="changed"><b>What changed in v4</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v3 tab.</li></ul></div>
+  <p>How Nanachi lands depends on how far she fell and her speed along the ground. Her body only follows a roll that carries her along at about 4&nbsp;m/s, so a slow landing that would have rolled is taken on her feet.</p>
+  <ul>
+    <li><b>Roll band, 1.5&nbsp;m/s or more</b> (<code>rollFrom</code>): a roll, made in code.</li>
+    <li><b>Roll band, slower:</b> on her feet (<code>HardLanding</code>), with the <code>land</code> clip, or a squat made in code if there is none.</li>
+    <li><b>Tumble band, slower:</b> straight down, limp.</li>
+    <li><b>Knobs and heights</b> come from <code>moves.json</code> (<a href="#crawl">crawl</a>).</li>
+  </ul>
+  <p>Seen in Play: from 3&nbsp;m, straight down or at a walk, a squat; at a sprint, a roll right over. The instrument shows the bands by fall height.</p>
+</div>
 <div class="ver" data-v="3" data-date="2026-11-09" data-code="4cd71fc+">
 <div class="eyebrow">LandingRoll.cs &middot; HardLanding.cs &middot; LandNanachi.cs &middot; Moves.cs &middot; Resources/Acting/moves.json</div>
   <h2>A roll needs speed; slower, they land on their feet</h2><div class="changed"><b>What changed in v3</b><ul><li><b>Speed along the ground decides.</b> In the roll band a landing is a roll only going at least <code>rollFrom</code> (1.5&nbsp;m/s: a sprint off an edge). Slower, <code>HardLanding</code> takes it on their feet: the Moves tab&rsquo;s <code>land</code> clip through <code>MotionPuppet</code>, or with none there a squat made in code (the ghost&rsquo;s root down <code>squatDepth</code> and up over <code>squatSeconds</code>, the feet held where they came down). Slower and in the tumble band, straight down limp.</li><li><b>Why.</b> On a flat floor the ghost goes over in every roll, but the body only follows when the roll carries them along at about 4&nbsp;m/s; at 1.8&ndash;3.2&nbsp;m/s it curled up and stood, which looked like lying down. Turning on the syncer&rsquo;s angular anchors, or a 1.1&nbsp;s roll, did not change it; a 1.5&nbsp;s roll or 4&nbsp;m/s did. <code>leastSpeed</code> is now 4&nbsp;m/s (was 1.8) and <code>mostSpeed</code> 5 (was 4.5).</li><li><b>Its knobs and heights are the file&rsquo;s.</b> <code>seconds</code>, <code>leastSpeed</code>, <code>mostSpeed</code>, <code>keepSpeed</code>, <code>tuckRadius</code>, <code>tuckMiddle</code>, <code>curl</code>, <code>tuckShare</code>, <code>downAt</code>, <code>downSpin</code> and <code>carryMost</code> on <code>LandingRoll</code>, and <code>rollFall</code>, <code>rollMost</code> and <code>tumbleMost</code> on <code>LandNanachi</code>, come from the roll in <code>moves.json</code> (Convo Writer&rsquo;s Moves tab, <a href="#crawl">crawl v4</a>), again whenever it is saved.</li><li><b>Off.</b> With the roll off, a landing that would have rolled is taken as v2 takes a roll it cannot do: on the feet, or down past Safe Fall.</li></ul></div>
@@ -3222,6 +3610,17 @@ goal  = lerp(driver's goal, laid goal, laid / reach)</pre>
 </section>
 
 <section id="snag" class="mod">
+<div class="ver" data-v="2" data-date="2026-12-12" data-code="9f099e1">
+<div class="eyebrow">RigSnag.cs &middot; LandNanachi.cs &middot; SphereMover.cs</div>
+  <h2>Caught on a lip, she slips through to the ball</h2><div class="changed"><b>What changed in v2</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v1 tab.</li></ul></div>
+  <p>Her walk ball is narrower than she is, so it can drop past a lip or between roots where her chest, hips or arms catch. The ball is where she is, so her body gives way, not the ball.</p>
+  <ul>
+    <li><b>Caught:</b> 0.5&nbsp;m off the ghost the ball carries, and not closing at 1&nbsp;m/s for 0.3&nbsp;s, her body stops colliding and the muscles bring it through (<code>RigSnag</code>).</li>
+    <li><b>Through:</b> within 0.15&nbsp;m it collides again. Not through in 0.75&nbsp;s, it is set on the ghost.</li>
+    <li><b>Hung limp</b> 5&nbsp;s with no ground to get up on, she is set down 0.4&nbsp;m over the ground and gets up.</li>
+    <li><b>Not</b> on the rope or the climb. Land only.</li>
+  </ul>
+</div>
 <div class="ver" data-v="1" data-date="2026-10-04" data-code="9f099e1">
 <div class="eyebrow">RigSnag.cs · LandNanachi.cs · SphereMover.cs</div>
   <h2>Caught on a lip, Nanachi slips through to the ball</h2>
@@ -3286,6 +3685,18 @@ plan.fullNock = plan.pass − aim·DrawLength(toAnchor, bow, arrowLength, overha
 </section>
 
 <section id="posestage" class="mod">
+<div class="ver" data-v="8" data-date="2026-12-12" data-code="034f45b+">
+<div class="eyebrow">MotionGallery.cs &middot; PoseStage.cs &middot; PoseStageCamera.cs &middot; MotionGalleryReload.cs</div>
+  <h2>The motion gallery</h2><div class="changed"><b>What changed in v8</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v7 tab.</li></ul></div>
+  <p>Past the stage floor&rsquo;s far edge (z 24 on), every clip Nanachi&rsquo;s moves and body language play, every take, loops on a body of its own.</p>
+  <ul>
+    <li><kbd>M</kbd> has the stage camera look over it all. A body&rsquo;s tag closes in and gives the clip&rsquo;s length, MSFlow prompt and every card that plays it.</li>
+    <li>Five groups in rows of ten: on her feet; down, up and through the air; a companion&rsquo;s own; body language; hands and holds.</li>
+    <li><b>Malgachi</b> (the player&rsquo;s skin) or <b>L4</b> plays them.</li>
+    <li>While it is shown, a take synced into <code>Resources/Motions</code> plays within a second.</li>
+    <li>Seen in Play: 64 clips on 66 bodies, about 65&nbsp;fps over the whole gallery with Malgachi, 96 with L4.</li>
+  </ul>
+</div>
 <div class="ver" data-v="7" data-date="2026-11-26" data-code="034f45b+">
 <div class="eyebrow">MotionGallery.cs &middot; PoseStage.cs &middot; PoseStageCamera.cs &middot; MotionGalleryReload.cs</div>
   <h2>Every clip of theirs on loop: the motion gallery</h2><div class="changed"><b>What changed in v7</b><ul><li><b>A motion gallery</b> past the floor&rsquo;s far edge (z 24 on): every clip Nanachi&rsquo;s moves and body language play, every take of each, on a body of its own, round and round in real time. <kbd>M</kbd> (or the guide&rsquo;s row) has the stage camera look over it all; a body&rsquo;s tag closes in on that one.</li><li><b>Malgachi or L4</b> plays them: a copy of the player&rsquo;s Malgachi skin over each body, or the cutscenes&rsquo; dressed L4, at their rig&rsquo;s size.</li><li><b>Swapping in mocap</b>: while it is shown, a take synced into <code>Resources/Motions</code> is imported and plays there within a second.</li></ul></div>
@@ -3345,6 +3756,19 @@ plan.fullNock = plan.pass − aim·DrawLength(toAnchor, bow, arrowLength, overha
 </section>
 
 <section id="crawl" class="mod">
+<div class="ver" data-v="15" data-date="2026-12-12" data-code="034f45b+">
+<div class="eyebrow">Moves.cs &middot; Emote.cs &middot; Resources/Acting/moves.json &middot; Motions/Emotes &middot; Tools/ConvoWriter</div>
+  <h2>The player&rsquo;s emotes, a slot a key</h2><div class="changed"><b>What changed in v15</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v14 tab.</li></ul></div>
+  <p>Nine keys each play an emote. The <code>emote</code> move has a clip list for each: <code>u</code>, <code>i</code>, <code>o</code>, <code>j</code>, <code>k</code>, <code>l</code>, <code>m</code>, <code>comma</code>, <code>period</code> (<a href="#controls">controls v25</a>).</p>
+  <ul>
+    <li>A slot plays <code>loop</code>, <code>once</code> or <code>hold</code> (its last frame held), with a face mood.</li>
+    <li>The walk ball follows the clip&rsquo;s root, so her feet stay where the clip has them, and a dance ends each lap where it began.</li>
+    <li>A take&rsquo;s own face capture (<code>name.face.csv</code>) replaces the mood.</li>
+    <li>Convo Writer&rsquo;s Moves tab sets and previews them (<b>Emotes</b> card).</li>
+    <li>Nine MSFlow placeholders sit in <code>Motions/Emotes</code>: three dances, wave, bow, cheer, clap, shrug, sit. Export mocap over them.</li>
+  </ul>
+  <p>The fighting stance&rsquo;s own <kbd>1</kbd>&ndash;<kbd>5</kbd> emotes are unchanged. Everything else is as in the v13 tab.</p>
+</div>
 <div class="ver" data-v="14" data-date="2026-11-27" data-code="034f45b+">
 <div class="eyebrow">Moves.cs &middot; Emote.cs &middot; Resources/Acting/moves.json &middot; Motions/Emotes &middot; MotionGallery.cs &middot; Tools/ConvoWriter: moves.js, moveview.js, moves_api.py, moves.test.mjs</div>
   <h2>The player&rsquo;s emotes, a slot a key</h2><div class="changed"><b>What changed in v14</b><ul><li><b>An <code>emote</code> move</b> (<code>EmoteMove</code>): nine clip lists named after their keys, <code>u</code>, <code>i</code>, <code>o</code>, <code>j</code>, <code>k</code>, <code>l</code>, <code>m</code>, <code>comma</code> and <code>period</code> (<a href="#controls">controls v25</a>). Each slot has two words: how it plays (<code>uPlays</code>&hellip;: <code>loop</code>, round and round till the player does something else; <code>once</code>, then back to the stand; <code>hold</code>, once and then held on its last frame) and its face (<code>uFace</code>&hellip;: a face mood). Knobs: <code>speed</code>, <code>blendIn</code>, <code>letGo</code>, <code>seam</code> (a loop&rsquo;s end into its start), <code>face</code> (how much of the mood), <code>pelvisTilt</code>, <code>bendOut</code>.</li><li><b>The walk ball follows the clip&rsquo;s root</b> as the fighting stance&rsquo;s does, so the feet stay where the clip has them. A loop&rsquo;s drift and turn over a lap are taken out a little at a time (<code>Emote.LapRoot</code>, <code>Emote.LapTurn</code>; whole spins kept), so a dance ends every lap where it began. A take&rsquo;s own face capture (<code>name.face.csv</code> beside its clip) plays in place of the mood, head and all.</li><li><b>The Moves tab</b> has an <b>Emotes</b> card: a row per key with its clips and two small pickers for how it plays and its face; its preview plays one slot, or each in turn (<b>Preview</b>), as the game does, the lap maths ported (<code>lapRoot</code>, <code>lapTurn</code>).</li><li><b>Nine MSFlow placeholders</b> under <code>Motions/Emotes</code>: <code>dance1</code> (a happy, bouncy dance with a spin), <code>dance2</code> (the robot), <code>dance3</code> (a salsa step), <code>wave</code>, <code>bow</code>, <code>cheer</code>, <code>clap</code>, <code>shrug</code> and <code>sit</code>. Takes were picked by measured loop seams, root travel and turn, and trimmed in the Studio (projects <code>emote &hellip;</code>, folder <code>Emotes</code>). Export over them to put mocap in.</li><li>The motion gallery (pose stage, <kbd>M</kbd>) has an <b>Emotes</b> group.</li></ul></div>
@@ -3455,6 +3879,17 @@ plan.fullNock = plan.pass − aim·DrawLength(toAnchor, bow, arrowLength, overha
 </section>
 
 <section id="tail" class="mod">
+<div class="ver" data-v="2" data-date="2026-12-12" data-code="bafc62a+">
+<div class="eyebrow">DanglyTailShape.cs &middot; DanglyTailFloorGate.cs &middot; CharacterSkin.cs &middot; DanglyTailShapeTests.cs</div>
+  <h2>Her tail hangs loose, lies on the floor, and curls on a kick</h2><div class="changed"><b>What changed in v2</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v1 tab.</li></ul></div>
+  <p>Her tail is a ragdoll with no springs: four bodies of 0.09&nbsp;kg on her 14&nbsp;kg hips (<code>DanglyTailShape</code>). It falls from her rump, lies on the floor and drags as she walks.</p>
+  <ul>
+    <li><b>As Malgachi</b>, the physical tail is rooted where her drawn one starts, 16&nbsp;cm lower and 7&nbsp;cm further back than L4&rsquo;s, and each drawn bone points where its physical one does (<code>CharacterSkin</code>).</li>
+    <li><b>Kicks</b> curl it 0 to 180&deg;, lifting it off the floor.</li>
+    <li><b>Sat</b>, hips within 0.4&nbsp;m of the ground, its joints have no limits and it lies still on a soft floor.</li>
+    <li><b>Down</b>, <code>DanglyTailFloorGate</code> lets it through the hard floor onto that soft floor until she is up.</li>
+  </ul>
+</div>
 <div class="ver" data-v="1" data-date="2026-10-23" data-code="bafc62a+">
 <div class="eyebrow">DanglyTailShape.cs &middot; DanglyTailFloorGate.cs &middot; CharacterSkin.cs &middot; DanglyTailShapeTests.cs</div>
   <h2>Her tail falls, lies on the floor, and still curls on a kick</h2>
@@ -3625,6 +4060,18 @@ plan.fullNock = plan.pass − aim·DrawLength(toAnchor, bow, arrowLength, overha
 </section>
 
 <section id="items" class="mod">
+<div class="ver" data-v="16" data-date="2026-12-12" data-code="0c36cb6+">
+<div class="eyebrow">LandForage.cs &middot; ItemPickup.cs &middot; ItemRecipes.cs &middot; HomeErrand.cs &middot; Pantry.cs</div>
+  <h2>Forage on the home ground, the errand&rsquo;s pick, and the pantry</h2><div class="changed"><b>What changed in v16</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v15 tab.</li></ul></div>
+  <p>Forage on the <a href="#home">home ground</a> rolls with the home seed. What she picks for the errand is kept out of the recipes and taken home.</p>
+  <ul>
+    <li>Each 12&nbsp;m cell rolls both its slots with one seed (<code>LandForage.CellSeed</code>), the home seed on the home ground. A pick is kept by the cell, the slot and that seed, so a home spot picked last trip is still picked.</li>
+    <li>Forage still grows only within 22&nbsp;m of her.</li>
+    <li><code>ItemPickup.PickedUp</code> fires only for a pick off the ground. The errand counts it.</li>
+    <li><code>ItemRecipes.Spare</code> leaves out what the errand keeps, so the herb recipe does not eat its flowers and bitterleaf.</li>
+    <li><code>Pantry.Shelf</code> holds what she takes home, for the session. Nothing cooks from it yet.</li>
+  </ul>
+</div>
 <div class="ver" data-v="15" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">LandForage.cs &middot; ItemPickup.cs &middot; ItemRecipes.cs &middot; PackStore.cs &middot; HomeErrand.cs &middot; Pantry.cs</div>
   <h2>Forage on the home ground, the errand&rsquo;s pick, and the pantry</h2><div class="changed"><b>What changed in v15</b><ul><li>Forage rolls each 12&nbsp;m cell with one seed (<code>LandForage.CellSeed</code>), which is the home seed on the home ground (<a href="#home">home v1</a>).</li><li>What was picked is kept by the cell, the slot and the seed.</li><li><code>ItemPickup.PickedUp</code> is an event for a pick off the ground.</li><li><code>ItemRecipes.Spare</code>: recipes mix only what the errand does not keep.</li><li>A pantry in the kitchen (<code>Pantry.Shelf</code>) holds what she takes home.</li></ul></div>
@@ -3759,6 +4206,18 @@ tip = surface &minus; out &middot; depth                           the item runs
 </section>
 
 <section id="fight" class="mod">
+<div class="ver" data-v="8" data-date="2026-12-12" data-code="034f45b+">
+<div class="eyebrow">FightStance.cs &middot; FightEngine.cs &middot; FightEngineTests.cs</div>
+  <h2>Left alone, the stance lets go</h2><div class="changed"><b>What changed in v8</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v7 tab.</li></ul></div>
+  <p>After a move she stays in the fighting stance. Left doing nothing for 5&nbsp;s, she lets it go, as when she walks off.</p>
+  <ul>
+    <li><b>Nothing:</b> no kick, dodge or emote playing, nothing pushed. An emote going round counts as something.</li>
+    <li>At 5&nbsp;s (<b>Relax</b>; 0 never) the pose fades out where she stands and she turns back square. The stance is forgotten until her next kick.</li>
+    <li>A blow that stuns her starts the count over, so she keeps the stance while a foe is at her.</li>
+    <li><b>If she walks off</b> and stops within 3&nbsp;m (<b>Stance Reach</b>), she takes it again and the count starts there.</li>
+  </ul>
+  <p><code>FightEngine.Idle</code> keeps the count. Not yet seen in Play.</p>
+</div>
 <div class="ver" data-v="7" data-date="2026-11-26" data-code="034f45b+">
 <div class="eyebrow">FightStance.cs &middot; FightEngine.cs &middot; FightEngineTests.cs</div>
   <h2>Left alone, the stance lets go</h2><div class="changed"><b>What changed in v7</b><ul><li><b>Five seconds doing nothing ends the stance.</b> Left in the stance after a move, with no kick, dodge or emote playing and nothing pushed, she lets it go after 5&nbsp;s (<b>Relax</b>; 0 never): the pose fades out where she stands and she turns back square, as when she walks off. The stance is then forgotten until her next kick, so she doesn&rsquo;t take it again where she stands.</li><li>A blow that stuns her starts the count over, so she stays in the stance while a foe is at her. An emote going round counts as doing something.</li><li>Walking off is as in v6: within 3&nbsp;m (<b>Stance Reach</b>) she takes the stance again as she stops, and the 5&nbsp;s count from there.</li></ul></div>
@@ -3820,6 +4279,31 @@ impulse = travel / |travel| &times; mass &times; closing &times; blowWeight (2.5
 </section>
 
 <section id="files" class="mod">
+<div class="ver" data-v="100" data-date="2026-12-12" data-code="c2c1a47">
+<div class="eyebrow">HomeBase.cs &middot; LandTrip.cs &middot; HomeWay.cs &middot; HomeErrand.cs &middot; LandGust.cs &middot; VegetationWind.cs &middot; the layers &middot; ten test files</div>
+  <h2>Files</h2><div class="changed"><b>What changed in v100</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v99 tab.</li><li><b>The wind home</b> (<a href="#sky">sky v7</a>): two new files, <code>Land/LandGust.cs</code> and <code>Land/VegetationWind.cs</code>, and four new test files. The sky, the fog on the land, the plants, the goblets&rsquo; clumps, the bowls&rsquo; mist and the steam changed for it.</li></ul></div>
+  <p>The files behind the home ground and its trips (<a href="#home">home</a>) and the gust home.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>File</th><th>Role</th></tr></thead>
+    <tbody>
+      <tr><td><code>Land/HomeBase.cs</code></td><td>New. Nanachi&rsquo;s home ground: seed 1, radius 400&nbsp;m, blend 128&nbsp;m</td></tr>
+      <tr><td><code>Land/LandTrip.cs</code></td><td>New. A trip: its seed, her start, the errand, her door</td></tr>
+      <tr><td><code>Land/HomeWay.cs</code></td><td>New. The way to the door on the HUD, the pillar of light</td></tr>
+      <tr><td><code>Items/HomeErrand.cs</code>, <code>Items/Pantry.cs</code></td><td>New. The errand (mushrooms, flowers, bitterleaf) and what came home</td></tr>
+      <tr><td><code>Land/LandGust.cs</code></td><td>New. The gust home: when, which way, how hard</td></tr>
+      <tr><td><code>Land/VegetationWind.cs</code></td><td>New. <code>VegetationCore.hlsl</code>&rsquo;s plant wind in C#, line for line</td></tr>
+      <tr><td><code>LandRecipe</code>, <code>LandSoil</code>, <code>Land</code>, <code>LandSpawn</code>, <code>LandNanachi</code>, <code>Travel</code>, every layer</td><td>The home ground mixed into the ground and each layer; her start round any point</td></tr>
+      <tr><td><code>LandMapHud</code>, <code>react/src</code></td><td>The radar&rsquo;s home pip, the errand and the way mark</td></tr>
+      <tr><td><code>LandSky</code>, <code>LandPanelCatalog</code>, <code>LandPanelTests</code></td><td>The gust&rsquo;s four knobs</td></tr>
+      <tr><td><code>LandSky</code>, <code>LandClouds</code>, <code>LandFogFluid</code>, <code>LandAir.hlsl</code></td><td>The fog on the land drifts and leans with the gust</td></tr>
+      <tr><td><code>LandVegetation</code>, <code>VegetationCore.hlsl</code>, <code>Vegetation.shader</code>, <code>FoliageLayer</code></td><td>The plants and the goblets&rsquo; clumps lean home in a gust</td></tr>
+      <tr><td><code>GobletFog</code>, <code>GobletSteam</code></td><td>The bowls&rsquo; mist drifts and the steam turns in a gust</td></tr>
+      <tr><td><code>HomeBaseTests</code>, <code>LandTripTests</code>, <code>HomeErrandTests</code></td><td>New. The home ground&rsquo;s weight and mix, a trip, the errand</td></tr>
+      <tr><td><code>HomeGroundGobletsTests</code>, <code>HomeGroundRocksTests</code>, <code>HomeGroundPlantsTests</code></td><td>New. Round her house each layer is the home seed&rsquo;s whatever the trip</td></tr>
+      <tr><td><code>LandGustTests</code>, <code>VegetationGustTests</code>, <code>LandFogGustTests</code>, <code>GobletGustTests</code></td><td>New. The gust (9 tests), the plants (9), the fog (6), the mist and steam (7)</td></tr>
+    </tbody>
+  </table></div>
+</div>
 <div class="ver" data-v="99" data-date="2026-12-11" data-code="0c36cb6+">
 <div class="eyebrow">HomeBase.cs &middot; LandTrip.cs &middot; HomeWay.cs &middot; HomeErrand.cs &middot; Pantry.cs &middot; LandRecipe.cs &middot; LandSoil.cs &middot; Land.cs &middot; LandSpawn.cs &middot; LandNanachi.cs &middot; Travel.cs &middot; the layers &middot; react/src &middot; six test files</div>
   <h2>Files</h2><div class="changed"><b>What changed in v99</b><ul><li>Nanachi&rsquo;s home ground, a new land every trip, and an errand home (<a href="#home">home v1</a>): five new files and six new test files.</li><li>Her start round any point and her door (<a href="#spawn">spawn v3</a>), and her door on the radar (<a href="#radar">radar v5</a>).</li><li>The home ground in every stamp (<a href="#pipeline">pipeline v3</a>), in the ground (<a href="#warp">warp v2</a>, <a href="#ponds">ponds v2</a>, <a href="#mesh">mesh v6</a>) and in every layer (<a href="#biomes">biomes v4</a>, <a href="#rocks">rocks v5</a>, <a href="#stems">stems v5</a>, <a href="#giants">giants v2</a>, <a href="#goblet">goblet v3</a>, <a href="#branches">branches v2</a>, <a href="#foliage">foliage v6</a>, <a href="#vegetation">vegetation v8</a>, <a href="#roots">roots v3</a>, <a href="#caves">caves v12</a>, <a href="#items">items v15</a>).</li></ul></div>
