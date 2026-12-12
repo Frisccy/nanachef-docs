@@ -20,4 +20,4 @@ These pages describe the game in its own repo, Frisccy/nanachef. A panel's `data
 
 ## How the site is served
 
-GitHub Pages serves this repo's `main` branch, from the root, at https://frisccy.github.io/nanachef-docs/. `.nojekyll` keeps Pages from running Jekyll, so every file goes out exactly as it is here: `index.html` is the front page and Markdown files go out as plain text. Keep links relative so they work both here and on the site.
+GitHub Pages serves this repo's `gh-pages` branch, from the root, at https://frisccy.github.io/nanachef-docs/. `gh-pages` is `main` pushed again: after pushing `main`, push it there too (`git push origin main:gh-pages`), and Pages builds the site in about a minute. `.nojekyll` keeps Pages from running Jekyll, so every file goes out exactly as it is here: `index.html` is the front page and Markdown files go out as plain text. Keep links relative so they work both here and on the site.
