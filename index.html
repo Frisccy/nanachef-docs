@@ -2663,6 +2663,12 @@ start = (cos angle &middot; r, sin angle &middot; r)</pre>
 </section>
 
 <section id="controls" class="mod">
+<div class="ver" data-v="27" data-date="2026-12-12" data-code="GAMECOMMIT">
+<div class="eyebrow">MobClimb.cs &middot; LandMapHud.cs &middot; Companion.cs &middot; PartySwitch.cs &middot; FightStance.cs &middot; FlyerFlock.cs &middot; copy.ts</div>
+  <h2>X by a flyer&rsquo;s head; Z&rsquo;s wheel and a held kick slow the world</h2><div class="changed"><b>What changed in v27</b><ul><li><b><kbd>X</kbd> on a flyer</b> takes its reins only by its head: on its neck or head, or within 0.35&nbsp;m of the collar (<b>Head Reach</b>). It gives them back anywhere. Further off it does nothing but say so in the console.</li><li><b>Its sheets:</b> <code>aboard</code> crawling (<kbd>W to its neck</kbd> Reach the reins), <code>mount</code> by its head (<kbd>X</kbd> Take the reins), <code>ride</code> on them. The sheet comes up by itself as she crawls to its head.</li><li><b>Hold <kbd>V</kbd> on a flyer:</b> a companion takes her hand beside her, if the flyer stands or one is already aboard (<a href="#companion">companions v17</a>).</li><li><b>Hold <kbd>Z</kbd>:</b> the wheel slows the world to a quarter.</li><li><b>Holding a kick</b> past 0.15&nbsp;s slows the world to 0.35 (<a href="#fight">fight v9</a>). Left click no longer kicks while the wheel is up.</li><li><b>Debug:</b> <kbd>P</kbd> sends the nearest flyer on its feet to peck at a plant. <kbd>=</kbd> lays every flock&rsquo;s loop round her for a turn or two, then each flies back to its own site.</li></ul></div>
+  <p>Everything else is as in v26.</p>
+  <p class="note">Not yet seen in Play.</p>
+</div>
 <div class="ver" data-v="26" data-date="2026-12-12" data-code="034f45b+">
 <div class="eyebrow">Emote.cs &middot; MenuPause.cs</div>
   <h2>U I O, J K L, M , . are emotes; the menu is Enter</h2><div class="changed"><b>What changed in v26</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v25 tab.</li></ul></div>
@@ -2979,6 +2985,12 @@ start = (cos angle &middot; r, sin angle &middot; r)</pre>
 </section>
 
 <section id="flyers" class="mod">
+<div class="ver" data-v="8" data-date="2026-12-12" data-code="GAMECOMMIT">
+<div class="eyebrow">FlyerFlock.cs &middot; Flyer.cs &middot; FlyerMath.cs &middot; FlyerGround.cs &middot; FlyerMotion.cs &middot; FlyerBody.cs &middot; MobClimb.cs</div>
+  <h2>Flocks on sites of their own, goblets in the way, and a while on foot</h2><div class="changed"><b>What changed in v8</b><ul><li><b>Sites.</b> A flock no longer follows Nanachi: it loops on a site fixed on the land, one to a cell of <b>Site Spacing</b> (128&nbsp;m, 154&nbsp;m for led flocks) at <b>Site Chance</b> (75%), rolled from the seed there, so the same place has the same flock all trip (<code>FlyerMath.SiteSeed</code>, <code>SitePlace</code>). Its loop is its least loop times 1 to <b>Site Grow</b> (1.6): 37 to 59&nbsp;m led. <code>FlyerFlock.SiteRules</code> is the biome hook (<b>Biome Chances</b>).</li><li><b>Drift.</b> Its points and middle swing slowly (<code>FlyerMath.Drift</code>), so a lap on they are about 0.3 of its radius off; <code>Relax</code> eases a turn too tight.</li><li><b>Height.</b> A route keeps over the ground and the woods&rsquo; crowns, not the goblets. <b>Among Share</b> (30%) of led flocks fly among the cups, at their clearance over the height three fifths of the goblets stand to; the rest, and every boid and giant flock, fly high (<code>RouteBand</code>).</li><li><b>Goblets in its way.</b> Each flyer looks <b>Sight Seconds</b> (4&nbsp;s) of its cruise ahead, acts after a reaction (0.3&nbsp;s half the time, 0.1 to 1.2&nbsp;s), and turns round or climbs over (<code>Flyer.Heed</code>). Seen late, its ball or a wing hits the wood: a crash, and a blow on the goblet (<code>Flyer.Touch</code>, <code>Clip</code>). Mist, a fright and Nanachi&rsquo;s weight slow it; now and then its mind wanders; a crash makes its flock alert for 30&nbsp;s.</li><li><b>On foot.</b> On the ground it stays 20 to 45&nbsp;s, roams on legs it checks and pecks at the plants Nanachi can pick (<code>FlyerGround</code>), and waits while she is near. More land near her while she is free, and a leader now and then comes down by her. One of a flock&rsquo;s own size will not take off from flat ground with her on it.</li><li><b>The reins only by its head.</b> Elsewhere she crawls, her hands on its skin; a collar shows where the reins are (<a href="#controls">controls v27</a>). Its head never swings round to her while she is on it.</li><li><b>Riders.</b> A companion beside her counts in its load (<a href="#companion">companions v17</a>).</li><li><b>Mocap.</b> Eleven slots (<code>FlyerSlots</code>), each an empty placeholder. Convo Writer keeps a prompt for each; nothing makes the motion yet.</li></ul></div>
+  <p>The flock instrument now flies a flock on its site, seeing, dodging and sometimes crashing. Among made-up goblets spaced as the land&rsquo;s, a led flock among the cups dodges about once a second and its leader falls far behind its place; at Sight Seconds 1 it crashes every minute. The v7 tab shows the old flock.</p>
+  <p class="note">Not yet seen in Play.</p>
+</div>
 <div class="ver" data-v="7" data-date="2026-12-12" data-code="c580915+">
 <div class="eyebrow">Flyer.cs &middot; FlyerFlock.cs &middot; GobletImpact.cs</div>
   <h2>A crash is a blow on the goblet, and a hard one kills</h2><div class="changed"><b>What changed in v7</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v6 tab.</li></ul></div>
@@ -3108,16 +3120,17 @@ bank  ≤ min(40°, acos(g·load / the most lift at this speed))</pre>
   <p class="cap">One flyer of the bat kind seen from its left, flown a physics step of 0.02&nbsp;s at a time by <code>FlyerMath.Aim</code>, <code>Spin</code>, <code>Turn</code> and <code>Air</code> and by <code>Flyer.Fly</code>&rsquo;s flap-gliding, as ported here. The amber dots on its track are each downstroke&rsquo;s peak. The strip under it is its height and each stroke&rsquo;s push over the last 8&nbsp;s. Ask for 0&nbsp;m/s and it stands up and hovers; ask for 8 and it flies and flap-glides; take the speed from 8 to 0 and it flares to a stop. With 30&nbsp;kg on it, it can no longer hover: asked to, it drops a few metres for speed and flies on at its cruise. Make it 1.8 (a flock&rsquo;s leader) and it hovers with Nanachi on it, at about 88% of its power. Under 0.754 it is a boid, lighter than Nanachi, beating quicker; at 3 and over, a giant bigger than a van, beating slower, that hovers with Nanachi and two companions on it. Double-click to start again.</p>
 </div>
 <div class="inst">
-  <canvas id="flock-canvas" width="560" height="340" aria-label="A flock of flyers, giant bats, going round a loop over goblets, seen from above"></canvas>
+  <canvas id="flock-canvas" width="560" height="340" aria-label="A flock of flyers, giant bats, going round the drifting loop of its own site among goblets, seeing them and getting past them or crashing, seen from above"></canvas>
   <div class="knobs">
     <div class="knob"><label for="kfk-count">Flyers</label><output id="ofk-count"></output><input type="range" id="kfk-count" min="3" max="8" step="1"></div>
-    <div class="knob"><label for="kfk-radius">Loop radius (m)</label><output id="ofk-radius"></output><input type="range" id="kfk-radius" min="14" max="34" step="1"></div>
-    <div class="knob"><label for="kfk-clear">Clearance (m)</label><output id="ofk-clear"></output><input type="range" id="kfk-clear" min="1" max="8" step="0.5"></div>
-    <div class="knob"><label for="kfk-seed">Goblets</label><output id="ofk-seed"></output><input type="range" id="kfk-seed" min="1" max="12" step="1"></div>
+    <div class="knob"><label for="kfk-high">Flies</label><output id="ofk-high"></output><input type="range" id="kfk-high" min="0" max="1" step="1"></div>
+    <div class="knob"><label for="kfk-sight">Sight Seconds</label><output id="ofk-sight"></output><input type="range" id="kfk-sight" min="1" max="6" step="0.5"></div>
+    <div class="knob"><label for="kfk-mist">Mist about it (1: whole)</label><output id="ofk-mist"></output><input type="range" id="kfk-mist" min="0" max="1" step="0.05"></div>
+    <div class="knob"><label for="kfk-seed">Site and goblets</label><output id="ofk-seed"></output><input type="range" id="kfk-seed" min="1" max="12" step="1"></div>
     <div class="knob"><label for="kfk-leader">Leader&rsquo;s scale (0: none)</label><output id="ofk-leader"></output><input type="range" id="kfk-leader" min="0" max="4" step="0.1"></div>
     <p class="readout" id="kfk-read"></p>
   </div>
-  <p class="cap">A flock from above, stepped as <code>FlyerFlock</code> steps it, over goblets of made-up heights (the tallest labelled). The dashed line is the loop, with each point&rsquo;s height beside it. The amber ring goes round it, and a cross marks each flyer&rsquo;s place. Each flyer flies on its own wings as above, and its wings look shorter as they rise over its back. Make the loop tight or the flock big, and watch them bank, crowd and spread out again. With a leader (drawn in amber) the flock goes at 0.9 of the leader&rsquo;s cruise, the amber ring waits for the leader, and the others take the places behind it. The loop is the radius set here times the root of the biggest flyer&rsquo;s scale, and at least four of its tightest turns at the flock&rsquo;s pace; it runs the clearance set here times that root over the goblets, and at least as high as its wingtip dips in its steepest bank. Make the leader 3 to see a giant lead. This flock skims, at its clearance over the goblets and over the woods&rsquo; crowns (14&nbsp;m over the flat ground here).</p>
+  <p class="cap">A flock from above on its own site, stepped as <code>FlyerFlock</code> steps it, among goblets of made-up heights (the tallest labelled; dark where their wood reaches the heights it flies at, by its wings&rsquo; reach). The small cross is the site&rsquo;s middle and the faint line its loop as laid; the dashed line is the loop as it drifts (<code>FlyerMath.Drift</code>, eased by <code>Relax</code>), each point&rsquo;s height beside it. The amber ring goes round it, and a cross marks each flyer&rsquo;s place. Each flyer looks ahead for the goblets in its way (<code>Flyer.Heed</code>): ringed in amber once it has seen one and until it acts (<code>FlyerMath.ReactDelay</code>), in dots while its mind is elsewhere, red while it gets past one, round it or over it (<code>DodgeFor</code>, <code>Dodging</code>). Its ball and its wings are read against the wood (<code>Touch</code>, <code>Clip</code>): a red dot where a wing clipped it and it lurched, a cross where it crashed (red: the hit killed it). In the game a crashed flyer that lives gets up and flies back to its place; here it is gone, and the flock makes up its number, never in a goblet&rsquo;s way. Fewer Sight Seconds or more mist bring more crashes (at 1&nbsp;s about one a minute); a crash makes the flock alert for 30&nbsp;s. A leader of 2 or more makes the flock fly high, over all but the tallest. Double-click to start again.</p>
 </div>
 </section>
 
@@ -3178,6 +3191,12 @@ lands at  &radic;(down&sup2; + 2 &middot; g &middot; drop)
 </section>
 
 <section id="companion" class="mod">
+<div class="ver" data-v="17" data-date="2026-12-12" data-code="GAMECOMMIT">
+<div class="eyebrow">Companion.cs &middot; CompanionMath.cs &middot; CompanionSkin.cs &middot; CompanionCling.cs &middot; PartySwitch.cs &middot; GameSpeed.cs</div>
+  <h2>Onto her back by itself, hand in hand on a flyer, and a wheel that slows time</h2><div class="changed"><b>What changed in v17</b><ul><li><b>Onto her back by itself.</b> As her rope takes her up a goblet, the nearest free companion within 4&nbsp;m climbs onto her back (<code>BackPick</code>), waiting 0.6&nbsp;m behind her while she stands tethered. Out of reach for 5&nbsp;s, or further off, it takes its own rope.</li><li><b>Hand in hand on a flyer.</b> Holding her hand as she takes hold of a flyer, it takes hold of the skin beside her, about 0.84&nbsp;m off, and they reach for each other&rsquo;s hands (<code>Doing.Cling</code>, <code>CompanionSkin</code>). With the reins in her hands it rides behind her as a passenger. Only on a flyer that carries two (<a href="#flyers">flyers v8</a>).</li><li><b><kbd>V</kbd> on a standing flyer</b> brings the nearest one over to climb on beside her. In the air nobody can come.</li><li><b>The wheel slows time.</b> Up, the world eases to a quarter of full speed over 0.2&nbsp;s and the view&rsquo;s edges darken; let go, back over 0.35&nbsp;s, or at once for a switch (<code>PartySwitch</code>).</li></ul></div>
+  <p><code>GameSpeed</code> is now the one writer of the game&rsquo;s speed. The wheel and a held kick (<a href="#fight">fight v9</a>) each ask it, and the slowest wins. The physics step shrinks with the speed, so it still runs 50 steps a real second. The wheel, the look and the HUD keep real time.</p>
+  <p class="note">Not yet seen in Play.</p>
+</div>
 <div class="ver" data-v="16" data-date="2026-12-12" data-code="034f45b+">
 <div class="eyebrow">Companion.cs &middot; CompanionMath.cs</div>
   <h2>A bigger party spreads out, and each sees the player go in its own time</h2><div class="changed"><b>What changed in v16</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v15 tab.</li></ul></div>
@@ -4209,6 +4228,12 @@ tip = surface &minus; out &middot; depth                           the item runs
 </section>
 
 <section id="fight" class="mod">
+<div class="ver" data-v="9" data-date="2026-12-12" data-code="GAMECOMMIT">
+<div class="eyebrow">FightStance.cs &middot; FightEngine.cs &middot; GameSpeed.cs &middot; CinemaHitBob.cs &middot; FightEngineTests.cs</div>
+  <h2>A held kick slows the world</h2><div class="changed"><b>What changed in v9</b><ul><li><b>Slow motion.</b> Held past 0.15&nbsp;s (<b>Fight Slow After</b>), the world eases to 0.35 of full speed (<b>Fight Slow</b>) over 0.12&nbsp;s. A tap never slows it.</li><li><b>She keeps real time.</b> Her wind-up, her turn to the foe and the charge go on the real clock, so a full charge still takes 2&nbsp;s while the world goes on 0.85&nbsp;s (<code>FightEngine.PlayTo</code>).</li><li><b>No harder for it.</b> Anything her leg meets as it winds up is hit no harder than at full speed (<code>FightEngine.WindPower</code>).</li><li><b>Back to speed</b> over 0.15&nbsp;s once the kick goes, or she is stunned, dodges or leaves the fight; at once for the menu, a cutscene or a conversation.</li></ul></div>
+  <p>It asks <code>GameSpeed</code> for its slow motion as the switch wheel does, and the slowest ask wins (<a href="#companion">companions v17</a>). The stance is not taken again by itself while the wheel is up.</p>
+  <p class="note">Not yet seen in Play.</p>
+</div>
 <div class="ver" data-v="8" data-date="2026-12-12" data-code="034f45b+">
 <div class="eyebrow">FightStance.cs &middot; FightEngine.cs &middot; FightEngineTests.cs</div>
   <h2>Left alone, the stance lets go</h2><div class="changed"><b>What changed in v8</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v7 tab.</li></ul></div>
@@ -10250,7 +10275,7 @@ function climbRows(s, spacing, handAbove, footAbove, rows) {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw); else draw();
 })();
 
-/* ---------- FlyerMath.cs, line for line, and FlyerKind.cs: a flyer's flight, its kind's numbers, its flock and its loop, on Unity's Vector3 and Quaternion ---------- */
+/* ---------- FlyerMath.cs, line for line, and FlyerKind.cs: a flyer's flight, its kind's numbers, its flock, its loop, its site and its drift, and the goblets in its way, on Unity's Vector3 and Quaternion ---------- */
 const FlyerMath = (() => {
   const Deg2Rad = Math.PI / 180, Rad2Deg = 180 / Math.PI;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, clamp01 = v => clamp(v, 0, 1);
@@ -10586,11 +10611,21 @@ const FlyerMath = (() => {
   const Rideable = (w, riderKg) => Math.max(0, riderKg) <= (CarryMost - 1) * w.mass;
   const WingDip = (span, bankMost) => span * (0.5 * Math.sin(clamp(bankMost, 0, 90) * Deg2Rad) + DipMargin);
   const TurnRadius = (speed, bankMost) => speed * speed / (Gravity * Math.tan(clamp(bankMost, 1, 80) * Deg2Rad));
+  function StrokeDip(span, bank, flap) {
+    const under = Math.max(0, -Raise(Down, flap, 0));
+    return span * (0.5 * Math.sin(clamp(Math.abs(bank) + under, 0, 90) * Deg2Rad) + DipMargin);
+  }
   function RouteOver(low, high, lowShare, skim, height, soars) {
     if (skim < lowShare) return low;
     let t = clamp01(height);
     t = soars ? Math.sqrt(t) : t * t;
     return lerp(low, Math.max(low, high), t);
+  }
+  const AmongLips = 0.6, HighLips = 0.9;
+  function RouteBand(low, high, amongShare, among, height, soars, out) {
+    if (!soars && among < amongShare) { out.lips = AmongLips; return low; }
+    out.lips = HighLips;
+    return RouteOver(low, high, 0, 1, height, soars);
   }
 
   // The loop
@@ -10610,13 +10645,264 @@ const FlyerMath = (() => {
   const LoopStep = (points, u) => Math.max(0.01, OnLoop(points, u + 0.05).sub(OnLoop(points, u - 0.05)).magnitude / 0.1);
   function Loop(centre, radius, count, seed) {
     count = Math.max(3, count);
-    const points = [], turn = Unit(seed, 7) * 2 * Math.PI;
-    for (let i = 0; i < count; i++) {
-      const a = turn + (i + (Unit(seed, i * 3 + 11) - 0.5) * 0.4) / count * 2 * Math.PI;
-      const r = radius * (0.8 + 0.4 * Unit(seed, i * 3 + 12));
-      points.push(centre.add(new V3(Math.cos(a), 0, Math.sin(a)).mul(r)));
-    }
+    const angles = new Array(count), radii = new Array(count);
+    LoopShape(radius, seed, angles, radii);
+    const points = [];
+    for (let i = 0; i < count; i++) points.push(centre.add(new V3(Math.cos(angles[i]), 0, Math.sin(angles[i])).mul(radii[i])));
     return points;
+  }
+  function LoopShape(radius, seed, angles, radii) {
+    const count = angles.length, turn = Unit(seed, 7) * 2 * Math.PI;
+    for (let i = 0; i < count; i++) {
+      angles[i] = turn + (i + (Unit(seed, i * 3 + 11) - 0.5) * 0.4) / count * 2 * Math.PI;
+      radii[i] = radius * (0.8 + 0.4 * Unit(seed, i * 3 + 12));
+    }
+  }
+
+  // The loop drifting
+  const DriftRound = 0.25, DriftOut = 0.18, DriftMiddle = 0.2, DriftSlowest = 1 / 110, DriftQuickest = 1 / 45;
+  const DriftSecond = 1.618034, DriftSalt = 301, RiseSalt = 401;
+  function Wander(seed, salt, t) {
+    const f = lerp(DriftSlowest, DriftQuickest, Unit(seed, salt));
+    const a = Unit(seed, salt + 1) * 2 * Math.PI;
+    const b = Unit(seed, salt + 2) * 2 * Math.PI;
+    const w = 2 * Math.PI * f * t;
+    return 0.6 * Math.sin(w + a) + 0.4 * Math.sin(w * DriftSecond + b);
+  }
+  function Drift(centre, radius, angles, radii, seed, t, into) {
+    const n = angles.length;
+    const cx = centre.x + DriftMiddle * radius * Wander(seed, DriftSalt, t);
+    const cz = centre.z + DriftMiddle * radius * Wander(seed, DriftSalt + 3, t);
+    const gap = 2 * Math.PI / Math.max(n, 1);
+    for (let i = 0; i < n; i++) {
+      const salt = DriftSalt + 6 + i * 6;
+      const a = angles[i] + DriftRound * gap * Wander(seed, salt, t);
+      const r = radii[i] * (1 + DriftOut * Wander(seed, salt + 3, t));
+      into[i] = new V3(cx + Math.cos(a) * r, centre.y, cz + Math.sin(a) * r);
+    }
+  }
+  const Rise = (seed, i, t) => Wander(seed, RiseSalt + i * 3, t);
+  function Circumradius(a, b, c) {
+    const abx = b.x - a.x, abz = b.z - a.z, bcx = c.x - b.x, bcz = c.z - b.z, cax = a.x - c.x, caz = a.z - c.z;
+    const cross = Math.abs(abx * bcz - abz * bcx);
+    if (cross < 1e-6) return Infinity;
+    return Math.sqrt((abx * abx + abz * abz) * (bcx * bcx + bcz * bcz) * (cax * cax + caz * caz)) / (2 * cross);
+  }
+  const RelaxPasses = 16;
+  function Relax(points, least) {
+    const n = points.length;
+    if (n < 3) return;
+    for (let pass = 0; pass < RelaxPasses; pass++) {
+      let eased = false;
+      for (let i = 0; i < n; i++) {
+        const prev = points[(i + n - 1) % n], next = points[(i + 1) % n];
+        if (Circumradius(prev, points[i], next) >= least) continue;
+        const p = points[i];
+        points[i] = new V3((p.x + (prev.x + next.x) * 0.5) * 0.5, p.y, (p.z + (prev.z + next.z) * 0.5) * 0.5);
+        eased = true;
+      }
+      if (!eased) return;
+    }
+  }
+  const RouteHeight = (floor, band, over, clear, cap) => Math.max(floor + clear, Math.min(Math.max(floor, band) + over, cap));
+  function Slopes(loop, slope) {
+    const n = loop.length;
+    for (let pass = 0; pass < n; pass++) {
+      for (let i = 0; i < n; i++) {
+        const next = loop[(i + 1) % n];
+        const most = slope * Math.hypot(next.x - loop[i].x, next.z - loop[i].z);
+        loop[i].y = Math.max(loop[i].y, next.y - most);
+        loop[(i + 1) % n].y = Math.max(next.y, loop[i].y - most);
+      }
+    }
+  }
+
+  // Sites
+  const SiteFill = 1.3, SiteHere = 1001, SiteAcross = 1002, SiteAlong = 1003, SiteWide = 1004;
+  function SiteSeed(cellSeed, x, z, salt) {                            // uint arithmetic, wrapped
+    let h = (Math.imul(cellSeed >>> 0, 0x9E3779B1) + Math.imul(salt >>> 0, 0x85EBCA77)) >>> 0;
+    h = Math.imul((h ^ Math.imul(x >>> 0, 0xC2B2AE3D)) >>> 0, 0x27D4EB2F) >>> 0;
+    h = (h ^ (h >>> 15)) >>> 0;
+    h = Math.imul((h ^ Math.imul(z >>> 0, 0x165667B1)) >>> 0, 0x9E3779B1) >>> 0;
+    h = (h ^ (h >>> 13)) >>> 0;
+    return h;
+  }
+  const CellOf = (at, cell) => Math.floor(at / Math.max(cell, 1e-3) + 0.5);
+  const SiteCell = (spacing, grow, radius) => Math.max(spacing, 2 * SiteFill * Math.max(1, grow) * radius);
+  function SitePlace(seed, x, z, cell, least, most, out) {
+    out.radius = lerp(least, Math.max(least, most), Unit(seed, SiteWide));
+    const room = Math.max(0, cell * 0.5 - SiteFill * out.radius);
+    out.centre = { x: x * cell + (2 * Unit(seed, SiteAcross) - 1) * room, y: z * cell + (2 * Unit(seed, SiteAlong) - 1) * room };
+  }
+  const Occupied = (seed, chance) => Unit(seed, SiteHere) < chance;
+
+  // The goblets in its way
+  const WingWide = 0.55, CupFrom = 0.35;
+  function WoodOf(foot, neckR, outerR, flareBottom, cupBottom, length, branch, cut) {
+    const top = cut > 0 ? Math.min(cut, length) : length;
+    const low = branch ? flareBottom : 0;
+    return {
+      x: foot.x, z: foot.z,
+      neckR, neckLow: foot.y + low, neckTop: foot.y + Math.max(low, Math.min(flareBottom, top)),
+      cupR: outerR, cupLow: foot.y + flareBottom + CupFrom * Math.max(0, cupBottom - flareBottom), top: foot.y + top,
+    };
+  }
+  function Meets(g, p, v, most, wide, tall, out) {
+    out.cup = false;
+    let t = Infinity;
+    if (g.neckTop > g.neckLow) t = Cylinder(g.x, g.z, g.neckR + wide, g.neckLow - tall, g.neckTop + tall, p, v, most);
+    if (g.top > g.cupLow) {
+      const c = Cylinder(g.x, g.z, g.cupR + wide, g.cupLow - tall, g.top + tall, p, v, most);
+      if (c < t) { t = c; out.cup = true; }
+    }
+    return t;
+  }
+  function InWood(g, p, wide, tall) {
+    const dx = p.x - g.x, dz = p.z - g.z, d = dx * dx + dz * dz, neck = g.neckR + wide, cup = g.cupR + wide;
+    if (g.neckTop > g.neckLow && d <= neck * neck && p.y >= g.neckLow - tall && p.y <= g.neckTop + tall) return true;
+    return g.top > g.cupLow && d <= cup * cup && p.y >= g.cupLow - tall && p.y <= g.top + tall;
+  }
+  function Cylinder(x, z, radius, low, high, p, v, most) {
+    const dx = p.x - x, dz = p.z - z;
+    const a = v.x * v.x + v.z * v.z, b = 2 * (dx * v.x + dz * v.z), c = dx * dx + dz * dz - radius * radius;
+    if (c <= 0 && b >= 0 && a > 1e-8) return Infinity;
+    let t0, t1;
+    if (a < 1e-8) {
+      if (c > 0) return Infinity;
+      t0 = 0; t1 = most;
+    } else {
+      const disc = b * b - 4 * a * c;
+      if (disc < 0) return Infinity;
+      const s = Math.sqrt(disc);
+      t0 = (-b - s) / (2 * a); t1 = (-b + s) / (2 * a);
+    }
+    t0 = Math.max(t0, 0); t1 = Math.min(t1, most);
+    if (t0 > t1) return Infinity;
+    // Inside it round from t0 to t1: and within its heights then?
+    if (Math.abs(v.y) < 1e-6) return p.y >= low && p.y <= high ? t0 : Infinity;
+    const ya = (low - p.y) / v.y, yb = (high - p.y) / v.y;
+    const from = Math.max(t0, Math.min(ya, yb)), to = Math.min(t1, Math.max(ya, yb));
+    return from <= to ? from : Infinity;
+  }
+  const ArcChords = 3;
+  function MeetsArc(g, p, v, spin, most, wide, tall, out) {
+    out.cup = false;
+    const step = most / ArcChords;
+    let at = p;
+    for (let k = 0; k < ArcChords; k++) {
+      const way = Q.angleAxis(spin * (k + 0.5) * step * Rad2Deg, V3.up).rot(v);
+      const t = Meets(g, at, way, step, wide, tall, out);
+      if (t < Infinity) return k * step + t;
+      at = at.add(way.mul(step));
+    }
+    return Infinity;
+  }
+  const FogSlow = 0.5, FogBlind = 0.35, LadenSlow = 1.25, StartleSlow = 1.8, StartleSight = 0.8, StartleLapse = 3, GustSlow = 0.3;
+  const NervesMost = 2.5, SightLeast = 0.6, AlertQuick = 0.7;
+  function Nerve(fog, laden, startled, gust, leader, alert) {
+    fog = clamp01(fog);
+    let delay = (1 + FogSlow * fog) * (laden ? LadenSlow : 1) * (startled ? StartleSlow : 1) * (1 + GustSlow * Math.max(0, gust));
+    let sight = (1 - FogBlind * fog) * (startled ? StartleSight : 1);
+    let lapse = startled ? StartleLapse : 1;
+    delay = Math.min(delay, NervesMost);
+    sight = Math.max(sight, SightLeast);
+    if (leader) {
+      delay = 1 + (delay - 1) * 0.5;
+      sight = 1 - (1 - sight) * 0.5;
+      lapse = 1 + (lapse - 1) * 0.5;
+    }
+    if (alert) { delay *= AlertQuick; lapse = 0; }
+    return { delay, sight, lapse };
+  }
+  const ReactMedian = 0.3, ReactSpread = 0.35, ReactLeast = 0.1, ReactMost = 1.2;
+  function ReactDelay(roll, slow, nerves) {
+    const u = clamp(roll, 1e-4, 1 - 1e-4);
+    // A logistic as wide as a unit normal: √3 / π.
+    const z = Math.log(u / (1 - u)) * 0.5513289;
+    const s = Math.max(slow, 0.05);
+    return clamp(ReactMedian * s * Math.max(0, nerves) * Math.exp(ReactSpread * z), ReactLeast * s, ReactMost * s);
+  }
+  // Sight: { seen, at (x, y: its axis's world x and z), reactAt, last }
+  const Seeing = { Nothing: 0, Saw: 1, Same: 2 }, SeenGrace = 0.2;
+  function See(sight, ahead, first, now, lapsing) {
+    if (!ahead) {
+      if (sight.seen && now - sight.last > SeenGrace) sight.seen = false;
+      return Seeing.Nothing;
+    }
+    sight.last = now;
+    const ox = sight.at.x - first.x, oy = sight.at.y - first.y, other = ox * ox + oy * oy > 1e-4;
+    if (sight.seen && !other) return Seeing.Same;
+    if (lapsing) return Seeing.Nothing;
+    sight.at = { x: first.x, y: first.y };
+    if (sight.seen) return Seeing.Same;
+    sight.seen = true;
+    return Seeing.Saw;
+  }
+  const ClimbOver = 0.5;
+  function DodgeFor(p, v, g, cup, wide, tall, t, climbMost) {
+    const ahead = FlatDir(v, V3.forward);
+    const to = new V3(g.x - p.x, 0, g.z - p.z);
+    const dist = to.magnitude;
+    const radius = (cup ? g.cupR : g.neckR) + wide;
+    const bearing = dist > 1e-4 ? V3.signedAngle(ahead, to, V3.up) : 0;
+    const tangent = dist > radius ? Math.asin(radius / dist) * Rad2Deg : 90;
+    // Its axis to the right of its way: it turns left past it; to the left or dead ahead, right. The side that turns it least.
+    const side = bearing > 0 ? -1 : 1;
+    const turn = Math.abs(bearing + side * tangent);
+    const dodge = { side, radius, over: -Infinity };
+    if (!cup) return dodge;
+    const over = g.top + tall + ClimbOver;
+    const across = Math.max(Math.hypot(v.x, v.z) * Math.max(t, 0.05), 0.1);
+    const climb = Math.atan2(over - p.y, across) * Rad2Deg;
+    if (climb > climbMost) return dodge;
+    dodge.over = over;
+    if (climb <= turn) dodge.side = 0;
+    return dodge;
+  }
+  function Dodging(p, v, want, g, dodge, least) {
+    const ahead = FlatDir(v, FlatDir(want, V3.forward));
+    const to = new V3(g.x - p.x, 0, g.z - p.z);
+    const dist = to.magnitude;
+    let flat;
+    if (dodge.side !== 0 && dist > 1e-4 && V3.dot(to, ahead) > 0) {
+      const tangent = dist > dodge.radius ? Math.asin(dodge.radius / dist) * Rad2Deg : 90;
+      flat = Q.angleAxis(dodge.side * tangent, V3.up).rot(to.div(dist)).mul(least);
+    } else if (dodge.side !== 0) {
+      flat = ahead.mul(least);
+    } else {
+      flat = ahead.mul(Math.max(least, Math.hypot(want.x, want.z)));
+    }
+    const asked = new V3(flat.x, want.y, flat.z);
+    if (dodge.over > -Infinity) {
+      const speed = Math.max(Math.hypot(v.x, v.z), 1);
+      const time = Math.max(0.25, (dist - dodge.radius) / speed);
+      asked.y = Math.max(asked.y, (dodge.over - p.y) / time);
+    }
+    return asked;
+  }
+  function Passed(p, v, g) {
+    const to = new V3(g.x - p.x, 0, g.z - p.z);
+    return V3.dot(to, FlatDir(v, V3.forward)) < -g.cupR;
+  }
+  function WingTip(beat, flap, hover, side, reach) {
+    const x = side >= 0 ? 1 : -1;
+    const stroke = Q.angleAxis(x * Raise(beat, flap, hover), V3.forward).mul(Q.angleAxis(-x * Sweep(beat, flap, hover), V3.up));
+    return stroke.rot(new V3(x, 0, 0)).mul(Math.max(0, reach) * Open(beat, flap));
+  }
+  function WingPoint(middle, turn, beat, flap, hover, side, shoulder, reach, along) {
+    const x = side >= 0 ? 1 : -1;
+    return middle.add(turn.rot(new V3(x * shoulder, 0, 0).add(WingTip(beat, flap, hover, x, reach).mul(clamp01(along)))));
+  }
+  // Depth(point, axis, radius) and Depth(point, axis, radius, inner): a cup's wall over its bowl, the air in the bowl no wood
+  function Depth(point, axis, radius, inner) {
+    const d = Math.hypot(point.x - axis.x, point.z - axis.z);
+    return inner !== undefined && inner > 0 ? Math.min(radius - d, d - inner) : radius - d;
+  }
+  const Clip = { None: 0, Lurch: 1, Crash: 2 }, ClipInto = 0.6, ClipDeep = 0.25;
+  function Strike(depth, into, halfSpan, crashSpeed) {
+    if (depth <= 0) return Clip.None;
+    if (into > ClipInto * crashSpeed || depth > ClipDeep * halfSpan) return Clip.Crash;
+    return Clip.Lurch;
   }
 
   // Helpers
@@ -10637,10 +10923,13 @@ const FlyerMath = (() => {
   return { V3, Q, Deg2Rad, Rad2Deg, Gravity, ReferenceSpan, Slow, Down, MeanPush, Stroke, Push, Open, Raise, Sweep, BeatHz, StrokeWay,
     FlyerKind, Wings, Air, Aim, Hoverable, Upright, Spin, Turn, FlockDefault, Slot, Steer, SteerSpans, OverFloor, OnLoop, LoopStep, Loop, Ramp, FlatDir, Unit,
     LeadAhead, LeadSlot, FlockLeader, ReinLeast, Throttle, LookUp, Level, Rein, Hold, UnderCeiling, RideCeiling,
-    CarryMost, Rideable, WingDip, TurnRadius, RouteOver };
+    CarryMost, Rideable, WingDip, StrokeDip, TurnRadius, RouteOver, AmongLips, HighLips, RouteBand,
+    LoopShape, Wander, Drift, Rise, Circumradius, Relax, RouteHeight, Slopes, SiteFill, SiteSeed, CellOf, SiteCell, SitePlace, Occupied,
+    WingWide, WoodOf, Meets, InWood, MeetsArc, Nerve, ReactMedian, ReactLeast, ReactMost, ReactDelay, Seeing, SeenGrace, See,
+    DodgeFor, Dodging, Passed, WingTip, WingPoint, Depth, Clip, ClipInto, ClipDeep, Strike };
 })();
 
-/* ---------- Flyer.cs: a step in the air (Fly) and its flap-gliding (Beat); its walk ball in the air (MobMover) ---------- */
+/* ---------- Flyer.cs: a step in the air (Fly) and its flap-gliding (Beat); its walk ball in the air (MobMover); the goblets in its way (Heed, Ahead), and what its ball and wings meet in their wood (Touch, Clip) ---------- */
 const FlyerStep = (() => {
   const { V3, Q, Gravity } = FlyerMath, F = FlyerMath;
   const BurstBelow = 0.3, BurstAbove = 0.45, BurstPower = 0.5, BurstDebt = 0.15, FlapEase = 4;
@@ -10648,7 +10937,8 @@ const FlyerStep = (() => {
   function body(p, v, scale, burden, kind = F.FlyerKind.Default) {
     const w = F.Wings.Of(kind, scale);
     return { p, v, turn: Q.lookRotation(F.FlatDir(v, V3.forward), V3.up), spin: V3.zero, w, slow: F.Slow(scale), scale,
-      burden, beat: Math.random(), flap: 0, power: 0, asked: 0, hover: 0, bank: 0, fold: 0, attack: 0, debt: 0, bursting: false, steady: false };
+      burden, beat: Math.random(), flap: 0, power: 0, asked: 0, hover: 0, bank: 0, fold: 0, attack: 0, debt: 0, bursting: false, steady: false,
+      sight: { seen: false, at: { x: 0, y: 0 }, reactAt: 0, last: 0 }, dodging: false, dodge: null, past: null, dodgeBy: 0, lapseUntil: -1, startledUntil: -1, clipFrom: 0 };
   }
   function Beat(b, asked, dt) {
     asked = Math.max(0, asked);
@@ -10680,7 +10970,132 @@ const FlyerStep = (() => {
     b.p = b.p.add(b.v.mul(dt));
     b.load = load;
   }
-  return { body, Fly };
+
+  // Heed and Ahead: the goblets in its way, flying with its flock
+  const LapseChance = 0.004, LeaderLapse = 0.0015, LapseLeast = 1, LapseMost = 2, DodgeLonger = 2;
+  const Heeding = { Nothing: 0, Saw: 1, Dodged: 2 };
+  const NoWood = { x: 0, z: 0, neckR: 0, neckLow: 0, neckTop: 0, cupR: 0, cupLow: 0, top: 0 };   // default(FlyerMath.Wood)
+  function Heed(b, want, woods, least, sightSeconds, leads, alert, fog, now, dt) {
+    const p = b.p, v = b.v, span = F.ReferenceSpan * b.scale;
+    const wide = F.WingWide * span + Radius(b.scale);
+    if (b.dodging) {
+      if (!F.Passed(p, v, b.past) && now <= b.dodgeBy) return { want: F.Dodging(p, v, want, b.past, b.dodge, least), heed: Heeding.Nothing };
+      b.dodging = false;
+    }
+    const nerves = F.Nerve(fog, b.burden > 0, now < b.startledUntil, 0, leads, alert);
+    // Its mind elsewhere a moment, now and then: nothing new is seen until it is back.
+    let lapsing = now < b.lapseUntil;
+    if (!lapsing && nerves.lapse > 0 && Math.random() < (leads ? LeaderLapse : LapseChance) * nerves.lapse * dt) {
+      b.lapseUntil = now + (LapseLeast + Math.random() * (LapseMost - LapseLeast)) * b.slow;
+      lapsing = true;
+    }
+    const tall = F.StrokeDip(span, b.w.bankMost, 1), out = {};
+    const t = Ahead(b, p, v, woods, sightSeconds * b.w.cruise * nerves.sight, wide, tall, out);
+    const ahead = t !== Infinity;
+    const seeing = F.See(b.sight, ahead, { x: out.first.x, y: out.first.z }, now, lapsing);
+    if (seeing === F.Seeing.Nothing) return { want, heed: Heeding.Nothing };
+    let heed = Heeding.Nothing;
+    if (seeing === F.Seeing.Saw) {
+      b.sight.reactAt = now + F.ReactDelay(Math.random(), b.slow, nerves.delay);
+      heed = Heeding.Saw;
+    }
+    if (now < b.sight.reactAt) return { want, heed };
+    // It acts: round it or over it, kept to until it is past.
+    b.dodge = F.DodgeFor(p, v, out.first, out.cup, wide, tall, t, b.w.climbMost);
+    b.past = out.first;
+    b.dodging = true;
+    b.dodgeBy = now + t + DodgeLonger * b.slow;
+    b.sight.seen = false;
+    return { want: F.Dodging(p, v, want, b.past, b.dodge, least), heed: Heeding.Dodged };
+  }
+  function Ahead(b, p, v, woods, sight, wide, tall, out) {
+    out.first = NoWood; out.cup = false;
+    let best = Infinity;
+    const speed = v.magnitude;
+    if (!woods || speed < 0.5) return best;
+    const most = sight / speed;
+    const spin = Gravity * Math.tan(clamp(b.bank, -80, 80) * F.Deg2Rad) / speed;
+    // The heights its way goes through within its sight, along the way or the arc alike: a goblet wholly under or over
+    // them it never meets.
+    const lowest = p.y + Math.min(0, v.y * most), highest = p.y + Math.max(0, v.y * most);
+    for (let i = 0; i < woods.length; i++) {
+      const g = woods[i], dx = g.x - p.x, dz = g.z - p.z, reach = sight + g.cupR + wide;
+      if (dx * dx + dz * dz > reach * reach
+        || lowest > Math.max(g.top, g.neckTop) + tall || highest < Math.min(g.neckLow, g.cupLow) - tall) continue;
+      const m = {}, a = {};
+      let t = F.Meets(g, p, v, most, wide, tall, m), c = m.cup;
+      const ta = F.MeetsArc(g, p, v, spin, most, wide, tall, a);
+      if (ta < t) { t = ta; c = a.cup; }
+      if (t < best) { best = t; out.first = g; out.cup = c; }
+    }
+    return best;
+  }
+
+  // Touch and Clip: what its ball and its wings meet in a goblet's wood. A hit hard enough for its size kills it
+  // (GobletImpact.Kills).
+  const CrashSpeed = 5.5, KillSpeed = 11, ClipLoss = 0.2, LurchYaw = 1.5, ClipEvery = 0.3;
+  const Radius = scale => 0.045 * F.ReferenceSpan * scale;               // FlyerFlock.Body: its walk ball
+  const Kills = (speed, scale) => speed >= KillSpeed * Math.sqrt(Math.max(scale, 0.05));
+  // The walk ball against the goblets (MobMover reads them from their numbers; a stand-in here: their wall from outside,
+  // their lip from over it, a cup's bowl air), pushed out of the wood: the speed it lost to it.
+  function Wall(b, near) {
+    const r = Radius(b.scale);
+    let lost = V3.zero;
+    for (const g of near) {
+      const y = b.p.y - g.foot.y, dx = b.p.x - g.foot.x, dz = b.p.z - g.foot.z, d = Math.hypot(dx, dz);
+      if (y + r < 0 || y - r > g.shape.length || d > g.shape.outerR + r) continue;
+      const h = clamp(y, 0, g.shape.length);
+      if (h > g.shape.cavityFloor && d < g.shape.innerR - r) continue;
+      const out = g.shape.OuterRadius(h) + r;
+      if (d >= out) continue;
+      const over = y > g.shape.length, n = over ? V3.up : d > 1e-4 ? new V3(dx / d, 0, dz / d) : V3.forward;
+      const into = Math.max(0, -V3.dot(b.v, n));
+      b.p = over ? new V3(b.p.x, g.foot.y + g.shape.length + r, b.p.z) : new V3(g.foot.x + n.x * out, b.p.y, g.foot.z + n.z * out);
+      b.v = b.v.add(n.mul(into));
+      lost = lost.sub(n.mul(into));
+    }
+    return lost;
+  }
+  // Touch: a touch that takes more than its crash speed off it is a crash.
+  function Touch(b, lost) {
+    const hit = lost.magnitude;
+    return hit > CrashSpeed * b.slow ? { hit, dead: Kills(hit, b.scale) } : null;
+  }
+  function Clip(b, near, now) {
+    if (!near || near.length === 0 || now < b.clipFrom) return null;
+    const half = F.ReferenceSpan * b.scale * 0.5, radius = Radius(b.scale);
+    const reach = Math.max(0, half - radius);
+    const c = b.p;
+    let deepest = 0, at = c, side = 0, hit = -1;
+    for (let s = -1; s <= 1; s += 2) {
+      for (let k = 0; k < 2; k++) {
+        const point = F.WingPoint(c, b.turn, b.beat, b.flap, b.hover, s, radius, reach, k === 0 ? 1 : 0.5);
+        for (let i = 0; i < near.length; i++) {
+          const g = near[i], dx = point.x - g.foot.x, dz = point.z - g.foot.z;
+          if (dx * dx + dz * dz > g.shape.outerR * g.shape.outerR) continue;
+          const y = point.y - g.foot.y;
+          if (y < 0 || y > g.shape.length) continue;
+          // Over the bowl's floor a whole cup is a wall round air.
+          const inner = y > g.shape.cavityFloor ? g.shape.innerR : 0;
+          const depth = F.Depth(point, g.foot, g.shape.OuterRadius(y), inner);
+          if (depth <= deepest) continue;
+          deepest = depth; at = point; side = s; hit = i;
+        }
+      }
+    }
+    if (hit < 0) return null;
+    const normal = F.FlatDir(at.sub(near[hit].foot), V3.forward);
+    const going = b.v.add(V3.cross(b.spin, at.sub(c)));
+    const into = Math.max(0, -V3.dot(going, normal));
+    const clip = F.Strike(deepest, into, half, CrashSpeed * b.slow);
+    b.clipFrom = now + ClipEvery;
+    if (clip === F.Clip.Crash) return { clip, at, into, dead: Kills(into, b.scale) };
+    // A light touch: it lurches, losing some speed, turned toward the wing that touched.
+    b.v = b.v.mul(1 - ClipLoss);
+    b.spin = b.spin.add(V3.up.mul(side * LurchYaw / b.slow));
+    return { clip, at, into, dead: false };
+  }
+  return { body, Fly, Heeding, Heed, Wall, Touch, Clip };
 })();
 
 (function flyerInstrument() {
@@ -10807,155 +11222,313 @@ const FlyerStep = (() => {
   const c = $("flock-canvas"); if (!c) return;
   const g = c.getContext("2d");
   const { V3 } = FlyerMath, F = FlyerMath;
-  const K = { count: 5, radius: 26, clear: 4, seed: 3, leader: 1.8 };
-  const dt = 0.02, LipShare = 0.8, UnderReach = 6, OverWood = 0.2, OverGround = 3, LeastPace = 0.8, WaitFrom = 2, WaitOver = 4, LeadPace = 0.9, LeadWait = 1;
-  const MaxScale = 1.15, LoopTurns = 4, Canopy = 14;
-  const led = () => K.leader >= 1;                                      // FlyerFlock.leaders, at leaderScale
-  const biggest = () => led() ? Math.max(MaxScale, K.leader) : MaxScale; // FlyerFlock.BiggestScale
+  const K = { count: 5, high: 0, sight: 4, mist: 0, seed: 3, leader: 1.8 };
+  const dt = 0.02, RED = [196, 70, 52];
+  // FlyerFlock's knobs at their defaults (Sight Seconds and Leader Scale are the knobs here), and its constants.
+  const loopRadius = 26, clearance = 4, highest = 70, amongShare = 0.3, routeSwing = 0.4, canopy = 14, siteSpacing = 128, siteGrow = 1.6;
+  const minScale = 0.85, maxScale = 1.15, mistBase = 125;
+  const LoopPoints = 8, LoopTurns = 4, TurnLeast = 2, LeadPace = 0.9, LeadWait = 1, WaitFrom = 2, WaitOver = 4, LeastPace = 0.8;
+  const MistIn = 15, RouteSlope = 0.3, RaiseReach = 1.5, SoarFrom = 2, NearEvery = 0.25, AlertSeconds = 30, SpawnEvery = 2;
+  const SiteLed = 1, SiteHeight = 1015, SiteScale = 1100;
   const kind = F.FlyerKind.Named("bat") || F.FlyerKind.Default;      // FlyerFlock.kind, as its knob has it
-  // FlyerFlock.LoopRadius: the root of the biggest's size, and at least four of its tightest turns at the flock's pace.
-  function loopRadius() {
-    let pace = F.Wings.Of(kind, MaxScale).cruise;
+  const led = () => K.leader >= 1;                                      // FlyerFlock.leaders, at leaderScale
+  const Biggest = () => led() ? Math.max(maxScale, K.leader) : maxScale;
+  // FlyerFlock.TightestTurn: at the pace the flock flies (led, its leader's), banked as steep as its biggest banks.
+  function TightestTurn() {
+    let pace = F.Wings.Of(kind, maxScale).cruise;
     if (led()) pace = Math.max(pace, F.Wings.Of(kind, K.leader).cruise * LeadPace);
-    return Math.max(K.radius * F.Slow(biggest()), LoopTurns * F.TurnRadius(pace, F.Wings.Of(kind, biggest()).bankMost));
+    return F.TurnRadius(pace, F.Wings.Of(kind, Biggest()).bankMost);
   }
-  // FlyerFlock.LoopClear: the root of the biggest's size, and at least the dip of its wingtip in its steepest bank.
-  const loopClear = () => Math.max(K.clear * F.Slow(biggest()), F.WingDip(F.ReferenceSpan * biggest(), F.Wings.Of(kind, biggest()).bankMost));
+  // FlyerFlock.LoopRadius: its least loop, by the root of the biggest's size and at least four of its tightest turns.
+  const LoopRadius = () => Math.max(loopRadius * F.Slow(Biggest()), LoopTurns * TightestTurn());
+  // FlyerFlock.LoopClear: by the root of the biggest's size, and at least the dip of its wingtip in its steepest bank.
+  const LoopClear = () => Math.max(clearance * F.Slow(Biggest()), F.WingDip(F.ReferenceSpan * Biggest(), F.Wings.Of(kind, Biggest()).bankMost));
+  // FlyerFlock.LipClear and InWood: no flyer is made in a goblet's way.
+  const LipClear = (span, bankMost) => F.StrokeDip(span, bankMost, 1);
+  function InWood(p, span, bankMost) {
+    const wide = F.WingWide * span, tall = LipClear(span, bankMost);
+    return goblets.some(o => Math.hypot(o.foot.x - p.x, o.foot.z - p.z) <= o.shape.outerR + wide && F.InWood(o.wood, p, wide, tall));
+  }
   let vis = false; new IntersectionObserver(e => { vis = e[0].isIntersecting; }).observe(c);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let goblets = [], loop = [], u = 0, flyers = [], acc = 0, stats = [];
+  let goblets = [], fl = null, now = 0, nextSpawn = 0, acc = 0, marks = [], events = [], lapAt = -1, lap = 0, off = 0;
+
+  // A made-up goblet: a neck, a flare and a cup (GobletShape's parts), and its outer radius at a height as
+  // GobletShape.OuterRadius has it.
+  function shapeOf(r, lip) {
+    const neckR = 0.24 * r, cupBottom = lip - 0.6 * r, flareBottom = Math.max(0.15 * lip, cupBottom - 1.6 * (r - neckR));
+    const s = { neckR, outerR: r, innerR: 0.82 * r, flareBottom, cupBottom, cavityFloor: lip - 1.1 * r, length: lip };
+    s.OuterRadius = y => {
+      if (y <= s.flareBottom) return s.neckR;
+      if (y >= s.cupBottom) return s.outerR;
+      const k = 1 - Math.pow(clamp01((y - s.flareBottom) / Math.max(s.cupBottom - s.flareBottom, 1e-4)), 1.5);
+      return s.neckR + (s.outerR - s.neckR) * (1 - k * k);
+    };
+    return s;
+  }
+  // The site of cell (0, 0) of the lattice of the flocks of her size: where it lies, its radius and its seed
+  // (FlyerFlock.Sites), from a made-up seed at the cell's middle (HomeBase.SeedAt's); the goblets about it made up too.
   function lay() {
+    const least = LoopRadius(), most = least * siteGrow, cell = F.SiteCell(siteSpacing, siteGrow, least), at = {};
+    const seed = F.SiteSeed(K.seed * 7919, 0, 0, SiteLed);
+    F.SitePlace(seed, 0, 0, cell, least, most, at);
+    const centre = new V3(at.centre.x, 0, at.centre.y), half = at.radius * 1.8 + 10;
     const rnd = mulberry(K.seed * 7919);
     goblets = [];
-    for (let tries = 0; goblets.length < 34 && tries < 2000; tries++) {
+    const want = Math.round(4 * half * half / 400);
+    for (let tries = 0; goblets.length < want && tries < want * 40; tries++) {
       const giant = rnd() < 0.12, r = giant ? 4 + rnd() * 1.5 : 1.6 + rnd() * 1.8;
-      const x = (rnd() - 0.5) * 112, z = (rnd() - 0.5) * 66;
-      if (goblets.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + 3)) continue;
-      goblets.push({ x, z, r, lip: giant ? 24 + rnd() * 8 : 7 + rnd() * 12 });
+      const x = centre.x + (rnd() - 0.5) * 2 * half, z = centre.z + (rnd() - 0.5) * 2 * half;
+      // Spaced as StemRecipe spaces the land's: 9.36 m apart, none within 24 m of a giant, giants 36 m apart.
+      if (goblets.some(o => Math.hypot(o.foot.x - x, o.foot.z - z) < (giant && o.giant ? 36 : giant || o.giant ? 24 : Math.max(9.36, o.shape.outerR + r + 3)))) continue;
+      const lip = giant ? 24 + rnd() * 8 : 7 + rnd() * 12, foot = new V3(x, 0, z), shape = shapeOf(r, lip);
+      goblets.push({ foot, shape, lip, giant, wood: F.WoodOf(foot, shape.neckR, shape.outerR, shape.flareBottom, shape.cupBottom, shape.length, false, 0) });
     }
-    relay();
-  }
-  // FlyerFlock.General: the height the share of the goblets round the loop stand to or under.
-  function general(centre, reach) {
-    const lips = goblets.filter(o => Math.hypot(o.x - centre.x, o.z - centre.z) <= reach).map(o => o.lip).sort((a, b) => a - b);
-    if (!lips.length) return OverGround;
-    return lips[clamp(Math.ceil(LipShare * lips.length) - 1, 0, lips.length - 1)];
-  }
-  // FlyerFlock.RouteFloor and Lay for a flock that skims: over that, the ground's woods (Canopy) and the tallest goblet
-  // round the point (LoopReach), by the clearance. The ground here is flat, at 0.
-  function height(p, gen) {
-    let top = Math.max(gen, Canopy);
-    const reach = Math.max(UnderReach, F.ReferenceSpan * biggest() * 0.5);
-    for (const o of goblets) if (Math.hypot(o.x - p.x, o.z - p.z) <= o.r + reach) top = Math.max(top, o.lip);
-    return top + loopClear();
-  }
-  // FlyerFlock.Floor: over the wood near enough under it to clip, and over the ground by GroundClear and the woods.
-  function floor(p, span, bankMost) {
-    let f = Math.max(OverGround, F.WingDip(span, bankMost), Canopy);
-    for (const o of goblets) if (Math.hypot(o.x - p.x, o.z - p.z) <= o.r + span * 0.5) f = Math.max(f, o.lip + span * OverWood);
-    return f;
-  }
-  function relay() {
-    const gen = general(V3.zero, loopRadius() * 1.5);
-    loop = F.Loop(V3.zero, loopRadius(), 8, 17 + K.seed).map(p => new V3(p.x, height(p, gen), p.z));
-    if (!flyers.length) fill(); else for (const f of flyers) f.b.p = new V3(f.b.p.x, Math.max(f.b.p.y, floor(f.b.p, f.span, f.b.w.bankMost) + 1), f.b.p.z);
-  }
-  function fill() {
-    const out = {}, carrot = F.OnLoop(loop, u, out), along = out.along, right = V3.cross(V3.up, along).normalized;
-    while (flyers.length > K.count) flyers.pop();
-    for (let i = flyers.length; i < K.count; i++) {
-      // The leader first, in place 0 at the front; the others in the places behind it (FlyerFlock.Keep).
-      const lead = led() && i === 0, scale = lead ? Math.round(K.leader * 20) / 20 : 0.85 + 0.3 * F.Unit(K.seed, i);
-      const span = F.ReferenceSpan * scale, slot = lead ? F.LeadSlot(99) : F.Slot(i, 99);
-      const p = carrot.add(right.mul(slot.x * span)).add(V3.up.mul(slot.y * span)).add(along.mul(slot.z * span));
-      flyers.push({ slot, span, lead, b: FlyerStep.body(p, along.mul(F.Wings.Of(kind, scale).cruise), scale, 0, kind) });
+    // FlyerFlock.NewFlock and LayHome: its height from its site's dice (among the cups or high: the knob picks which side of
+    // Among Share its roll falls), then its loop laid on its site.
+    fl = { flyers: [], slots: [], leader: null, seed, centre, radius: at.radius, least, size: K.count, clock: 0, u: 0,
+      angle: new Array(LoopPoints), reach: new Array(LoopPoints), floors: new Array(LoopPoints), loop: new Array(LoopPoints),
+      band: -Infinity, alertUntil: -Infinity, near: [], woods: [], nearAt: 0 };
+    band();
+    Lay();
+    now = 0; nextSpawn = 0; marks = []; events = []; lapAt = -1;
+    // Its point starts where its first place is in no goblet's way (in the game, where its loop is out of her sight:
+    // UnseenU, from the same sixteen points round it).
+    const scale = led() ? K.leader : lerp(minScale, maxScale, F.Unit(fl.seed, SiteScale)), span = F.ReferenceSpan * scale;
+    for (let k = 0; k < LoopPoints * 2; k++) {
+      const out = {}, carrot = F.OnLoop(fl.loop, k * 0.5, out), at = led() ? F.LeadSlot(fl.seed) : F.Slot(0, fl.seed);
+      const right = V3.cross(V3.up, out.along).normalized;
+      const place = carrot.add(right.mul(at.x * span)).add(V3.up.mul(at.y * span)).add(out.along.mul(at.z * span));
+      if (!InWood(place, span, F.Wings.Of(kind, scale).bankMost)) { fl.u = k * 0.5; break; }
     }
   }
+  function band() {
+    const soars = Biggest() >= SoarFrom, out = {};
+    fl.over = F.RouteBand(LoopClear(), highest, amongShare, K.high ? 1 : 0, F.Unit(fl.seed, SiteHeight), soars, out);
+    fl.lips = out.lips;
+  }
+  // FlyerFlock.Lay: its shape and drift from its seed; its floors (the ground here is flat at 0, so the floor under every
+  // point, RouteFloor, is the woods' crowns, Canopy); the height of the goblets about it (Raise); then it drifts.
+  function Lay() {
+    fl.shape = fl.seed;
+    fl.least = TurnLeast * TightestTurn();
+    F.LoopShape(fl.radius, fl.shape, fl.angle, fl.reach);
+    for (let i = 0; i < LoopPoints; i++) fl.floors[i] = 0 + canopy;
+    fl.band = General(fl.centre, fl.radius * RaiseReach, fl.lips);
+    Drift();
+  }
+  // FlyerFlock.General: the height the share of the goblets within reach stand to or under.
+  function General(centre, reach, share) {
+    const lips = goblets.filter(o => Math.hypot(o.foot.x - centre.x, o.foot.z - centre.z) <= reach).map(o => o.lip).sort((a, b) => a - b);
+    if (!lips.length) return -Infinity;
+    return lips[clamp(Math.ceil(share * lips.length) - 1, 0, lips.length - 1)];
+  }
+  // FlyerFlock.Drift: its loop as it drifts now, eased where it would turn tighter than its flyers can, each point over its
+  // floor or the goblets' height, rising and dipping as it drifts, under the mist's cap, and never steeper than RouteSlope.
+  function Drift() {
+    const loop = fl.loop;
+    F.Drift(fl.centre, fl.radius, fl.angle, fl.reach, fl.shape, fl.clock, loop);
+    F.Relax(loop, fl.least);
+    const clear = LoopClear(), cap = mistBase + MistIn;
+    const swing = Math.min(fl.over * routeSwing, RouteSlope * (2 * Math.PI * fl.radius / LoopPoints) * 0.5);
+    for (let i = 0; i < loop.length; i++) {
+      const over = fl.over + swing * F.Rise(fl.shape, i, fl.clock);
+      loop[i].y = F.RouteHeight(fl.floors[i], fl.band, over, clear, cap);
+    }
+    F.Slopes(loop, RouteSlope);
+  }
+  // FlyerFlock.Near: the goblets within any of its flyers' sight, read again every quarter second.
+  function Near() {
+    if (now < fl.nearAt) return;
+    fl.nearAt = now + NearEvery;
+    fl.near = []; fl.woods = [];
+    const reach = fl.flyers.map(f => [f.b.p, K.sight * f.b.w.cruise + NearEvery * f.b.w.fastest + F.ReferenceSpan * f.b.scale]);
+    for (const o of goblets) {
+      if (!reach.some(([p, r]) => Math.hypot(p.x - o.foot.x, p.z - o.foot.z) <= r + o.shape.outerR)) continue;
+      fl.near.push(o); fl.woods.push(o.wood);
+    }
+  }
+  // FlyerFlock.Keep: a place short of a flyer is made up, one every half second, the leader first in place 0, its size
+  // its place's own; never in a goblet's way (in the game, out of her sight too).
+  function Keep() {
+    while (fl.flyers.length > fl.size) { const i = fl.flyers.findIndex(f => !f.lead); fl.flyers.splice(i, 1); fl.slots.splice(i, 1); }
+    if (now < nextSpawn || fl.flyers.length >= fl.size) return;
+    const out = {}, carrot = F.OnLoop(fl.loop, fl.u, out), along = out.along;
+    const lead = led() && fl.leader === null;
+    let slot = lead ? 0 : (led() ? 1 : 0);
+    while (fl.slots.includes(slot)) slot++;
+    const scale = lead ? K.leader : lerp(minScale, maxScale, F.Unit(fl.seed, SiteScale + slot)), span = F.ReferenceSpan * scale;
+    const at = lead ? F.LeadSlot(fl.seed) : F.Slot(slot, fl.seed), right = V3.cross(V3.up, along).normalized;
+    const place = carrot.add(right.mul(at.x * span)).add(V3.up.mul(at.y * span)).add(along.mul(at.z * span));
+    if (InWood(place, span, F.Wings.Of(kind, scale).bankMost)) return;
+    const b = FlyerStep.body(place, F.FlatDir(along, V3.forward).mul(F.Wings.Of(kind, scale).cruise), scale, 0, kind);
+    const f = { b, lead, span };
+    fl.flyers.push(f); fl.slots.push(slot);
+    if (lead) fl.leader = f;
+    nextSpawn = now + SpawnEvery * 0.25;
+  }
+  // FlyerFlock.Hit: counted, and the flock alert a while after a crash.
+  function Hit(wing, crashed) {
+    if (wing) events.push({ t: now, k: "clipped" });
+    if (!crashed) return;
+    events.push({ t: now, k: "crashed" });
+    fl.alertUntil = now + AlertSeconds;
+  }
+  // One flock's step, as FlyerFlock.Step: its loop drifts on its own clock, its point goes round it, and each flyer wants
+  // what the flock asks of it, heeds the goblets in its way, keeps over the ground and flies.
   function step() {
-    const out = {}, carrot = F.OnLoop(loop, u, out), along = out.along, right = V3.cross(V3.up, along).normalized;
-    const pos = flyers.map(f => f.b.p), vel = flyers.map(f => f.b.v), spans = flyers.map(f => f.span);
+    now += dt;
+    Keep();
+    fl.clock += dt;
+    Drift();
+    if (!fl.flyers.length) return;
+    Near();
+    const out = {}, carrot = F.OnLoop(fl.loop, fl.u, out), along = out.along, right = V3.cross(V3.up, along).normalized;
+    const pos = fl.flyers.map(f => f.b.p), vel = fl.flyers.map(f => f.b.v), spans = fl.flyers.map(f => f.span);
     let middle = V3.zero, cruise = 0, span = 0;
-    for (const f of flyers) { middle = middle.add(f.b.p); cruise += f.b.w.cruise; span += f.span; }
-    middle = middle.div(flyers.length); cruise /= flyers.length; span /= flyers.length;
+    for (const f of fl.flyers) { middle = middle.add(f.b.p); cruise += f.b.w.cruise; span += f.span; }
+    middle = middle.div(fl.flyers.length); cruise /= fl.flyers.length; span /= fl.flyers.length;
     let pace = clamp(1 - (carrot.sub(middle).magnitude - span * WaitFrom) / (span * WaitOver), 0.25, 1);
-    const leader = flyers.find(f => f.lead);
+    const leader = fl.leader;
     if (leader) {
-      // Led: at the leader's pace, the point waiting for the leader as soon as it is behind its place (FlyerFlock.Step).
+      // Led: at the leader's pace, the point waiting for the leader as soon as it is behind its place.
       cruise = leader.b.w.cruise * LeadPace;
-      const sl = F.LeadSlot(99), s = leader.span;
+      const sl = F.LeadSlot(fl.seed), s = leader.span;
       const lp = carrot.add(right.mul(sl.x * s)).add(V3.up.mul(sl.y * s)).add(along.mul(sl.z * s));
       pace = clamp(1 - V3.dot(lp.sub(leader.b.p), along) / (s * LeadWait), 0.25, 1);
     }
-    u += cruise * pace * dt / F.LoopStep(loop, u);
-    flyers.forEach((f, i) => {
-      const w = f.b.w, s = f.span, own = leader ? cruise : w.cruise;
-      f.place = carrot.add(right.mul(f.slot.x * s)).add(V3.up.mul(f.slot.y * s)).add(along.mul(f.slot.z * s));
-      let want = F.SteerSpans(i, pos, vel, spans, flyers.length, f.place, along, own, w.fastest, s, f.lead ? F.FlockLeader : F.FlockDefault);
+    fl.cruise = cruise;
+    fl.u += cruise * pace * dt / F.LoopStep(fl.loop, fl.u);
+    const alert = now < fl.alertUntil, gone = [];
+    fl.flyers.forEach((f, i) => {
+      const b = f.b, w = b.w, s = f.span, leads = f === leader;
+      const slot = leads ? F.LeadSlot(fl.seed) : F.Slot(fl.slots[i], fl.seed);
+      f.place = carrot.add(right.mul(slot.x * s)).add(V3.up.mul(slot.y * s)).add(along.mul(slot.z * s));
+      const own = leader ? cruise : w.cruise;
+      let want = F.SteerSpans(i, pos, vel, spans, fl.flyers.length, f.place, along, own, w.fastest, s, leads ? F.FlockLeader : F.FlockDefault);
+      // A flock flies.
       const least = own * LeastPace;
       if (Math.hypot(want.x, want.z) < least) { const d = F.FlatDir(want, along); want = new V3(d.x * least, want.y, d.z * least); }
-      want = F.OverFloor(f.b.p, want, floor(f.b.p.add(want.mul(F.FlockDefault.look)), s, w.bankMost), F.FlockDefault.look);
-      FlyerStep.Fly(f.b, want, dt);
+      // The goblets in its way: seen ahead, a moment to act, then round or over until it is past; or not.
+      const heed = FlyerStep.Heed(b, want, fl.woods, least, K.sight, leads, alert, K.mist, now, dt);
+      want = heed.want;
+      if (heed.heed === FlyerStep.Heeding.Saw) events.push({ t: now, k: "met" });
+      else if (heed.heed === FlyerStep.Heeding.Dodged) events.push({ t: now, k: "dodged" });
+      // FlyerFlock.AirFloor: over the ground and the woods' crowns on it; every goblet is a thing in its way.
+      const floor = 0 + Math.max(Math.max(3, F.WingDip(s, w.bankMost)), canopy);
+      want = F.OverFloor(b.p, want, floor, F.FlockDefault.look);
+      // Flyer.Fly, and what its ball touched (Touch) and its wings met (Clip).
+      FlyerStep.Fly(b, want, dt);
+      const hit = FlyerStep.Touch(b, FlyerStep.Wall(b, fl.near));
+      if (hit) { Hit(false, true); gone.push({ f, at: b.p, dead: hit.dead }); return; }
+      const clip = FlyerStep.Clip(b, fl.near, now);
+      if (clip && clip.clip === F.Clip.Crash) { Hit(true, true); gone.push({ f, at: clip.at, dead: clip.dead }); }
+      else if (clip) { Hit(true, false); marks.push({ t: now, x: clip.at.x, z: clip.at.z, lurch: true }); }
     });
-    // Kept over the last 10 s: how low over what is under it, and how near two come.
-    let low = Infinity, near = Infinity, pw = 0;
-    for (const f of flyers) {
-      let under = 0;
-      for (const o of goblets) if (Math.hypot(o.x - f.b.p.x, o.z - f.b.p.z) <= o.r) under = Math.max(under, o.lip);
-      low = Math.min(low, f.b.p.y - under); pw += f.b.power;
+    // Crashed: a mark where it went down (in the game it gets up, walks a while and flies back to its place; dead, it lies),
+    // and here the flock makes up its number.
+    for (const x of gone) {
+      const i = fl.flyers.indexOf(x.f);
+      fl.flyers.splice(i, 1); fl.slots.splice(i, 1);
+      if (fl.leader === x.f) fl.leader = null;
+      marks.push({ t: now, x: x.at.x, z: x.at.z, dead: x.dead });
     }
-    for (let i = 0; i < flyers.length; i++) for (let j = i + 1; j < flyers.length; j++) near = Math.min(near, flyers[i].b.p.sub(flyers[j].b.p).magnitude / ((flyers[i].span + flyers[j].span) / 2));
-    stats.push({ low, near, power: pw / flyers.length });
-    if (stats.length > 500) stats.shift();
+    while (events.length && events[0].t < now - 600) events.shift();
+    while (marks.length && marks[0].t < now - 60) marks.shift();
+  }
+  // How far a lap on its points are off where they were: its loop drifted a lap's time back.
+  function laps() {
+    if (now - lapAt < 1 && lapAt >= 0) return;
+    lapAt = now;
+    let len = 0;
+    for (let i = 0; i < 64; i++) len += F.OnLoop(fl.loop, (i + 1) / 8).sub(F.OnLoop(fl.loop, i / 8)).magnitude;
+    lap = len / Math.max(1, fl.cruise || F.Wings.Of(kind, 1).cruise);
+    const back = new Array(LoopPoints);
+    F.Drift(fl.centre, fl.radius, fl.angle, fl.reach, fl.shape, fl.clock - lap, back);
+    off = 0;
+    for (let i = 0; i < LoopPoints; i++) off += Math.hypot(back[i].x - fl.loop[i].x, back[i].z - fl.loop[i].z) / LoopPoints / fl.radius;
   }
   function draw() {
     clear(g, c);
-    // The goblets' 120 by 72 m, or the whole loop when it is wider (its points go out to 1.2 of its radius).
-    const W = c.width, H = c.height, R = loopRadius() * 2.5, S = Math.min(W / 120, H / 72, W / R, H / R), X = x => W / 2 + x * S, Y = z => H / 2 - z * S;
+    const W = c.width, H = c.height, S = Math.min(W, H) / (3.3 * fl.radius), X = x => W / 2 + (x - fl.centre.x) * S, Y = z => H / 2 - (z - fl.centre.z) * S;
+    const lows = fl.loop.map(p => p.y), lo = Math.min(...lows), hi = Math.max(...lows), tall = LipClear(F.ReferenceSpan, kind.one.bankMost);
     g.font = font(10);
+    const dodged = new Set(fl.flyers.filter(f => f.b.dodging).map(f => f.b.past));
     for (const o of goblets) {
-      g.fillStyle = css(T.wood, 0.12 + 0.5 * clamp01(o.lip / 32)); g.strokeStyle = css(T.wood, 0.8); g.lineWidth = 1;
-      g.beginPath(); g.arc(X(o.x), Y(o.z), o.r * S, 0, TAU); g.fill(); g.stroke();
-      if (o.lip > 20) { g.fillStyle = css(T.muted); g.fillText(o.lip.toFixed(0) + " m", X(o.x) + o.r * S + 2, Y(o.z) + 3); }
+      const x = X(o.foot.x), y = Y(o.foot.z), r = o.shape.outerR * S;
+      if (x < -r || x > W + r || y < -r || y > H + r) continue;
+      // Dark when its wood reaches the heights the flock flies at, by its wings' reach; faint when wholly under them.
+      const way = o.wood.top + tall >= lo;
+      g.fillStyle = css(T.wood, (way ? 0.18 : 0.06) + (way ? 0.45 : 0.12) * clamp01(o.lip / 32));
+      g.strokeStyle = dodged.has(o.wood) ? css(RED) : css(T.wood, way ? 0.85 : 0.3); g.lineWidth = dodged.has(o.wood) ? 2 : 1;
+      g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.stroke();
+      if (o.lip > 20) { g.fillStyle = css(T.muted); g.fillText(o.lip.toFixed(0) + " m", x + r + 2, y + 3); }
     }
+    // Its site: its middle, and its own loop as laid, faint; the loop as it drifts now, dashed, each point's height by it.
+    const own = F.Loop(fl.centre, fl.radius, LoopPoints, fl.shape);
+    g.strokeStyle = css(T.water, 0.25); g.lineWidth = 1; g.beginPath();
+    for (let i = 0; i <= own.length * 8; i++) { const p = F.OnLoop(own, i / 8); if (i) g.lineTo(X(p.x), Y(p.z)); else g.moveTo(X(p.x), Y(p.z)); }
+    g.stroke();
+    g.beginPath(); g.moveTo(X(fl.centre.x) - 5, Y(fl.centre.z)); g.lineTo(X(fl.centre.x) + 5, Y(fl.centre.z)); g.moveTo(X(fl.centre.x), Y(fl.centre.z) - 5); g.lineTo(X(fl.centre.x), Y(fl.centre.z) + 5); g.stroke();
     g.strokeStyle = css(T.water, 0.8); g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath();
-    for (let i = 0; i <= loop.length * 8; i++) { const p = F.OnLoop(loop, i / 8); if (i) g.lineTo(X(p.x), Y(p.z)); else g.moveTo(X(p.x), Y(p.z)); }
+    for (let i = 0; i <= fl.loop.length * 8; i++) { const p = F.OnLoop(fl.loop, i / 8); if (i) g.lineTo(X(p.x), Y(p.z)); else g.moveTo(X(p.x), Y(p.z)); }
     g.stroke(); g.setLineDash([]);
     g.fillStyle = css(T.water);
-    for (const p of loop) { g.beginPath(); g.arc(X(p.x), Y(p.z), 2.5, 0, TAU); g.fill(); g.fillText(p.y.toFixed(0) + " m", X(p.x) + 4, Y(p.z) - 4); }
-    const carrot = F.OnLoop(loop, u);
+    for (const p of fl.loop) { g.beginPath(); g.arc(X(p.x), Y(p.z), 2.5, 0, TAU); g.fill(); g.fillText(p.y.toFixed(0) + " m", X(p.x) + 4, Y(p.z) - 4); }
+    const carrot = F.OnLoop(fl.loop, fl.u);
     g.strokeStyle = css(T.amber); g.lineWidth = 2; g.beginPath(); g.arc(X(carrot.x), Y(carrot.z), 4, 0, TAU); g.stroke();
-    for (const f of flyers) {
-      const b = f.b, s = f.span;
-      if (f.place) { g.strokeStyle = css(T.amber, 0.6); g.lineWidth = 1; g.beginPath(); g.moveTo(X(f.place.x) - 3, Y(f.place.z)); g.lineTo(X(f.place.x) + 3, Y(f.place.z)); g.moveTo(X(f.place.x), Y(f.place.z) - 3); g.lineTo(X(f.place.x), Y(f.place.z) + 3); g.stroke(); }
-      // Its wings from above, as they beat: raised or swept, they are shorter seen from over it.
-      const flap = b.flap, open = F.Open(b.beat, flap) * (1 - b.fold * 0.5), raise = F.Raise(b.beat, flap, b.hover), sweep = F.Sweep(b.beat, flap, b.hover);
-      const at = v => { const w = b.p.add(b.turn.rot(v.mul(s))); return [X(w.x), Y(w.z)]; };
-      const tipOf = x => new V3(0, 0.012, 0.05).add(FlyerMath.Q.angleAxis(x * raise, V3.forward).mul(FlyerMath.Q.angleAxis(-x * sweep, V3.up)).rot(new V3(x, 0, 0)).mul(0.46 * (0.55 + 0.45 * open)));
-      const [hx, hy] = at(new V3(0, 0, 0.13)), [tx, ty] = at(new V3(0, 0, -0.15)), [lx, ly] = at(tipOf(-1)), [rx, ry] = at(tipOf(1)), [sx, sy] = at(new V3(0, 0, 0.05)), [px, py] = at(new V3(0, 0, -0.06));
-      g.fillStyle = f.lead ? css(T.amber, 0.3) : css(T.ink, 0.22); g.beginPath(); g.moveTo(sx, sy); g.lineTo(lx, ly); g.lineTo(px, py); g.lineTo(rx, ry); g.closePath(); g.fill();
-      g.strokeStyle = f.lead ? css(T.amber) : css(T.ink); g.lineWidth = 1.5; g.beginPath(); g.moveTo(lx, ly); g.lineTo(sx, sy); g.lineTo(rx, ry); g.moveTo(hx, hy); g.lineTo(tx, ty); g.stroke();
+    // Where they crashed (red: the hit killed it), and where a wing clipped the wood and it lurched.
+    for (const m of marks) {
+      const a = 1 - (now - m.t) / (m.lurch ? 10 : 60);
+      if (a <= 0) continue;
+      const x = X(m.x), y = Y(m.z);
+      if (m.lurch) { g.fillStyle = css(RED, 0.7 * a); g.beginPath(); g.arc(x, y, 2, 0, TAU); g.fill(); continue; }
+      g.strokeStyle = m.dead ? css(RED, a) : css(T.ink, a); g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(x - 6, y - 6); g.lineTo(x + 6, y + 6); g.moveTo(x + 6, y - 6); g.lineTo(x - 6, y + 6); g.stroke();
     }
-    let low = Infinity, near = Infinity, pw = 0;
-    for (const st of stats) { low = Math.min(low, st.low); near = Math.min(near, st.near); pw += st.power; }
-    const speeds = flyers.map(f => f.b.v.magnitude);
+    for (const f of fl.flyers) {
+      const b = f.b, s = f.span, dodging = b.dodging;
+      if (f.place) { g.strokeStyle = css(T.amber, 0.6); g.lineWidth = 1; g.beginPath(); g.moveTo(X(f.place.x) - 3, Y(f.place.z)); g.lineTo(X(f.place.x) + 3, Y(f.place.z)); g.moveTo(X(f.place.x), Y(f.place.z) - 3); g.lineTo(X(f.place.x), Y(f.place.z) + 3); g.stroke(); }
+      // Seen and not yet acted on: a ring; its mind elsewhere: a dotted one; getting past a goblet: a line to its axis.
+      const [bx, by] = [X(b.p.x), Y(b.p.z)];
+      if (b.sight.seen && now < b.sight.reactAt) { g.strokeStyle = css(T.amber, 0.9); g.lineWidth = 1.5; g.beginPath(); g.arc(bx, by, s * S * 0.6, 0, TAU); g.stroke(); }
+      if (now < b.lapseUntil) { g.strokeStyle = css(T.muted, 0.9); g.lineWidth = 1; g.setLineDash([2, 3]); g.beginPath(); g.arc(bx, by, s * S * 0.6, 0, TAU); g.stroke(); g.setLineDash([]); }
+      if (dodging) { g.strokeStyle = css(RED, 0.5); g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by); g.lineTo(X(b.past.x), Y(b.past.z)); g.stroke(); }
+      // Its wings from above, as they beat: raised or swept, they are shorter seen from over it.
+      const open = F.Open(b.beat, b.flap) * (1 - b.fold * 0.5);
+      const at = v => { const w = b.p.add(b.turn.rot(v.mul(s))); return [X(w.x), Y(w.z)]; };
+      const raise = F.Raise(b.beat, b.flap, b.hover), sweep = F.Sweep(b.beat, b.flap, b.hover);
+      const tipOf = x => new V3(0, 0.012, 0.05).add(F.Q.angleAxis(x * raise, V3.forward).mul(F.Q.angleAxis(-x * sweep, V3.up)).rot(new V3(x, 0, 0)).mul(0.46 * (0.55 + 0.45 * open)));
+      const [hx, hy] = at(new V3(0, 0, 0.13)), [tx, ty] = at(new V3(0, 0, -0.15)), [lx, ly] = at(tipOf(-1)), [rx, ry] = at(tipOf(1)), [sx, sy] = at(new V3(0, 0, 0.05)), [px, py] = at(new V3(0, 0, -0.06));
+      const ink = dodging ? RED : f.lead ? T.amber : T.ink;
+      g.fillStyle = css(ink, f.lead || dodging ? 0.3 : 0.22); g.beginPath(); g.moveTo(sx, sy); g.lineTo(lx, ly); g.lineTo(px, py); g.lineTo(rx, ry); g.closePath(); g.fill();
+      g.strokeStyle = css(ink); g.lineWidth = 1.5; g.beginPath(); g.moveTo(lx, ly); g.lineTo(sx, sy); g.lineTo(rx, ry); g.moveTo(hx, hy); g.lineTo(tx, ty); g.stroke();
+    }
+    laps();
+    const count = k => events.filter(e => e.k === k && e.t > now - 60).length, all = k => events.filter(e => e.k === k).length;
+    const sight1 = K.sight * F.Wings.Of(kind, 1).cruise * F.Nerve(K.mist, false, false, 0, false, false).sight, delay = F.Nerve(K.mist, false, false, 0, false, false).delay;
+    const among = fl.lips < F.HighLips;
     $("kfk-read").textContent = [
-      `${flyers.length} flyers${led() ? `, led by one of scale ${K.leader.toFixed(1)},` : ''} round a ${loopRadius().toFixed(0)} m loop, ${loopClear().toFixed(1)} m over the goblets: over the last 10 s the lowest came ${low.toFixed(1)} m over what was under it, and the nearest two ${near.toFixed(2)} wingspans apart`,
-      `speeds ${Math.min(...speeds).toFixed(1)}–${Math.max(...speeds).toFixed(1)} m/s, beating at ${Math.round(pw / Math.max(1, stats.length) * 100)}% of their power on average; the loop runs ${Math.min(...loop.map(p => p.y)).toFixed(0)}–${Math.max(...loop.map(p => p.y)).toFixed(0)} m up`,
+      `${fl.flyers.length} of ${fl.size} flyers${led() ? `, led by one of scale ${K.leader.toFixed(1)},` : ''} on their site's loop, ${fl.radius.toFixed(0)} m round (its least loop ${LoopRadius().toFixed(0)} m, grown by its roll); a lap on (${lap.toFixed(0)} s) its points are ${off.toFixed(2)} of its radius off where they were`,
+      `flying ${among ? `among the cups, ${fl.over.toFixed(1)} m over the height three fifths of the goblets about it stand to (${fl.band.toFixed(0)} m)` : `high, ${fl.over.toFixed(0)} m over the height nine tenths of them stand to (${fl.band.toFixed(0)} m)`}: ${lo.toFixed(0)}–${hi.toFixed(0)} m up. One of scale 1 sees ${sight1.toFixed(0)} m ahead and acts in ${(0.3 * delay).toFixed(2)} s half the time`,
+      `in the last minute: goblets in its way ${count("met")}, dodged ${count("dodged")}, wings clipped ${count("clipped")}, crashed ${count("crashed")}; all told ${all("met")}, ${all("dodged")}, ${all("clipped")}, ${all("crashed")} in ${(Math.min(now, 600) / 60).toFixed(1)} min` + (now < fl.alertUntil ? "; alert since its crash" : ""),
     ].join("\n");
   }
   let last = performance.now();
-  function tick(now) {
-    const real = Math.min(0.1, (now - last) / 1000); last = now;
+  function tick(now_) {
+    const real = Math.min(0.1, (now_ - last) / 1000); last = now_;
     if (vis && !reduce) { acc += real; while (acc >= dt) { step(); acc -= dt; } draw(); }
     requestAnimationFrame(tick);
   }
-  const settle = () => { if (reduce) { for (let i = 0; i < 300; i++) step(); } draw(); };
+  const settle = () => { if (reduce) { for (let i = 0; i < 600; i++) step(); } draw(); };
   const knob = (id, key, fmt, then) => { $("kfk-" + id).value = K[key]; bind("kfk-" + id, "ofk-" + id, fmt, val => { K[key] = val; then(); settle(); }); };
-  knob("count", "count", f0, () => { fill(); stats = []; });
-  knob("radius", "radius", f0, () => { relay(); stats = []; });
-  knob("clear", "clear", f1, () => { relay(); stats = []; });
-  knob("seed", "seed", f0, () => { flyers = []; u = 0; lay(); stats = []; });
-  knob("leader", "leader", v => v < 1 ? "none" : v.toFixed(1), () => { flyers = []; u = 0; lay(); stats = []; });
+  knob("count", "count", f0, () => { fl.size = K.count; });
+  knob("high", "high", v => v ? "high" : "among the cups", () => { band(); Lay(); });
+  knob("sight", "sight", f1, () => {});
+  knob("mist", "mist", f2, () => {});
+  knob("seed", "seed", f0, lay);
+  knob("leader", "leader", v => v < 1 ? "none" : v.toFixed(1), lay);
+  c.addEventListener("dblclick", () => { lay(); settle(); });
   const start = () => { lay(); settle(); requestAnimationFrame(tick); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
