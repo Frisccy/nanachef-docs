@@ -148,20 +148,23 @@ sequenceDiagram
 
 | Module | What it is | Lives in |
 |--------|------------|----------|
-| **Menu / HUD** | Start screen, pause, hints, tidy numbers. Drawn in React, parked in front of the cinema camera so a headset can see it. | `Hud.cs`, `react/` |
+| **Menu / HUD** | Start screen, pause, hints and tidy numbers. The menu, HUD and conversations share the saved [English or Japanese choice](../index.html#talk). Drawn in React, parked in front of the cinema camera so a headset can see it. | `Hud.cs`, `react/` |
 | **Wake / sleep** | She starts on the bed. The room is frozen until you ask her to move. Sleeping through the door puts her back. | `WakeFromBed.cs`, `SleepDoor.cs` |
 | **Walk** | A ball on the floor. She faces the lens, not the travel. Run is Shift / stick-click. | `SphereMover.cs`, `GameplayInput.cs` |
-| **Camera** | Over-the-shoulder cinema. **V** eases onto her right shoulder. The headset copies that cinema, then adds your own look. | `NanachiFollowCamera.cs` |
-| **Body** | Invisible pose (Ghost) + visible ragdoll (Physical). Muscles chase the pose. Knockdown is the ball hitting something hard. | FrostPunch ragdoll + `DynamicPoseSyncer` |
+| **Camera** | In the hideout, **V** eases onto her right shoulder. On land the wheel zooms. Flight shake moves and rolls the shot after steering. The headset copies that cinema, then adds your own look. | `NanachiFollowCamera.cs`, `LandCameraZoom.cs`, `CinemaFlightShake.cs` |
+| **Body** | Invisible pose (Ghost) + visible ragdoll (Physical). Muscles chase the pose. A long [free fall](../index.html#roll) hands the landing measurement from the ball to the hips. | FrostPunch ragdoll + `DynamicPoseSyncer` |
 | **Hands** | Gloves in camera space. Latch drags her wrist from where it is — it does not snap. Click sends a hand to a prop. | `VrArmGuide.cs` |
 | **Pickup** | Marker on a thing, home pose, gold hover, blue/gold ghost, glide back to the shelf. | [pickup.md](pickup.md) |
 | **Cook** | Burner heats a pot. Food inside the pot browns. Heat is “is it in the volume?”, not parenting. | `StoveBurner`, `CookingPot`, `Cookable` |
 | **Face** | Blinks, tiny expressions, looks at a moving hand. | `FacialIdle.cs`, `VrHandGaze.cs`, `HeadGaze.cs` |
-| **Look** | Fur shells on URP. Desktop quality only. | `NanachiFur` renderer feature |
+| **Look** | The fur renderer also draws nearby [creature coats](../index.html#mobs). Desktop and flat WebGL have separate limits. | `NanachiFurRendererFeature.cs`, `CreatureCoats.cs` |
+| **Land animals** | Herds follow the ground and goblets. Flocks follow sites, land together and react to the [wind](../index.html#sky). A rider can take control of a large animal. | `MobHerds.cs`, `FlyerFlock.cs`, `MobClimb.cs` |
 
 ---
 
-## Input, at a glance
+## Input in the hideout
+
+The diagram below covers the hideout. On land, **V** holds hands, **Tab** shows the radar and controls, and **1 / 2 / 3** select empty hands, rope and bow. See the [land controls](../index.html#controls) for the other modes.
 
 ```mermaid
 flowchart TB

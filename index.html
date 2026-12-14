@@ -248,20 +248,20 @@ pre.formula { font-family: var(--mono); font-size: 13px; background: var(--code-
   <a href="#home">Home ground &amp; trips</a>
   <a href="#radar">Radar HUD</a>
   <a href="#controls">Controls &amp; preview</a>
-  <a href="#mobs">Mobs &amp; goblet navigation</a>
-  <a href="#flyers">Flyers: winged animals</a>
+  <a href="#mobs">Herds, tails &amp; coats</a>
+  <a href="#flyers">Flyers &amp; flocks</a>
   <a href="#events">Land events</a>
   <a href="#companion">Companions</a>
   <div class="grp">VI · Tools</div>
   <a href="#ladder">Climbing rope &amp; ghost pose</a>
-  <a href="#climb">Climbing goblets &amp; the boss</a>
+  <a href="#climb">Climbing &amp; piloting animals</a>
   <a href="#roll">Landing roll</a>
   <a href="#snag">Caught on a lip</a>
   <a href="#bow">Bow &amp; arrow</a>
   <a href="#posestage">Pose stage</a>
   <a href="#crawl">Crawl</a>
   <a href="#tail">Tail</a>
-  <a href="#talk">Conversations &amp; acting</a>
+  <a href="#talk">Dialogue, Japanese &amp; acting</a>
   <a href="#items">Items &amp; what she carries</a>
   <a href="#fight">Fighting</a>
   <a href="#health">Health</a>
@@ -271,9 +271,9 @@ pre.formula { font-family: var(--mono); font-size: 13px; background: var(--code-
 <main>
 <header class="hero" id="top">
   <div>
-    <div class="kicker">Nanachef · Assets/Scenes/Land.unity</div>
+    <div class="kicker">Nanachef · Assets/Scenes/Land.unity · 13 Dec 2026 · <a href="#files">59f722fe</a></div>
     <h1>The Land scene, layer by layer</h1>
-    <p class="lede">One seeded Perlin field becomes cliffs and flat-topped mesas, with biomes, rocks and woods scattered over it. Goblets, wooden wine glasses holding pools, grow in the low land, pour into each other and snap. Nanachi climbs, wades, fights and gathers across it, and every trip is a new land round the same home ground. Each section below is one layer, and its instrument runs the game&rsquo;s own maths live.</p>
+    <p class="lede">One seeded Perlin field becomes cliffs and flat-topped mesas, with biomes, rocks and woods scattered over it. Goblets, wooden wine glasses holding pools, grow in the low land, pour into each other and snap. Herds cross the valley floor and whole flocks settle on the rims. Ride one, watch the gust pass through the grass, and follow it home. Each trip rolls a new land around the same home ground.</p>
     <div class="facts">
       <div><b>320 m</b><span>patch, streamed infinitely in 64 m tiles</span></div>
       <div><b>90 m</b><span>amplitude, drifts by &plusmn;45% regionally</span></div>
@@ -546,6 +546,15 @@ height = lerp(t, shaped, clamp01(sharpness − 1)) · amplitude</pre>
 </section>
 
 <section id="mesh" class="mod">
+<div class="ver" data-v="8" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">Land.cs &middot; LandHeights &middot; MobNav.cs &middot; MobHerds.cs</div>
+  <h2>The triangle under each foot</h2>
+  <div class="changed"><b>What changed in v8</b><ul>
+    <li>Animals reuse the heights at the corners of the ground mesh. Once the corners are known, the next step on the triangle takes three lookups.</li>
+  </ul></div>
+  <p><code>Land.GroundHeight</code> picks the patch grid inside the square and the streamed tiles’ 0.5&nbsp;m grid outside it. Within a cell, the diagonal splits the two triangles at <code>tx + tz = 1</code>. It interpolates the three heights on the side the animal stands on. <code>LandSurface.TopAt</code> also returns the ground under a pond separately from the surface.</p>
+  <p><code>LandHeights</code> keeps the grids separate on the main thread. Each cache clears at 160,000 entries. Changing the patch resolution invalidates the patch cache. The tile diagrams still show the same ground.</p>
+</div>
 <div class="ver" data-v="7" data-date="2026-12-12" data-code="0c36cb6+">
 <div class="eyebrow">Land.cs &middot; LandSoil.cs &middot; LandTileBuild.cs &middot; PlayModeGeneratedKeep.cs</div>
   <h2>The home ground in the ground</h2><div class="changed"><b>What changed in v7</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v6 tab.</li></ul></div>
@@ -1025,6 +1034,18 @@ splat colour = Σ w_i·colour_i / Σ w_i;   biome = argmax w_i</pre>
 </section>
 
 <section id="rocks" class="mod">
+<div class="ver" data-v="7" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">BiomeRecipe.cs &middot; BiomeLayer.cs &middot; BiomeTiles.cs &middot; RockScatterTests.cs</div>
+  <h2>Room for a whole rock, even on a slope</h2>
+  <div class="changed"><b>What changed in v7</b><ul>
+    <li>The minimum distance between planting points now allows <b>2.4 radii per rock</b>, up from 0.8. The same rule applies across tiles and on cave floors.</li>
+    <li>The scatter skips <code>*_Group</code> and <code>S_EventRock</code> prefabs. Each already contains a pile of stones.</li>
+  </ul></div>
+  <p>A stone rests on its lowest vertex. That point can sit well off centre, so measuring half the longest side underestimates the room it needs. The furthest vertex in the tested prefabs reaches 2.38 radii from the planting point. <code>Footprint</code> rounds that up to 2.4.</p>
+  <pre class="formula">r = size / 2
+gap = max(2.4 × (r₁ + r₂), spacing × √(smaller radius / larger radius))</pre>
+  <p>Biggest goes first. A pair of stones with radii 1&nbsp;m and 0.5&nbsp;m needs at least 3.6&nbsp;m between planting points. A band spacing of 6&nbsp;m raises that to 4.24&nbsp;m. At a biome boundary use the smaller spacing. Try a denser square below and look for the rejected points around a boulder.</p>
+</div>
 <div class="ver" data-v="6" data-date="2026-12-12" data-code="0c36cb6+">
 <div class="eyebrow">BiomeRecipe.Scan &middot; BiomeCaves.CaveRocks &middot; RockStream.cs</div>
   <h2>Rocks on the home ground roll the home seed</h2><div class="changed"><b>What changed in v6</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v5 tab.</li></ul></div>
@@ -1104,11 +1125,21 @@ need    = max(0.8 · (r₁ + r₂), spacing · √(min(r₁, r₂) / max(r₁, r
       <label class="drop small" id="drop-rock" for="f-rock">Rock picture<input type="file" id="f-rock" accept="image/*" hidden></label>
       <p class="readout" id="rk-read"></p>
     </div>
-    <p class="cap">Top: one square, shaded by how rocky the ground is (the field). Faint dots won their roll but stood too near a bigger rock; filled discs are kept rocks at their true size, coloured by biome, each ringed at half its band's spacing. Dark hatching is ground too steep to hold one. Bottom: a cell's chance of a rock on level ground as the noise rises, per band; the floor on the left is the strays. Cave openings and cave rocks are not drawn here.</p>
+    <p class="cap">Each dashed circle reserves 2.4 radii around the planting point. A filled disc marks a kept rock, coloured by biome. Faint dots won the roll but lost their place. Dark hatching marks steep ground. The lower graph shows each band’s chance of a rock on level ground as the noise rises. The map omits caves.</p>
   </div>
 </section>
 
 <section id="vegetation" class="mod">
+<div class="ver" data-v="10" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">LandGust.cs &middot; LandVegetation.cs &middot; VegetationWind.cs &middot; VegetationCore.hlsl</div>
+  <h2>Follow the pale bands of grass home</h2>
+  <div class="changed"><b>What changed in v10</b><ul>
+    <li>The gust crosses the ground at <b>7&nbsp;m/s</b>. The rise reaches plants upwind first, then Nanachi, then the plants ahead.</li>
+    <li>Bands are about <b>15&nbsp;m</b> apart. A blade folds in the first 22% of a band and stands back up over the rest. Its pale side catches the light as it bends.</li>
+  </ul></div>
+  <p>Look along the wind. Two patches 14&nbsp;m apart feel the gust two seconds apart. The delay stops growing 45&nbsp;m either side of her. A tree leans through the gust and tosses its leaves with each band. Grass follows every crest, while stones stay put. The same pattern reaches <a href="#foliage">the goblet rims</a>. At full strength the gust turns the plants’ ordinary lean 85% toward home.</p>
+  <p><code>VegetationWind.Home</code> returns two numbers for a plant. The first describes the band at that spot, the second how far the gust has risen there. Their product drives the extra fold. Soil facing sideways under an open trap door gets none. See <a href="#sky">the sky</a> for the timing and the direction.</p>
+</div>
 <div class="ver" data-v="9" data-date="2026-12-12" data-code="c2c1a47">
 <div class="eyebrow">VegetationRecipe.cs &middot; VegetationFields.cs &middot; LandVegetation.cs &middot; VegetationWind.cs &middot; VegetationCore.hlsl</div>
   <h2>Home-seed plants, and a gust that leans them home</h2><div class="changed"><b>What changed in v9</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v8 tab.</li><li><b>A gust turns the plants&rsquo; lean toward home</b> (<a href="#sky">sky v7</a>), 85% of the way from a 0.7 gust up, so the grass leans home whichever way the land&rsquo;s wind blows. Against that wind a plant stands up and goes over the other way, never swinging round.</li><li><b>A little lean of its own</b> in soft bands 50&nbsp;m apart rolling home, about 4&deg; for grass at a crest: grass most, a tree a little, a stone not at all. The land&rsquo;s own gusts fade from the lean while it blows.</li><li><b>Gated by the soil</b> the plant grows from, so a trap door&rsquo;s blades hanging in a shaft take none. Between gusts the wind is as before. <code>VegetationWind</code> is <code>VegWind</code>&rsquo;s C# mirror, line for line.</li></ul></div>
@@ -1211,6 +1242,17 @@ need    = max(0.8 · (r₁ + r₂), spacing · √(min(r₁, r₂) / max(r₁, r
     <li><b>Her body.</b> The lowest eight of her ragdoll&rsquo;s colliders within 2.2 m of her chest, as capsules (<code>_VegPressA/B</code>); a vertex <code>rise</code> metres up moves out from the nearest by up to <code>0.85 &middot; rise</code> and down by <code>0.55 &middot; rise</code>, by <code>_Give</code>. Trunks within 26 m of her walk ball get capsules, pooled; the spawn search keeps her off them.</li>
   </ol>
   <p class="note">On the scene&rsquo;s land, worked out offline (.NET 8) without the goblets: the patch&rsquo;s 25 squares hold 486 trees (270 leafy, 65 pines, 97 dry, 54 dead) and 737 bushes, 3 ms a square; its 1,600 plots 72,000 grass clumps, 5,200 ferns and 43,000 stones, 2.3 ms a plot; a moss chunk is 1.4 ms and about 265 triangles. With the goblets&rsquo; stems kept off, the patch has 276 trees. In play on the spawn mesa (fog 90 m) the editor&rsquo;s frame was 18.5 ms median, 20.8 ms p95 with it, 18.2 and 20.4 without. <code>Grass</code> now reuses its footprint buffer and skips the rug search on the land&rsquo;s moss (<code>floorCovers</code>), which had cost 260 KB of garbage a frame and a 20 ms stall four times a second.</p>
+</div>
+<div class="inst">
+  <canvas id="gust-strip" width="640" height="230" aria-label="Gust strength and grass bands along a 90 metre strip toward home"></canvas>
+  <div class="knobs">
+    <div class="knob"><label for="gust-time">Seconds from arrival</label><output id="gust-time-out"></output><input type="range" id="gust-time" min="-6.5" max="21.5" step="0.05" value="4"></div>
+    <div class="knob"><label for="gust-distance">Door distance (m)</label><output id="gust-distance-out"></output><input type="range" id="gust-distance" min="0" max="60" step="1" value="40"></div>
+    <div class="knob"><label for="gust-peak">Peak strength</label><output id="gust-peak-out"></output><input type="range" id="gust-peak" min="0.7" max="1" step="0.01" value="1"></div>
+    <button type="button" id="gust-play">Play one gust</button>
+    <p class="readout" id="gust-read"></p>
+  </div>
+  <p class="cap">The amber line shows the envelope of one 15-second gust and the green bands show the fold at each point, on a straight strip aimed home. The centre mark is Nanachi. Scrub to 0 seconds to see the front reach her, then bring the door closer to test the calm.</p>
 </div>
 </section>
 
@@ -1743,6 +1785,15 @@ strength = 0.55 + 0.45·smoothstep((speed − min)/(full − min))</pre>
 </section>
 
 <section id="snap" class="mod">
+<div class="ver" data-v="11" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">GobletCollapse.cs &middot; FlyerRagdollHits.cs &middot; DebugHotkeys.cs</div>
+  <h2>A falling body can hit another goblet</h2>
+  <div class="changed"><b>What changed in v11</b><ul>
+    <li>A tumbling flyer can pass an impact on to the wood it meets. Enable Debug Keys in the editor to use the two manual snap keys.</li>
+  </ul></div>
+  <p>A wing touching a rim and the body hitting wood as it falls are separate contacts. <code>FlyerRagdollHits</code> checks the approach speed of the ragdoll, with a threshold of 2.5&nbsp;m/s times the square root of scale. It skips consecutive hits on the same goblet and spares the one she stands on or holds by rope. See <a href="#events">land events</a> for the wind that can start a fall.</p>
+  <p>In the editor enable <b>Nanachef › Debug Keys</b>. The default snap keys are 2 for the goblet under her or ahead, and 8 for the one holding her rope. Leave debugging off for the regular <a href="#controls">item slots</a>.</p>
+</div>
 <div class="ver" data-v="10" data-date="2026-12-12" data-code="c580915+">
 <div class="eyebrow">GobletImpact.cs &middot; GobletCollapse.cs &middot; GobletDebris.cs &middot; GobletWreck.cs</div>
   <h2>A blow: harder than a goblet going on its own</h2><div class="changed"><b>What changed in v10</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v9 tab.</li></ul></div>
@@ -1890,6 +1941,15 @@ slide  = (poolR · cos(lean) − radius) · 0.85, toward the low side</pre>
 </section>
 
 <section id="foliage" class="mod">
+<div class="ver" data-v="8" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">FoliageLayer.cs &middot; GobletBlades.cs &middot; GobletFoliage.cs</div>
+  <h2>The gust reaches the rim</h2>
+  <div class="changed"><b>What changed in v8</b><ul>
+    <li>Each clump now samples the moving bands and the arriving front at its own position. A full crest supplies 0.2 of a press.</li>
+    <li>Blade bounds gain 0.6&nbsp;m on each side to keep bending blades in view.</li>
+  </ul></div>
+  <p>Watch the grass below a goblet and the clumps on its lip. The same pale band passes through both. <code>GustWay</code> turns the wind into the holder’s coordinates. <code>GustAt</code> scales it by the local fold and the front from <a href="#vegetation">the grass</a>. Contact with a body can press the same clump. Cave clumps sit out the gust.</p>
+</div>
 <div class="ver" data-v="7" data-date="2026-12-12" data-code="c2c1a47">
 <div class="eyebrow">FoliageRecipe.cs &middot; FoliageLayer.cs</div>
   <h2>A goblet&rsquo;s grass rolls with its seed, and tips with the gust home</h2><div class="changed"><b>What changed in v7</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v6 tab.</li><li><b>The gust home</b> tips the goblets&rsquo; grass clumps about 4&deg; its way, and bushes a quarter as far (<code>FoliageLayer.GustPress</code>). Clumps a cave gives are skipped.</li></ul></div>
@@ -2078,6 +2138,16 @@ fog   = 1 − e^(−τ);   out = (colour·fog, fog)    // premultiplied, RGB onl
 </section>
 
 <section id="sky" class="mod">
+<div class="ver" data-v="8" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">LandSky.cs &middot; LandGust.cs &middot; LandClouds.cs &middot; LandAir.shader</div>
+  <h2>One gust in each 45 seconds</h2>
+  <div class="changed"><b>What changed in v8</b><ul>
+    <li>The gust now holds at its peak for 35% of its life. It keeps the direction it picked as the front arrived.</li>
+    <li>At full strength a fog bank gains 4&nbsp;m/s of drift. Its top leans 3&nbsp;m ahead and detached puffs run at 7&nbsp;m/s.</li>
+  </ul></div>
+  <p>The clock chooses a start in each 45&nbsp;s stretch and a peak between 70% and 100%. Over the default 15&nbsp;s at her position the wind rises for 3&nbsp;s, holds for 5.25&nbsp;s and falls for 6.75&nbsp;s. The start leaves room for the <a href="#vegetation">front</a> to cross the 45&nbsp;m on either side.</p>
+  <p>On a trip it blows toward the kitchen door. Its strength fades from 30&nbsp;m out to zero at 6&nbsp;m. Open Land by itself and it follows the ordinary wind. Change <b>Gust Every</b>, <b>Gust Seconds</b> or <b>Gust Strength</b> on the sky to see the effect on <a href="#mist">steam</a>, <a href="#flyers">flocks</a> and <a href="#events">a falling flyer</a>.</p>
+</div>
 <div class="ver" data-v="7" data-date="2026-12-12" data-code="c2c1a47">
 <div class="eyebrow">LandSky.cs &middot; LandGust.cs &middot; LandClouds.cs &middot; LandFogFluid.cs &middot; LandAir.hlsl</div>
   <h2>Flyers wake the fog, and a gust blows home</h2><div class="changed"><b>What changed in v7</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v6 tab.</li><li><b>A gust toward home</b> (<code>LandGust</code>): one in each 60&nbsp;s stretch of the clock, at a rolled moment (15 to 105&nbsp;s apart), 15&nbsp;s long, from her toward her door. It calms within 30&nbsp;m of the door and is gone inside 6&nbsp;m. On a land opened on its own it blows the land&rsquo;s wind way. Only in Play.</li><li><b>Four knobs</b>, after the wind&rsquo;s turns: <b>Gusts</b> (on), <b>Gust Every</b> (60&nbsp;s), <b>Gust Seconds</b> (15&nbsp;s), <b>Gust Strength</b> (100%, up to 200%).</li><li><b>The fog on the land</b> drifts 1&nbsp;m/s more its way at a whole gust, its tops leaning up to 2&nbsp;m ahead. The ground is read where the fog really is, so a leaning bank follows a hill down and never comes through it. The near smoke stays on the land&rsquo;s wind.</li></ul></div>
@@ -2175,6 +2245,15 @@ stir     = hole (r &middot; 1.3, 85% of the cloud, &minus;&#8532; in 3.5 s) + tw
 </section>
 
 <section id="fluid" class="mod">
+<div class="ver" data-v="4" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">LandClouds.cs &middot; AirMovers.cs &middot; FogFlyersSweepTests.cs</div>
+  <h2>Which wings can reach this bowl?</h2>
+  <div class="changed"><b>What changed in v4</b><ul>
+    <li>The fog now checks overlapping boxes before testing contact between moving parts. A spatial grid narrows the search to flyers near each column.</li>
+  </ul></div>
+  <p>A pair of wings can stir a bowl even when the body misses it. <code>FogFlyers</code> sorts the expanded boxes along one axis, checks the other two, then tests contact for the pairs still in play. Touching parts stay grouped under the lowest index.</p>
+  <p>Each flyer goes into every nearby cell reached by its body or downwash. <code>FirstNear</code> and <code>NextNear</code> return the candidates in their original order. For an oversized search the code checks the full list. This changes the work needed to find the movers. The air step in the slice below stays the same.</p>
+</div>
 <div class="ver" data-v="3" data-date="2026-12-12" data-code="065d153+">
 <div class="eyebrow">LandClouds.cs (FogFlyers) &middot; LandFogFluid.cs &middot; GobletFog.cs &middot; LandSky.cs</div>
   <h2>What flies pushes the air, and the fog shows its wake</h2><div class="changed"><b>What changed in v3</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v2 tab.</li></ul></div>
@@ -2232,6 +2311,16 @@ project    h&sup2;&middot;&nabla;&middot;u = &Sigma;<sub>air</sub>(p<sub>n</sub>
 </section>
 
 <section id="mist" class="mod">
+<div class="ver" data-v="17" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">GobletFog.cs &middot; GobletSteam.cs &middot; GobletSteamFlow.cs &middot; BlockOnSight.cs</div>
+  <h2>A wake through the steam</h2>
+  <div class="changed"><b>What changed in v17</b><ul>
+    <li>A full gust adds 0.8&nbsp;m/s to the rolls and patches and 1&nbsp;m/s to the wisps. It bends the steam toward home from the foot of each draft.</li>
+    <li>Steam responds to passing bodies, wings and falling goblet tops. Fog and steam wait to send rendering data until a camera can see the bowl.</li>
+  </ul></div>
+  <p>The mist stays in its bowl. The steam above it remembers the wind at 16 points a second apart, so the bend travels up the plume. <code>GobletSteamFlow</code> gathers the moving shapes once and checks which touch each bowl’s drafts. Up to eight wakes last 1.6&nbsp;s. A broken top can bend a draft up to 1.25&nbsp;m.</p>
+  <p><code>BlockOnSight</code> holds the latest material values and pending fog textures until a camera approaches the bowl’s bounds. In a headset and outside Play the updates go straight through. The slice below isolates the water, the wading body and the air in the bowl.</p>
+</div>
 <div class="ver" data-v="16" data-date="2026-12-12" data-code="c2c1a47">
 <div class="eyebrow">GobletFog.cs &middot; GobletSteam.cs</div>
   <h2>Flyers stir a bowl&rsquo;s fog, and a gust drifts it home</h2><div class="changed"><b>What changed in v16</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v15 tab.</li><li><b>The gust home drifts the mist</b> (<a href="#sky">sky v7</a>). At a whole gust the rolls and patches drift 0.15&nbsp;m/s more its way and the wisps 0.1, so the fog slides about a metre toward home inside its column and lies still again. The column never moves.</li><li><b>The steam turns toward home</b>, most of the way at a gust&rsquo;s peak, and leans as far as the wind does at its authored strength: a gust turns the steam rather than leaning it further. As a gust comes a draft turns from its foot; as it dies the turn rises away up the draft.</li></ul></div>
@@ -2526,6 +2615,15 @@ wall  = 1 &minus; smoothstep(reach &minus; WallFade, reach, r)</pre>
 </section>
 
 <section id="home" class="mod">
+<div class="ver" data-v="3" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">HomeWay.cs &middot; HomeErrand.cs &middot; LandGust.cs &middot; Travel.cs &middot; WakeFromBed.cs</div>
+  <h2>Finding the door without the screen arrow</h2>
+  <div class="changed"><b>What changed in v3</b><ul>
+    <li><code>HomeWay.showMark</code> starts off. The floating dot, label and edge arrow stay hidden. The pillar, <a href="#radar">radar pip</a> and errand list still work.</li>
+    <li>A new start clears the previous home errand together with its objective.</li>
+  </ul></div>
+  <p>On a trip, press <kbd>Tab</kbd> and face the light-blue pip on the rim. Follow the rolling <a href="#vegetation">bands in the grass</a> between peeks. The gust eases as she comes within 30&nbsp;m of home, and the pillar marks the last few steps. Walk into the door as before. The map below shows how each trip fits around the same home ground.</p>
+</div>
 <div class="ver" data-v="2" data-date="2026-12-12" data-code="c2c1a47">
 <div class="eyebrow">HomeBase.cs &middot; LandTrip.cs &middot; Travel.cs &middot; HomeErrand.cs &middot; Pantry.cs &middot; HomeWay.cs &middot; LandGust.cs</div>
   <h2>Her home ground, a new land every trip, and the way home</h2><div class="changed"><b>What changed in v2</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v1 tab.</li><li><b>The wind home</b> (<code>LandGust</code>): about once a minute a faint gust blows from her toward the door, calming within 30&nbsp;m of it and gone inside 6&nbsp;m.</li></ul></div>
@@ -2606,6 +2704,15 @@ start = (cos angle &middot; r, sin angle &middot; r)</pre>
 </section>
 
 <section id="radar" class="mod">
+<div class="ver" data-v="7" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">LandMapHud.cs &middot; LandRadar.cs &middot; LandHud.tsx</div>
+  <h2>Lilac dots for flyers</h2>
+  <div class="changed"><b>What changed in v7</b><ul>
+    <li>The radar now plots living flyers alongside the herds and boss. A flyer on its feet keeps its colour.</li>
+    <li>Ground animals use a 1.5-texel radius, flyers 1.3 and the boss 4.4.</li>
+  </ul></div>
+  <p>Press <kbd>Tab</kbd> for the map and the current controls. A peek reads positions immediately and every 0.1&nbsp;s for 5.5&nbsp;s. A lilac dot tells you where to look across the land, with no indication of height. Red dots mark herd animals and the larger dark-red dot marks the boss. On a trip the pale blue pip leads <a href="#home">home</a>.</p>
+</div>
 <div class="ver" data-v="6" data-date="2026-12-12" data-code="0c36cb6+">
 <div class="eyebrow">LandMapHud.cs &middot; LandHud.tsx &middot; _land.scss</div>
   <h2>Her door on the radar</h2><div class="changed"><b>What changed in v6</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v5 tab.</li></ul></div>
@@ -2656,13 +2763,33 @@ start = (cos angle &middot; r, sin angle &middot; r)</pre>
       <div class="knob"><label for="rd-mode">Low land colour</label><select id="rd-mode"><option value="code">As coded (Mathf.SmoothStep)</option><option value="intended">As intended (edge smoothstep)</option></select></div>
       <div class="knob"><label for="rd-thr">hotspotThreshold (m)</label><output id="rdo-thr"></output><input type="range" id="rd-thr" min="0" max="12" step="0.1" value="1.5"></div>
       <div class="knob"><label for="rd-fog">Fog Distance (m)</label><output id="rdo-fog"></output><input type="range" id="rd-fog" min="20" max="120" step="10" value="40"></div>
+      <label><input type="checkbox" id="rd-animals" checked> Show sample animals</label>
       <p class="readout" id="rd-read"></p>
     </div>
-    <p class="cap">The radar at 192², drawn the way <code>LandMapHud</code> does. Drag on it to turn the camera wedge. "As coded" reproduces <code>Ground()</code> exactly. <code>Mathf.SmoothStep(from, to, t)</code> interpolates between <i>from</i> and <i>to</i>. It isn't an edge function, so the shore blend never drops below about 0.95 and the amber low land barely shows. "As intended" treats it as an edge function for comparison.</p>
+    <p class="cap">Drag to turn the wedge. The fixed sample positions show the 192² radar’s symbols for a herd (red), flyers (lilac) and the boss (dark red with a pale ring). "As coded" reproduces <code>Ground()</code> exactly. <code>Mathf.SmoothStep(from, to, t)</code> interpolates between <i>from</i> and <i>to</i>. It isn't an edge function, so the shore blend never drops below about 0.95 and the amber low land barely shows. "As intended" treats it as an edge function for comparison.</p>
   </div>
 </section>
 
 <section id="controls" class="mod">
+<div class="ver" data-v="28" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">HandWheel.cs &middot; LandCameraZoom.cs &middot; MobClimb.cs &middot; DebugHotkeys.cs &middot; StuckKeyGuard.cs</div>
+  <h2>Pick with 1, 2 or 3 and zoom with the wheel</h2>
+  <div class="changed"><b>What changed in v28</b><ul>
+    <li>The top row and keypad select items. The D-pad cycles left and right. Turning the wheel zooms with any item in hand. On a pad, hold L1 and move the right stick.</li>
+    <li>Stance emotes move to <b>4–8</b>. Debug keys start off and are available only in the editor under <b>Nanachef › Debug Keys</b>.</li>
+  </ul></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>On foot</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td>1 · Empty hands</td><td>Left click kicks. Hold to charge. Hold Z to slow time and switch characters.</td></tr>
+      <tr><td>2 · Rope</td><td>Hold left click to aim and release to throw. Once the hook is out, E or another left click reels it in. Try <a href="#ladder">aiming at a flyer</a>.</td></tr>
+      <tr><td>3 · Bow</td><td>Hold right click to draw. Picking the bow on 3 keeps it out until the next pick. A quick right click alone brings it out temporarily.</td></tr>
+      <tr><td>X · Whistle or pilot</td><td>Call a flyer on foot. On a <a href="#climb">ground mount</a> start piloting from any hold. On a flyer, climb to its head first.</td></tr>
+      <tr><td>Tab · Peek</td><td>Check the <a href="#radar">radar</a> and the controls for the current hold or ride.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Switch items on her feet with the rope stowed and the bow idle. An unavailable slot leaves her choice alone. In Windows Play or a Windows build, <code>StuckKeyGuard</code> checks for a lost key release over at least three frames and 0.15&nbsp;s. If it resets the input axes, press any other held key again.</p>
+</div>
 <div class="ver" data-v="27" data-date="2026-12-12" data-code="632f7da">
 <div class="eyebrow">MobClimb.cs &middot; LandMapHud.cs &middot; Companion.cs &middot; PartySwitch.cs &middot; FightStance.cs &middot; FlyerFlock.cs &middot; copy.ts</div>
   <h2>X by a flyer&rsquo;s head; Z&rsquo;s wheel and a held kick slow the world</h2><div class="changed"><b>What changed in v27</b><ul><li><b><kbd>X</kbd> on a flyer</b> takes its reins only by its head: on its neck or head, or within 0.35&nbsp;m of the collar (<b>Head Reach</b>). It gives them back anywhere. Further off it does nothing but say so in the console.</li><li><b>Its sheets:</b> <code>aboard</code> crawling (<kbd>W to its neck</kbd> Reach the reins), <code>mount</code> by its head (<kbd>X</kbd> Take the reins), <code>ride</code> on them. The sheet comes up by itself as she crawls to its head.</li><li><b>Hold <kbd>V</kbd> on a flyer:</b> a companion takes her hand beside her, if the flyer stands or one is already aboard (<a href="#companion">companions v17</a>).</li><li><b>Hold <kbd>Z</kbd>:</b> the wheel slows the world to a quarter.</li><li><b>Holding a kick</b> past 0.15&nbsp;s slows the world to 0.35 (<a href="#fight">fight v9</a>). Left click no longer kicks while the wheel is up.</li><li><b>Debug:</b> <kbd>P</kbd> sends the nearest flyer on its feet to peck at a plant. <kbd>=</kbd> lays every flock&rsquo;s loop round her for a turn or two, then each flies back to its own site.</li></ul></div>
@@ -2832,10 +2959,10 @@ start = (cos angle &middot; r, sin angle &middot; r)</pre>
 <div class="inst">
     <div class="keys" id="keys"></div>
     <div class="knobs">
-      <div class="knob"><label for="kc-mode">Mode</label><select id="kc-mode"><option value="fly">LandFlyCamera (no Nanachi)</option><option value="walk">LandNanachi walking</option><option value="debug">LandNanachi debug flight</option></select></div>
-      <p class="readout" id="kc-read">Press keys while this panel is focused, or click the keycaps.</p>
+      <div class="knob"><label for="kc-mode">Mode</label><select id="kc-mode"><option value="fly">LandFlyCamera (no Nanachi)</option><option value="walk" selected>LandNanachi walking</option><option value="debug">LandNanachi debug flight</option></select></div>
+      <p class="readout" id="keys-read">Press keys while this panel is focused, or click the keycaps.</p>
     </div>
-    <p class="cap">Click in the panel, then press keys. Held keys light up, and the readout shows the velocity that mode would apply. Fly camera: 12 m/s, Shift ×2.5, mouse look while locked, click to lock, Esc to release, read from the Input Manager because the hideout silences the Input System keyboard. Debug flight: G toggles it, 4 m/s along the lens, E and Q up and down, Shift ×3. Walking, E throws the rope and Space jumps; near the top of the rope Space jumps for it.</p>
+    <p class="cap">Focus the keys or hold a keycap. On foot use 1, 2 and 3 for items. The wheel zooms. Fly camera moves at 12 m/s, Shift ×2.5. The debug flight preview assumes the editor’s Debug Keys switch is on. E and Q move up and down, Shift triples the speed.</p>
   </div>
 <div class="inst wide">
     <div class="canvases two">
@@ -2847,6 +2974,25 @@ start = (cos angle &middot; r, sin angle &middot; r)</pre>
 </section>
 
 <section id="mobs" class="mod">
+<div class="ver" data-v="11" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">MobHerds.cs &middot; MobKind.cs &middot; MobSkin.cs &middot; MobTailRig.cs &middot; MobTailBed.cs &middot; CreatureCoats.cs</div>
+  <h2>Twenty kinds of ground animal</h2>
+  <div class="changed"><b>What changed in v11</b><ul>
+    <li>Each herd shares a kind. The lizard now shares the land with 19 imported kinds. Turn off <b>Other Kinds</b> for lizards alone.</li>
+    <li>Animals plant their own feet, drag loose tails over the ground and grow a coat in close views. Large herd animals can carry a <a href="#climb">rider</a>.</li>
+  </ul></div>
+  <p>Look for the Orb Piercer (<code>tamaugachi</code>) early in a visit. The game reserves one place for it and retries if there is no room. Once it appears, leaving it behind or rebuilding the land cannot bring in a second one. Loading the Land scene again starts a new visit.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Where to look</th><th>Animals</th></tr></thead>
+    <tbody>
+      <tr><td>Ground and goblets</td><td>Lizards, neritantan, harinezumi, takeguma, yamori, musasabi and both fuchiitachi kinds. Each herd rolls its own chance to go up.</td></tr>
+      <tr><td>Valley floor</td><td>Tako, oryx, inbyou, kuwagata, zarigani, frog, kame, morokutokage and wolf stay on the land.</td></tr>
+      <tr><td>Alone</td><td>Kasshogashira and ottobus are rare rolls. The Orb Piercer has its own place.</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Feet and tails.</b> <code>MobSkin</code> maps each skeleton. A quadruped steps in diagonals, Inbyou alternates legs and Tako steps in tripods. A hoof can count its height below the ankle toward the leg’s reach. <code>MobTailBed</code> samples slopes, roots and goblet wood for each hanging chain, even for all four tails of a wolf.</p>
+  <p><b>Fur and feathers.</b> A second mesh shares the body’s bones. The thickest visible coats get the available places first. A coat needs 3 pixels and a distance within 56% of the far plane to appear. It can stay down to 2.5 pixels and out to 62%. Fading takes 0.35&nbsp;s. The underlying body stays visible. For a side-by-side inspection use <b>Nanachef › Creature Lineup › Play</b> or <b>Shoot</b>.</p>
+</div>
 <div class="ver" data-v="10" data-date="2026-12-09" data-code="2ae438f+">
 <div class="eyebrow">MobHull.cs &middot; MobLizard.cs &middot; MobHerds.cs &middot; MobClimb.cs &middot; MobReins.cs</div>
   <h2>A solid skin for any body, and the flyers beside the herds</h2><div class="changed"><b>What changed in v10</b><ul><li><b><code>MobHull</code> takes any body</b> that gives it its bones, its neck, its size and how far out it reaches (<code>IMobHullBody</code>): the boss&rsquo;s lizard as before, or a flyer&rsquo;s bat (<a href="#flyers">flyers</a>). The climb&rsquo;s way over the skin and the reins&rsquo; knot read the hull&rsquo;s own root now, not the lizard&rsquo;s.</li><li><b><code>MobHerds</code> adds <code>FlyerFlock</code></b> beside itself in play, as it adds the boss. The flyers read the goblets and the ground from it.</li></ul></div>
@@ -2982,9 +3128,37 @@ start = (cos angle &middot; r, sin angle &middot; r)</pre>
     </div>
     <p class="cap">Two goblets on a line, A on the left and B on the right, run through <code>MobNav.Link</code>, <code>Cross</code>, <code>Off</code> and <code>OnTo</code> as ported here. The dashed line is each goblet's <code>MobProfile</code>, the outline its walk ball meets. The thick line is the way the ball's center takes from the middle of A's bowl to the middle of B's: amber for walks and hops (on their arcs), green for climbs along the skin. With a link it hops onto A's lip, leaps and drops into B. Without one it gets down from A's lip on the clearest side, crosses the ground and climbs B, which is what the planner does with these two goblets. Bring the stems within about 6 m at near the same height and the lips meet: a step across. Raise B past A's lip plus a jump and the jump at the wall takes over. Pull them apart past the reach and the way goes down to the ground.</p>
   </div>
+<div class="inst">
+  <canvas id="coat-chart" width="640" height="210" aria-label="Shell count for a coat approaching the camera and moving away"></canvas>
+  <div class="knobs">
+    <div class="knob"><label for="coat-cap">Coat budget</label><select id="coat-cap">
+      <option value="8">Desktop · 8 animals</option><option value="4">WebGL · 4 animals</option><option value="0">Headset · off</option>
+    </select></div>
+    <div class="knob"><label for="coat-size">Coat thickness (px)</label><output id="coat-size-out"></output><input type="range" id="coat-size" min="0" max="16" step="0.1" value="7"></div>
+    <div class="knob"><label for="coat-range">Distance (% of far plane)</label><output id="coat-range-out"></output><input type="range" id="coat-range" min="0" max="100" step="1" value="35"></div>
+    <p class="readout" id="coat-read"></p>
+  </div>
+  <p class="cap">One animal in view with a place free. Green shows the thresholds on approach and dashed amber on retreat, within range. The dot remembers the previous shell count. Move from 7 pixels to 5.5, then below 5.1 and back to 5.5 to see why it changes less often.</p>
+</div>
 </section>
 
 <section id="flyers" class="mod">
+<div class="ver" data-v="9" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">FlyerKind.cs &middot; FlyerFlock.cs &middot; FlyerGait.cs &middot; FlyerMath.cs &middot; FlyerNeck.cs &middot; CinemaFlightShake.cs</div>
+  <h2>Seven kinds in the sky, from Chou to BlueBird</h2>
+  <div class="changed"><b>What changed in v9</b><ul>
+    <li>Land uses the imported animals at their own spans by default. The bat remains available as a kind override. Flocks can mix, settle together and join the one she rides.</li>
+    <li>Wind carries the flock off its loop and buffets each animal. On the reins a dive now eases out over the ground.</li>
+  </ul></div>
+  <p><b>Look up first.</b> With the kind left open, flocks enabled and <b>Guarantee Blue Bird</b> on, the game reserves a rare BlueBird above the land. Its span is about 112.6&nbsp;m. It soars with an escort and ignores the whistle. The tiny Hachidori and Chou fly in leaderless groups. Nakikabane, Tuchibashi, Benikuchinawa and Madokajaku lead the common flocks.</p>
+  <p><b>Follow a flock.</b> The default limits are ten ordinary flocks and eight flocks of the small, leaderless flyers called boids. The mixed-flock chance is 20%. The site chance is 92% before the biome adjustment. The grid starts with the larger of 96&nbsp;m and the space needed by a full loop, then divides that width by the square root of <b>Site Density</b> (12). A site rolls a loop up to 1.35 times the minimum. A giant can expand its own loop further. For routes eligible to fly among the cups the share is 65%. A low route clears the height reached by 95% of the goblets, leaving the tallest in the way.</p>
+  <p><b>Watch them settle.</b> A free flock can pick a chain of two to eight nearby goblets, with at most 8&nbsp;m from rim to rim on each hop. The biggest flyers take the roomy spots first. The flock circles down, stays 18–35&nbsp;s and leaves one by one after its leader. Giants sit this out. On foot a kind’s own gait folds its wings and sets its stride.</p>
+  <p><b>In a gust.</b> The flock gives ground, then works back to its loop. A full gust pushes at 6&nbsp;m/s with a 20% buffet setting. Above a peak of 75%, a gust can bring flyers down. The <a href="#events">fall event</a> shares that limit. Flyers weave away from one another and can collide when their bodies or wings meet. While she flies, even hanging on a rope, a nearby flock within 60&nbsp;m can join hers. By default joins leave at least 12&nbsp;s between them and stop at 24 flyers.</p>
+  <p><b>On the reins.</b> Reach the saddle or neck to take the reins automatically. Press X there to pilot. The collar follows the same triangles as the neck bends. Steer with the camera, hold right click to look around, use W and S for speed and A and D to bend the turn. C brings a leader down. The pilot checks the ground below and 0.5, 1 and 2&nbsp;s ahead. <code>HangNow</code> carries the rider in the same physics step as the animal, keeping the hands on their holds at speed. A low pass on BlueBird flattens its bank and shortens the stroke. A tall goblet can still catch a wing.</p>
+  <p>Release W or S and the request eases back to cruising speed. The desktop shot shifts and rolls at speed after aiming, keeping the steering direction steady.</p>
+  <p><b>Direct a take.</b> In Convo Writer’s <b>Flyers</b> tab choose a slot, then the parts it drives. A person’s arms can drive just the wings while the animal keeps its own footing and gaze. Flap and hover match one stroke to one beat. The first group naming a kind can replace a slot’s list, inherit the common list by leaving it empty, or switch the slot off for procedural motion. A cutscene performance takes priority.</p>
+  <p>The two experiments below isolate a bat and a single bat flock. The last instrument compares the kinds at their own scales.</p>
+</div>
 <div class="ver" data-v="8" data-date="2026-12-12" data-code="632f7da">
 <div class="eyebrow">FlyerFlock.cs &middot; Flyer.cs &middot; FlyerMath.cs &middot; FlyerGround.cs &middot; FlyerMotion.cs &middot; FlyerBody.cs &middot; RigRetarget.cs &middot; MobClimb.cs</div>
   <h2>Flocks on sites of their own, goblets in the way, and a while on foot</h2><div class="changed"><b>What changed in v8</b><ul><li><b>Sites.</b> A flock no longer follows Nanachi: it loops on a site fixed on the land, one to a cell of <b>Site Spacing</b> (128&nbsp;m, 154&nbsp;m for led flocks) at <b>Site Chance</b> (75%), rolled from the seed there, so the same place has the same flock all trip (<code>FlyerMath.SiteSeed</code>, <code>SitePlace</code>). Its loop is its least loop times 1 to <b>Site Grow</b> (1.6): 37 to 59&nbsp;m led. <code>FlyerFlock.SiteRules</code> is the biome hook (<b>Biome Chances</b>).</li><li><b>Drift.</b> Its points and middle swing slowly (<code>FlyerMath.Drift</code>), so a lap on they are about 0.3 of its radius off; <code>Relax</code> eases a turn too tight.</li><li><b>Height.</b> A route keeps over the ground and the woods&rsquo; crowns, not the goblets. <b>Among Share</b> (30%) of led flocks fly among the cups, at their clearance over the height nineteen twentieths of the goblets stand to, so the tallest stand in their way; the rest, and every boid and giant flock, fly high, over the tallest (<code>RouteBand</code>). That clearance is as far as their biggest flyer&rsquo;s wings reach down beating in its steepest bank, and a quarter of its span more: 9.7&nbsp;m with the leader (<code>FlyerFlock.LoopClear</code>); a route&rsquo;s swing never dips it under that (<code>RouteHeight</code>).</li><li><b>Goblets in its way.</b> Each flyer looks <b>Sight Seconds</b> (4&nbsp;s) of its cruise ahead, acts after a reaction (0.3&nbsp;s half the time, 0.1 to 1.2&nbsp;s), and turns round or climbs over (<code>Flyer.Heed</code>), reading its turn and its climb as held a second, then straight and level (<code>FlyerMath.HoldSeconds</code>). Getting past one it looks on, and turns on round the next to the same side, or keeps to the turn that takes it past both (<code>TakeUp</code>). Seen late, its ball or a wing hits the wood: a crash, and a blow on the goblet (<code>Flyer.Touch</code>, <code>Clip</code>). Mist, a fright and Nanachi&rsquo;s weight slow it; one goblet in ten it takes in 2 to 4&nbsp;s late, its mind elsewhere (<code>Lapse</code>; the leader one in twenty-five); a crash makes its flock alert for 30&nbsp;s.</li><li><b>On foot.</b> On the ground it stays 20 to 45&nbsp;s, roams on legs it checks and pecks at the plants Nanachi can pick (<code>FlyerGround</code>), and waits while she is near. More land near her while she is free, and a leader now and then comes down by her. One of a flock&rsquo;s own size will not take off from flat ground with her on it.</li><li><b>The reins only by its head.</b> Elsewhere she crawls, her hands on its skin; a collar shows where the reins are (<a href="#controls">controls v27</a>). Its head never swings round to her while she is on it.</li><li><b>Riders.</b> A companion beside her counts in its load (<a href="#companion">companions v17</a>).</li><li><b>Mocap.</b> Eleven slots (<code>FlyerSlots</code>), each an empty placeholder. Convo Writer keeps a prompt for each; nothing makes the motion yet.</li><li><b>In cutscenes.</b> A part can be cast as a flyer (<code>flyer:bat</code>, at a size) in Convo Writer&rsquo;s Cutscenes tab. It plays the same human takes: each limb of the person aimed onto its bones, arms its wings, legs its legs, spine, neck and head its own, its own bone lengths kept (<code>RigRetarget</code>, the flyer&rsquo;s map <code>FlyerRetarget</code>); fingers, membranes and tail as made in code. The person acts the bird, bent over or crouched. Any rig given a map can play a person&rsquo;s take the same way.</li></ul></div>
@@ -3130,11 +3304,34 @@ bank  ≤ min(40°, acos(g·load / the most lift at this speed))</pre>
     <div class="knob"><label for="kfk-leader">Leader&rsquo;s scale (0: none)</label><output id="ofk-leader"></output><input type="range" id="kfk-leader" min="0" max="4" step="0.1"></div>
     <p class="readout" id="kfk-read"></p>
   </div>
-  <p class="cap">A flock from above on its own site, stepped as <code>FlyerFlock</code> steps it, among goblets of made-up heights (the tallest labelled; dark where their wood reaches the heights it flies at, by its wings&rsquo; reach). The small cross is the site&rsquo;s middle and the faint line its loop as laid; the dashed line is the loop as it drifts (<code>FlyerMath.Drift</code>, eased by <code>Relax</code>), each point&rsquo;s height beside it. The amber ring goes round it, and a cross marks each flyer&rsquo;s place. Each flyer looks ahead for the goblets in its way (<code>Flyer.Heed</code>): ringed in amber once it has seen one and until it acts (<code>FlyerMath.ReactDelay</code>), in dots while its mind is elsewhere, red while it gets past one, round it or over it (<code>DodgeFor</code>, <code>Dodging</code>). Its ball and its wings are read against the wood (<code>Touch</code>, <code>Clip</code>): a red dot where a wing clipped it and it lurched, a cross where it crashed (red: the hit killed it). In the game a crashed flyer that lives gets up and flies back to its place; here it is gone, and the flock makes up its number, never in a goblet&rsquo;s way. Its crashes come mostly from a goblet it takes in late, its mind elsewhere, and most on sites whose tallest goblets stand at its height (Site and goblets 2, 5 or 12: one every few minutes; 3 hardly ever); fewer Sight Seconds bring more, several times as many at 1&nbsp;s; a crash makes the flock alert for 30&nbsp;s. A leader of 2 or more makes the flock fly high, over the tallest. Double-click to start again.</p>
+  <p class="cap">A single bat flock over sample goblets. Compare a low and high route on the same site. The faint loop is the original route, the dashed loop its drift and the amber ring the target. Amber around a bat means it has seen an obstacle. Red marks a dodge. A dot on the wood marks a wing clip, a cross a crash. Here a replacement fills a lost slot. This isolates the site and obstacle calculations and leaves out wind, other flocks, animal collisions and landings. Double-click to reset.</p>
+</div>
+<div class="inst">
+  <div class="tablewrap"><table>
+    <thead><tr><th>Kind</th><th>Span (m)</th><th>Cruise (m/s)</th><th>Beat (Hz)</th><th>30 kg</th></tr></thead>
+    <tbody id="wing-list"></tbody>
+  </table></div>
+  <div class="knobs">
+    <div class="knob"><label for="wing-kind">On the reins</label><select id="wing-kind"></select></div>
+    <div class="knob"><label for="wing-time">Seconds from pressing W</label><output id="wing-time-out"></output><input type="range" id="wing-time" min="0" max="6" step="0.02" value="3"></div>
+    <div class="knob"><label for="wing-room">Room above clearance (m)</label><output id="wing-room-out"></output><input type="range" id="wing-room" min="-3" max="15" step="0.1" value="3"></div>
+    <p class="readout" id="wing-read"></p>
+  </div>
+  <p class="cap">Each kind at native scale, with the bat at scale 1. Span is the flight model’s reference span times scale. The last column checks the weight limit alone. The example holds W for two seconds and releases it. Scrub the time to compare requested speeds. The dive check below that request uses one terrain sample and an 8&nbsp;m/s descent at cruise.</p>
 </div>
 </section>
 
 <section id="events" class="mod">
+<div class="ver" data-v="3" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">LandEvents.cs &middot; FlyerFallEvent.cs &middot; LandGust.cs &middot; FlyerFlock.cs</div>
+  <h2>When a falling flyer waits for wind</h2>
+  <div class="changed"><b>What changed in v3</b><ul>
+    <li>An event can be picked now and start later. A flyer fall waits for a gust of at least 60% strength at her position.</li>
+    <li>The event and ordinary gust falls draw on the same limit. <b>Gust Downs</b> defaults to two.</li>
+  </ul></div>
+  <p>With gusts blowing, the land considers a fall only if the wind will reach the threshold within 75&nbsp;s and falls are allowed. When the gust arrives, it retries every half second for a suitable flyer over a goblet. It announces the event when the fall starts. The waiting limit includes another 40&nbsp;s for the gust itself.</p>
+  <p>Near the door the calm can rule out a fall. Switch gusts off altogether and the event can happen at any time. The three choices keep their weights and cooldowns. A fall has weight 3 and rests 240&nbsp;s, a lone snap 1 and 300&nbsp;s, a flock wheeling around her 1 and 180&nbsp;s. The manual keys require <a href="#controls">Debug Keys</a>.</p>
+</div>
 <div class="ver" data-v="2" data-date="2026-12-12" data-code="c580915+">
 <div class="eyebrow">Events/LandEvents.cs &middot; FlyerFallEvent.cs &middot; LoneSnapEvent.cs &middot; FlockWheelEvent.cs</div>
   <h2>Things that happen by themselves</h2><div class="changed"><b>What changed in v2</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v1 tab.</li></ul></div>
@@ -3191,6 +3388,16 @@ lands at  &radic;(down&sup2; + 2 &middot; g &middot; drop)
 </section>
 
 <section id="companion" class="mod">
+<div class="ver" data-v="18" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">Companion.cs &middot; CompanionLens.cs &middot; Companion Lit.shader &middot; BloodStains.cs</div>
+  <h2>When the camera swings through a companion</h2>
+  <div class="changed"><b>What changed in v18</b><ul>
+    <li>Companions and creatures fade as the camera gets close. Clothes and blood follow the same pattern. The shadow stays whole.</li>
+    <li>Beside her on a flyer, a companion lets go of her hand when she takes the reins.</li>
+  </ul></div>
+  <p>Walk ahead of the party and swing the camera back through it. The fade starts at 0.8&nbsp;m and hides the closest pixels by 0.32&nbsp;m. <code>CompanionLens</code> gives companions a shared copy of each Lit material, so the same outfit on the player stays opaque. It checks the outfit again after a change.</p>
+  <p>Hold V while the flyer stands to invite a companion aboard. Keep an eye on the <a href="#controls">hint sheet</a> as she crawls forward. Having both hands on the reins and piloting are separate steps.</p>
+</div>
 <div class="ver" data-v="17" data-date="2026-12-12" data-code="632f7da">
 <div class="eyebrow">Companion.cs &middot; CompanionMath.cs &middot; CompanionSkin.cs &middot; CompanionCling.cs &middot; PartySwitch.cs &middot; GameSpeed.cs</div>
   <h2>Onto her back by itself, hand in hand on a flyer, and a wheel that slows time</h2><div class="changed"><b>What changed in v17</b><ul><li><b>Onto her back by itself.</b> As her rope takes her up a goblet, the nearest free companion within 4&nbsp;m climbs onto her back (<code>BackPick</code>), waiting 0.6&nbsp;m behind her while she stands tethered. Out of reach for 5&nbsp;s, or further off, it takes its own rope.</li><li><b>Hand in hand on a flyer.</b> Holding her hand as she takes hold of a flyer, it takes hold of the skin beside her, about 0.84&nbsp;m off, and they reach for each other&rsquo;s hands (<code>Doing.Cling</code>, <code>CompanionSkin</code>). With the reins in her hands it rides behind her as a passenger. Only on a flyer that carries two (<a href="#flyers">flyers v8</a>).</li><li><b><kbd>V</kbd> on a standing flyer</b> brings the nearest one over to climb on beside her. In the air nobody can come.</li><li><b>The wheel slows time.</b> Up, the world eases to a quarter of full speed over 0.2&nbsp;s and the view&rsquo;s edges darken; let go, back over 0.35&nbsp;s, or at once for a switch (<code>PartySwitch</code>).</li></ul></div>
@@ -3385,6 +3592,15 @@ top   = (crown<sub>y</sub> + r + 0.08 &minus; a<sub>y</sub>(1&minus;t<sub>s</sub
 </section>
 
 <section id="ladder" class="mod">
+<div class="ver" data-v="14" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">RopeLadder.cs &middot; LadderMath.cs &middot; LadderMathTests.cs</div>
+  <h2>Throwing ahead of a moving flyer</h2>
+  <div class="changed"><b>What changed in v14</b><ul>
+    <li>An aimed throw can lead a visible flyer within 12° of the centre of the screen. <b>Flyer Aim Cone</b> at zero disables the assist.</li>
+  </ul></div>
+  <p>Pick the rope with 2 and hold left click. Aim near a moving flyer, then release. Of the living flyers with solid bodies and a clear path in sight, the one closest to the centre with a reachable throw wins. The aim point sits just above its middle toward its back.</p>
+  <p><code>LeadVelocity</code> estimates the flight time, advances the target by its velocity over that time and solves again for six rounds. Without a candidate the ordinary aimed throw takes over. Once hooked, E or left click reels in. The knot and slack controls below start after the throw.</p>
+</div>
 <div class="ver" data-v="13" data-date="2026-12-09" data-code="2ae438f+">
 <div class="eyebrow">RopeLadder.cs</div>
   <h2>The hook in a flyer</h2><div class="changed"><b>What changed in v13</b><ul><li><b>The rope says which flyer its hook holds</b> (<code>HeldFlyer</code>) and how long it is (<code>TetherLength</code>). The flyers carry Nanachi&rsquo;s weight while Nanachi hangs from one, and are held back by the rope while Nanachi stands (<a href="#flyers">flyers</a>).</li></ul></div>
@@ -3505,6 +3721,16 @@ goal  = lerp(driver's goal, laid goal, laid / reach)</pre>
 </section>
 
 <section id="climb" class="mod">
+<div class="ver" data-v="7" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">MobClimb.cs &middot; MobHull.cs &middot; Mob.cs &middot; MobReins.cs</div>
+  <h2>From a hold on the flank to steering a herd animal</h2>
+  <div class="changed"><b>What changed in v7</b><ul>
+    <li>A herd animal gets a climbable skin when it stands at least 1.2&nbsp;m tall and measures at least 0.30&nbsp;m from spine to skin.</li>
+    <li>X or D-pad Up toggles piloting from any hold on the ground animal. The boss has reins. On a wild mount she holds its skin.</li>
+  </ul></div>
+  <p>Jump at the flank or drop onto the back. Once aboard, climb with WASD and hold Shift to go faster. Press X to steer relative to the camera with WASD or the left stick. Let the stick centre to brake. Shift runs. Hold right click or the right trigger to look around while keeping direction.</p>
+  <p>In a jump or on a stem the animal finishes the move before steering takes over. X gives it control again and lets her crawl. Space lets go in either mode. Press Tab to check which mode she is in. On <a href="#flyers">a flyer</a> the head is the place to start piloting. The diagram below shows her separate grip on goblet wood.</p>
+</div>
 <div class="ver" data-v="6" data-date="2026-12-12" data-code="ab60418+">
 <div class="eyebrow">GobletClimb.cs &middot; ClimbMath.cs &middot; ClimbMathTests.cs</div>
   <h2>Taking hold of a goblet and climbing it</h2><div class="changed"><b>What changed in v6</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v5 tab.</li></ul></div>
@@ -3582,6 +3808,16 @@ goal  = lerp(driver's goal, laid goal, laid / reach)</pre>
 </section>
 
 <section id="roll" class="mod">
+<div class="ver" data-v="5" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">SphereMover.cs &middot; LimpLife.cs &middot; SphereMoverProbeTests.cs</div>
+  <h2>A long fall can turn into a tumble in midair</h2>
+  <div class="changed"><b>What changed in v5</b><ul>
+    <li>Once a safe landing, roll or controlled tumble is out of reach, the player can go limp before reaching the ground.</li>
+    <li>The hips take over the landing measurement. The get-up delay begins on impact.</li>
+  </ul></div>
+  <p>After she passes the safe speed and reaches the knockdown threshold, <code>ClearFall</code> checks the arc down to the fastest recoverable landing. The check allows room to steer. A nearby ledge or a full contact buffer keeps her in control for another step.</p>
+  <p>In free fall each joint inherits the flight and a small rotation around the hips. <code>NoteFall</code> keeps the fastest downward hip speed and records one impact when that speed drops by 40%. The diagram below compares the landing bands for a clear drop. It leaves the ledge test to the game.</p>
+</div>
 <div class="ver" data-v="4" data-date="2026-12-12" data-code="4cd71fc+">
 <div class="eyebrow">LandingRoll.cs &middot; HardLanding.cs &middot; LandNanachi.cs &middot; Resources/Acting/moves.json</div>
   <h2>A roll needs speed; slower, she lands on her feet</h2><div class="changed"><b>What changed in v4</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v3 tab.</li></ul></div>
@@ -3632,6 +3868,15 @@ goal  = lerp(driver's goal, laid goal, laid / reach)</pre>
 </section>
 
 <section id="snag" class="mod">
+<div class="ver" data-v="3" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">RigSnag.cs &middot; SphereMover.cs &middot; RigSnagTests.cs</div>
+  <h2>When a lip catches the rider</h2>
+  <div class="changed"><b>What changed in v3</b><ul>
+    <li>The rider has a shorter watch of her own. On foot a gap over 0.9&nbsp;m can trigger an immediate slip.</li>
+  </ul></div>
+  <p>On foot, if the body trails the ghost by more than 0.5&nbsp;m and closes at less than 1&nbsp;m/s for 0.3&nbsp;s, it slips through the obstruction. A gap over 0.9&nbsp;m with the same slow closing speed skips the wait.</p>
+  <p>On a flyer, <code>WatchRide</code> first advances the body by the mount’s movement this step and subtracts that speed before checking progress. After 0.06&nbsp;s stuck over 0.5&nbsp;m away the rider slips through. At 1.5&nbsp;m or more she is placed straight back on her ghost. The slip lasts at least 0.3&nbsp;s to clear the rim.</p>
+</div>
 <div class="ver" data-v="2" data-date="2026-12-12" data-code="9f099e1">
 <div class="eyebrow">RigSnag.cs &middot; LandNanachi.cs &middot; SphereMover.cs</div>
   <h2>Caught on a lip, she slips through to the ball</h2><div class="changed"><b>What changed in v2</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v1 tab.</li></ul></div>
@@ -3925,6 +4170,17 @@ plan.fullNock = plan.pass − aim·DrawLength(toAnchor, bow, arrowLength, overha
 </section>
 
 <section id="talk" class="mod">
+<div class="ver" data-v="15" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">DialogLanguage.cs &middot; ConvoLocale.cs &middot; ConvoTimeline.cs &middot; PartyBanter.cs &middot; HeadOverride.cs</div>
+  <h2>One language for menus, hints and conversations</h2>
+  <div class="changed"><b>What changed in v15</b><ul>
+    <li>Choose <b>English</b> or <b lang="ja">日本語</b> on the menu or in Settings. The choice persists. A spoken line finishes in its original language and the next uses the new choice.</li>
+    <li>Wide characters arrive at 8 per second, narrow ones at 15. The party can react to herds, flyers, takeoff and landing.</li>
+  </ul></div>
+  <p><b>Read a line.</b> A wide character counts twice toward the final hold. Japanese punctuation can start a pause without a following space. In <span lang="ja">本当！？</span> the pause comes after the pair. Try the two examples below at the same pace, then insert a tag in either line.</p>
+  <p><b>Translate a scene.</b> The English script supplies the structure. <code>ConvoLocale</code> overlays matching words and choices from <code>Resources/Locale/ja</code>. If the speakers, steps, choices or reactions fall out of sync, that scene keeps its English. Run <code>node Tools/ConvoWriter/locale-check.mjs ja</code> in the game repo to find mismatches. The HUD loads a Noto Sans JP fallback for Japanese text.</p>
+  <p><b>Where they look.</b> The eyes’ follow and a requested look share a head turn of 35° either way, 15° up and 25° down. A recorded performance can turn further. During <a href="#roll">free fall</a> the elbows and knees move more strongly until she lands.</p>
+</div>
 <div class="ver" data-v="14" data-date="2026-11-13" data-code="5f6ed8a+">
 <div class="eyebrow">ConvoScript.cs &middot; ConvoRun.cs &middot; ConversationMemory.cs &middot; Tools/ConvoWriter/web/convo.js</div>
   <h2>Talking to someone: scripts the world can cut</h2><div class="changed"><b>What changed in v14</b><ul><li><b>Items.</b> <code>-&gt; give needle</code> and <code>-&gt; take 3 mushroom</code> put items into and out of what she carries (<code>ConvoStepKind.Give</code>, <code>Take</code>, a <code>count</code>), and <code>has:needle</code> or <code>has:mushroom*3</code> asks in a <code>when:</code> (a list is cut at spaces, so a count there takes the <code>*</code>). The runner does them through <code>IConvoBag</code>, which the game&rsquo;s memory is: her <code>ItemBag</code>, her hand and her body for a take (<a href="#items">items v1</a>).</li><li>The market merchant sells the needle for three mushrooms, and asks after it only while she has none.</li></ul></div>
@@ -4073,6 +4329,7 @@ plan.fullNock = plan.pass − aim·DrawLength(toAnchor, bow, arrowLength, overha
     <div class="talk-sub" id="talk-sub" aria-live="off"></div>
   </div>
   <div class="knobs">
+    <div class="legend"><button type="button" id="kt-en">English sample</button><button type="button" lang="ja" id="kt-ja">日本語の例</button></div>
     <div class="knob"><label for="kt-line">A line</label><textarea id="kt-line" rows="5" spellcheck="false"></textarea></div>
     <div class="knob"><label for="kt-pace">Pace</label><output id="ot-pace"></output><input type="range" id="kt-pace" min="0.5" max="2" step="0.05" value="1"></div>
     <p class="readout" id="kt-read"></p>
@@ -4082,6 +4339,15 @@ plan.fullNock = plan.pass − aim·DrawLength(toAnchor, bow, arrowLength, overha
 </section>
 
 <section id="items" class="mod">
+<div class="ver" data-v="17" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">CorpseCarry.cs &middot; CaveStakes.cs &middot; HomeErrand.cs &middot; ItemHands.cs</div>
+  <h2>Which animals fit on her belt?</h2>
+  <div class="changed"><b>What changed in v17</b><ul>
+    <li>The belt accepts bodies up to <b>1.8&nbsp;m</b> from snout to tail tip. The larger animals stay where they fell.</li>
+    <li>Starting afresh clears the errand objective. The scene loader also keeps one live manager for cave stakes.</li>
+  </ul></div>
+  <p>Press E by a small kill to pick it up or set it down. For an errand, the mushrooms, flowers and bitterleaf set aside for home stay out of the recipes. Follow the <a href="#home">pillar or radar pip</a> back to the door. The kit and herb shortcuts on ] and [ require the editor’s <a href="#controls">Debug Keys</a> switch.</p>
+</div>
 <div class="ver" data-v="16" data-date="2026-12-12" data-code="0c36cb6+">
 <div class="eyebrow">LandForage.cs &middot; ItemPickup.cs &middot; ItemRecipes.cs &middot; HomeErrand.cs &middot; Pantry.cs</div>
   <h2>Forage on the home ground, the errand&rsquo;s pick, and the pantry</h2><div class="changed"><b>What changed in v16</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v15 tab.</li></ul></div>
@@ -4228,6 +4494,16 @@ tip = surface &minus; out &middot; depth                           the item runs
 </section>
 
 <section id="fight" class="mod">
+<div class="ver" data-v="10" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">FightStance.cs &middot; FightAim.cs &middot; Prey.cs &middot; KickLow.cs &middot; KickShape.cs</div>
+  <h2>A low target changes the kick</h2>
+  <div class="changed"><b>What changed in v10</b><ul>
+    <li>Herd animals, the boss and grounded flyers can react to a kick. The aiming and pose now account for small animals below the normal swing.</li>
+    <li>Stance emotes use 4 through 8. Picking the rope or bow drops the stance.</li>
+  </ul></div>
+  <p><code>KickShape</code> locates the fastest part of a kick. <code>KickLow</code> lowers the leg at the hip and, for the two short snap kicks, also straightens the knee and bends the standing leg. The foot can then reach a lizard’s back.</p>
+  <p><code>Prey</code> checks contact against the animal’s moving body. A closing speed below 0.3&nbsp;m/s counts as a brush. Otherwise the impulse divided by the animal’s mass determines the response. Below 1.5&nbsp;m/s it flinches, from 1.5 it is stunned and from 3.5 it is knocked down. A stronger contact later in the swing can raise the result. Two equal contacts count once. Animals try to flee.</p>
+</div>
 <div class="ver" data-v="9" data-date="2026-12-12" data-code="632f7da">
 <div class="eyebrow">FightStance.cs &middot; FightEngine.cs &middot; GameSpeed.cs &middot; CinemaHitBob.cs &middot; FightEngineTests.cs</div>
   <h2>A held kick slows the world</h2><div class="changed"><b>What changed in v9</b><ul><li><b>Slow motion.</b> Held past 0.15&nbsp;s (<b>Fight Slow After</b>), the world eases to 0.35 of full speed (<b>Fight Slow</b>) over 0.12&nbsp;s. A tap never slows it.</li><li><b>She keeps real time.</b> Her wind-up, her turn to the foe and the charge go on the real clock, so a full charge still takes 2&nbsp;s while the world goes on 0.85&nbsp;s (<code>FightEngine.PlayTo</code>).</li><li><b>No harder for it.</b> Anything her leg meets as it winds up is hit no harder than at full speed (<code>FightEngine.WindPower</code>).</li><li><b>Back to speed</b> over 0.15&nbsp;s once the kick goes, or she is stunned, dodges or leaves the fight; at once for the menu, a cutscene or a conversation.</li></ul></div>
@@ -4307,6 +4583,30 @@ impulse = travel / |travel| &times; mass &times; closing &times; blowWeight (2.5
 </section>
 
 <section id="files" class="mod">
+<div class="ver" data-v="102" data-date="2026-12-13" data-code="59f722fe">
+  <div class="eyebrow">Nanachef &middot; 632f7da to 59f722fe &middot; 12–13 December 2026</div>
+  <h2>Files and checks for this update</h2>
+  <div class="changed"><b>What changed in v102</b><ul>
+    <li>Six game commits add the animal importers, motion and riding changes, wind and steam interactions, new controls and Japanese text.</li>
+  </ul></div>
+  <p>These paths belong to the game repo. Runtime scripts start under <code>Assets/Scripts</code> and the EditMode checks under <code>Assets/Editor/Tests</code>.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Follow the change</th><th>Where to start</th><th>Checks</th></tr></thead>
+    <tbody>
+      <tr><td><a href="#mesh">Ground</a> and <a href="#rocks">rocks</a></td><td>Land/Land.cs, BiomeRecipe.cs, BiomeLayer.cs and BiomeTiles.cs</td><td>RockScatterTests, MobTerrainTests</td></tr>
+      <tr><td><a href="#vegetation">Wind</a>, <a href="#mist">steam</a> and <a href="#fluid">air</a></td><td>Land/LandGust.cs, VegetationWind.cs, LandClouds.cs, GobletSteamFlow.cs and BlockOnSight.cs, Smoke/AirMovers.cs</td><td>LandGustTests, VegetationGustTests, GobletSteamTests, FogFlyersSweepTests</td></tr>
+      <tr><td><a href="#mobs">Herds and coats</a></td><td>Mobs/MobKind.cs, MobSkin.cs, MobTailRig.cs, MobTailBed.cs, CreatureCoat.cs, CreatureCoatSet.cs, CreatureCoats.cs and Lineup/CreatureLineup.cs</td><td>GroundMobTests, MobTailTests, CreatureCoatTests</td></tr>
+      <tr><td>Build the animals</td><td>Assets/Editor/GroundMobImport.cs, FlyerImport.cs, CreatureCoatBaker.cs, CreatureCoatLineup.cs and CreatureLineupMenu.cs</td><td>FlyerModelsTests, GroundMobTests</td></tr>
+      <tr><td><a href="#flyers">Flight</a> and <a href="#events">falls</a></td><td>Mobs/FlyerFlock.cs, FlyerMath.cs, FlyerSkin.cs, FlyerGait.cs, FlyerMocap.cs, FlyerNeck.cs and FlyerRagdollHits.cs, Events/FlyerFallEvent.cs</td><td>BlueBirdTests, FlyerGaitTests, FlyerGustTests, FlyerMergeTests, FlyerPerchTests, FlyerRoomTests, LandEventsTests</td></tr>
+      <tr><td><a href="#controls">Controls</a> and <a href="#radar">radar</a></td><td>Tools/HandWheel.cs, StuckKeyGuard.cs, DebugHotkeys.cs, Land/LandCameraZoom.cs, LandMapHud.cs and LandRadar.cs</td><td>StuckKeyGuardTests, DashTests</td></tr>
+      <tr><td><a href="#climb">Riding</a>, <a href="#ladder">rope</a> and <a href="#companion">camera</a></td><td>Tools/MobClimb.cs, MobReins.cs, LadderMath.cs, RopeLadder.cs, Land/RigSnag.cs, Companion/CompanionLens.cs and CinemaFlightShake.cs</td><td>MobClimbTests, RideCarryTests, RigSnagTests, CompanionLensTests, CinemaFlightShakeTests</td></tr>
+      <tr><td><a href="#roll">Free fall</a></td><td>SphereMover.cs and Acting/LimpLife.cs</td><td>SphereMoverProbeTests</td></tr>
+      <tr><td><a href="#fight">Animal encounters</a> and <a href="#items">carry</a></td><td>Fight/Prey.cs, KickLow.cs and KickShape.cs, Tools/CorpseCarry.cs</td><td>PreyTests, FightEngineTests</td></tr>
+      <tr><td><a href="#talk">Language and acting</a></td><td>Acting/Conversation/DialogLanguage.cs, ConvoLocale.cs and ConvoTimeline.cs, Acting/Banter/PartyBanter.cs, react/src/hud/labels.ts and Tools/ConvoWriter/web/</td><td>ConvoLocaleTests, BanterTests, EyeReachTests, locale-check.mjs</td></tr>
+    </tbody>
+  </table></div>
+  <p>Game commits in order &middot; <code>f5296238</code>, <code>ebedbd2d</code>, <code>d5ee54ce</code>, <code>2863c2e6</code>, <code>52e437c6</code>, <code>59f722fe</code>.</p>
+</div>
 <div class="ver" data-v="101" data-date="2026-12-12" data-code="632f7da">
 <div class="eyebrow">GameSpeed.cs &middot; FlyerGround.cs &middot; FlyerMotion.cs &middot; FlyerRetarget.cs &middot; RigRetarget.cs &middot; CompanionSkin.cs &middot; CompanionCling.cs &middot; FlyerPuppetBody.cs &middot; nine test files</div>
   <h2>Files</h2><div class="changed"><b>What changed in v101</b><ul><li><b>Flyers and the party</b> (<a href="#flyers">flyers v8</a>, <a href="#companion">companions v17</a>, <a href="#fight">fight v9</a>): eight new scripts, an editor watcher, eleven placeholder takes, nine new test files and the Convo Writer&rsquo;s flyer rig.</li></ul></div>
@@ -6291,7 +6591,7 @@ function weightsAt(temp, moist, bk, w) {
 }
 function dominant(seed, x, z, bk, w, home) { const c = blendClimate(home ? home.seed : 0, homeWeight(home, x, z), seed, x, z, bk); return weightsAt(c[0], c[1], bk, w); }   // the climate's bands only, not the fields
 function rockScale(lo, hi, t) { if (lo < 0.05) lo = 0.05; if (hi < lo) hi = lo; if (hi <= lo * 1.0001) return lo; return lo * Math.pow(hi / lo, clamp01(t)); }
-const ROCK = { minGap: 1.6, perTile: 96, touch: 0.8, full: 2, strays: 0.12, fieldLow: 0.42, fieldHigh: 0.70, footingFull: 0.88, footingNone: 0.75,
+const ROCK = { minGap: 1.6, perTile: 96, reach: 2.4, full: 2, strays: 0.12, fieldLow: 0.42, fieldHigh: 0.70, footingFull: 0.88, footingNone: 0.75,
   talusReach: 7, talusLow: 2.5, talusHigh: 8, talusShare: 0.85, seatFrom: 1.5, seatDrop: 0.9, sizeLean: 1.5, cells: 1280 };
 const rockField = rock01v => ROCK.strays + (1 - ROCK.strays) * smoothU(0, 1, invLerp(ROCK.fieldLow, ROCK.fieldHigh, rock01v));
 const rockFooting = normalY => smoothU(0, 1, invLerp(ROCK.footingNone, ROCK.footingFull, normalY));
@@ -6310,7 +6610,7 @@ function rockSeated(x, z, radius, k) {
 }
 function rockNeed(ra, rb, spacing) {
   const small = Math.min(ra, rb), big = Math.max(ra, rb), alike = big > 1e-4 ? Math.sqrt(small / big) : 1;
-  return Math.max(ROCK.touch * (ra + rb), spacing * alike);
+  return Math.max(ROCK.reach * ra + ROCK.reach * rb, spacing * alike);
 }
 /* Land.SurfaceAt's height and the height of the face normal of the triangle the mesh draws there. */
 function rockGround(x, z, k) {
@@ -7596,7 +7896,7 @@ function drawRockZoom() {
     const inside = r.x >= x0 && r.x < x0 + TILE && r.z >= z0 && r.z < z0 + TILE; if (inside) { cands++; if (r.kept) kept++; }
     const col = lin255(bk.bands[r.biome].color), vis = mix(col, T.dark ? [255, 255, 255] : [0, 0, 0], 0.25);
     if (!r.kept) { g.fillStyle = css(T.ink, 0.25); g.beginPath(); g.arc(X(r.x), Y(r.z), 1.8, 0, TAU); g.fill(); continue; }
-    g.setLineDash([3, 3]); g.strokeStyle = css(vis, 0.45); g.lineWidth = 1; g.beginPath(); g.arc(X(r.x), Y(r.z), rockSpacing(bk.bands[r.biome]) / 2 * px, 0, TAU); g.stroke(); g.setLineDash([]);
+    g.setLineDash([3, 3]); g.strokeStyle = css(vis, 0.45); g.lineWidth = 1; g.beginPath(); g.arc(X(r.x), Y(r.z), r.radius * ROCK.reach * px, 0, TAU); g.stroke(); g.setLineDash([]);
     g.fillStyle = css(mix(col, [255, 255, 255], 0.2)); g.strokeStyle = css(T.ink, 0.7); g.beginPath(); g.arc(X(r.x), Y(r.z), Math.max(2.5, r.radius * px), 0, TAU); g.fill(); g.stroke();
   }
   $("rk-read").textContent = `patch: ${S.rockCands.length.toLocaleString("en-US")} cells won their roll → ${S.rocks.length} kept\nthis square: ${cands} won, ${kept} kept (the stop is ${ROCK.perTile})\n${bk.rockImage ? "rock picture in use" : `rock noise ${bk.rockScale} m, ${bk.rockOctaves} octaves`}`;
@@ -9263,6 +9563,17 @@ function wireHome() {
    Radar HUD (LandMapHud.Ground as written or as intended)
    ============================================================ */
 let radarYaw = 0.6, radarImg = null;
+// LandRadar.StampDot on a 192² patch. Preserve the alpha of the rounded window.
+function radarDot(img, cx, cy, radius, ink, rim, opacity = 1) {
+  const n = img.width, outer = radius + (rim > 0 ? 0.8 : 0.4), edge = mix(ink, [0.05, 0.04, 0.03], rim);
+  for (let y = Math.max(0, Math.floor(cy - outer)); y <= Math.min(n - 1, Math.ceil(cy + outer)); y++)
+    for (let x = Math.max(0, Math.floor(cx - outer)); x <= Math.min(n - 1, Math.ceil(cx + outer)); x++) {
+      const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy), cover = clamp01(outer - d + 0.5);
+      const color = mix(edge, ink, clamp01(radius - 0.6 - d + 0.5));
+      const at = ((n - 1 - y) * n + x) * 4;
+      for (let i = 0; i < 3; i++) img.data[at+i] = lerp(img.data[at+i], 255 * color[i], cover * opacity);
+    }
+}
 function drawRadar() {
   const [c, g] = canvasCtx("radar-view"), W = c.width, N = 192, img = new ImageData(N, N), k = S.land, coded = $("rd-mode").value === "code", thr = +$("rd-thr").value, span = k.amplitude > 0.001 ? k.amplitude : 1, hts = new Float32Array(N * N), corner = 18 / 168 * N, cN = N / 2;
   // The fog as LandMapHud reads it: the setting's view, and the scene's 20 m band at its 80 m, scaled with it.
@@ -9276,40 +9587,71 @@ function drawRadar() {
     let col = radarGround(h, span, thr, coded); if (h < thr) pool++;
     const rr = Math.hypot(mx, my) / cN; col = mix(col, RADAR.ring, Math.max(Math.max(0, 1 - Math.abs(rr - 0.34) * 120), Math.max(0, 1 - Math.abs(rr - 0.67) * 120)) * 0.18);
     col = [col[0] * shade, col[1] * shade, col[2] * shade];
-    // LandRadar.StampFog: hazed past the cut-off from the eye (the wedge), a pale line at it.
-    const fd = Math.hypot(-HALF + (x + 0.5) / N * SPAN - fogAt.x, -HALF + (y + 0.5) / N * SPAN - fogAt.z), haze = radarHaze(fd, fogReach, fogBand), line = smoothU(1, 0, Math.abs(fd - fogReach) / (SPAN / N) / 1.1);
-    col = mix(mix(col, RADAR.fog, haze), RADAR.edge, line * 0.8);
-    const o = ((N - 1 - y) * N + x) * 4; img.data[o] = clamp(col[0] * 255, 0, 255); img.data[o + 1] = clamp(col[1] * 255, 0, 255); img.data[o + 2] = clamp(col[2] * 255, 0, 255); img.data[o + 3] = clamp01(0.5 - sd) * 255;
+    const o = ((N - 1 - y) * N + x) * 4;
+    for (let i = 0; i < 3; i++) img.data[o+i] = clamp01(col[i]) * 255;
+    img.data[o+3] = clamp01(0.5 - sd) * 255;
+  }
+  for (const p of S.stems) radarDot(img, (p.x + HALF) * N / SPAN, (p.z + HALF) * N / SPAN, 1.5, [0.42, 0.9, 0.4], 0.55, 0.95);
+  // LandRadar.StampFog goes over the ground and stems, before StampMobs.
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const o = ((N - 1 - y) * N + x) * 4;
+    const fd = Math.hypot(-HALF + (x + 0.5) / N * SPAN - fogAt.x, -HALF + (y + 0.5) / N * SPAN - fogAt.z);
+    const haze = radarHaze(fd, fogReach, fogBand), line = smoothU(1, 0, Math.abs(fd - fogReach) / (SPAN / N) / 1.1);
+    for (let i = 0; i < 3; i++)
+      img.data[o+i] = 255 * lerp(lerp(img.data[o+i] / 255, RADAR.fog[i], haze), RADAR.edge[i], line * 0.8);
+  }
+  if ($("rd-animals").checked) {
+    for (const [x,y] of [[62,73],[67,79],[67,69],[72,74]]) radarDot(img, x,y,1.5,[1,0.38,0.30],0.75);
+    for (const [x,y] of [[112,136],[118,132],[125,130],[116,141],[118,147]]) radarDot(img, x,y,1.3,[0.8,0.62,1],0.75);
+    // LandRadar.StampRing around the sample boss, radius 6.4 and width 0.9 texels.
+    for (let y = 52; y <= 68; y++) for (let x = 130; x <= 146; x++) {
+      const cover = clamp01(0.95 - Math.abs(Math.hypot(x + 0.5 - 138, y + 0.5 - 60) - 6.4));
+      const o = ((N - 1 - y) * N + x) * 4;
+      for (let i = 0; i < 3; i++) img.data[o+i] = lerp(img.data[o+i], RADAR.edge[i] * 255, cover);
+    }
+    radarDot(img, 138,60,4.4,[0.72,0.06,0.14],0.85);
   }
   clear(g, c); blit(g, img, N, N, 0, 0, W, W);
-  const px = W / SPAN; for (const s of S.stems) { g.fillStyle = "rgba(107,230,102,0.95)"; g.strokeStyle = "rgba(13,10,8,0.55)"; g.beginPath(); g.arc((s.x + HALF) * px, (HALF - s.z) * px, 1.5 * W / N, 0, TAU); g.fill(); g.stroke(); }
+  const px = W / SPAN;
   const sp = S.spawn || { x: 0, z: 0 }; g.save(); g.translate((sp.x + HALF) * px, (HALF - sp.z) * px); g.rotate(radarYaw); g.fillStyle = "#fff"; g.strokeStyle = "#111"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 8); g.lineTo(0, 3); g.lineTo(-8, 8); g.closePath(); g.fill(); g.stroke(); g.restore();
   const h = 0.5 * thr, codedShore = clamp01(smoothU(thr - 0.55, thr + 0.2, h)), intendedShore = sstep(thr - 0.55, thr + 0.2, h);
   $("rd-read").textContent = `fog ${fogReach} m, hazing from ${(fogReach - fogBand).toFixed(0)} m\n${(pool / N / N * 100).toFixed(0)}% of texels under ${thr} m\nshore blend at ${h.toFixed(2)} m:\n  as coded ${codedShore.toFixed(2)}\n  as intended ${intendedShore.toFixed(2)}`;
 }
-function wireRadar() { const c = $("radar-view"); let d = null; c.addEventListener("pointerdown", e => { d = e.clientX; c.setPointerCapture(e.pointerId); }); c.addEventListener("pointermove", e => { if (d === null) return; radarYaw += (e.clientX - d) * 0.02; d = e.clientX; drawRadar(); }); c.addEventListener("pointerup", () => { d = null; }); }
+function wireRadar() { $("rd-animals").addEventListener("change", drawRadar); const c = $("radar-view"); let d = null; c.addEventListener("pointerdown", e => { d = e.clientX; c.setPointerCapture(e.pointerId); }); c.addEventListener("pointermove", e => { if (d === null) return; radarYaw += (e.clientX - d) * 0.02; d = e.clientX; drawRadar(); }); c.addEventListener("pointerup", () => { d = null; }); }
 
 /* ============================================================
    Controls, inspector previews, pipeline
    ============================================================ */
-const KEYS = [["Escape", "Esc", ""], ["KeyQ", "Q", ""], ["KeyW", "W", ""], ["KeyE", "E", ""], ["KeyG", "G", ""], ["", "", "gap"], ["", "", "gap"], ["", "", "gap"], ["Digit9", "9", ""], ["Digit0", "0", ""],
+const KEYS = [["Escape", "Esc", ""], ["KeyQ", "Q", ""], ["KeyW", "W", ""], ["KeyE", "E", ""], ["KeyG", "G", ""], ["Digit1", "1", ""], ["Digit2", "2", ""], ["Digit3", "3", ""], ["KeyX", "X", ""], ["KeyZ", "Z", ""],
   ["ShiftLeft", "Shift", "mid"], ["KeyA", "A", ""], ["KeyS", "S", ""], ["KeyD", "D", ""], ["Space", "Space", "wide"], ["", "Mouse", "mid"]];
 const held = new Set();
 function drawKeys() {
-  const mode = $("kc-mode").value, used = { fly: ["KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "Escape", "Digit9", "Digit0"], walk: ["KeyW", "KeyA", "KeyS", "KeyD", "Space", "KeyE", "KeyG", "Digit9", "Digit0"], debug: ["KeyW", "KeyA", "KeyS", "KeyD", "KeyE", "KeyQ", "ShiftLeft", "KeyG", "Digit9", "Digit0"] }[mode];
+  const mode = $("kc-mode").value, used = {
+    fly: ["KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "Escape"],
+    walk: ["KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "Space", "KeyE", "Digit1", "Digit2", "Digit3", "KeyX", "KeyZ"],
+    debug: ["KeyW", "KeyA", "KeyS", "KeyD", "KeyE", "KeyQ", "ShiftLeft", "KeyG"]
+  }[mode];
   for (const b of $("keys").querySelectorAll("button")) { b.classList.toggle("down", held.has(b.dataset.code)); b.classList.toggle("used", used.includes(b.dataset.code)); }
   const f = (held.has("KeyW") ? 1 : 0) - (held.has("KeyS") ? 1 : 0), r = (held.has("KeyD") ? 1 : 0) - (held.has("KeyA") ? 1 : 0), u = (held.has("KeyE") ? 1 : 0) - (held.has("KeyQ") ? 1 : 0), sh = held.has("ShiftLeft");
   const speed = mode === "fly" ? 12 * (sh ? 2.5 : 1) : mode === "debug" ? 4 * (sh ? 3 : 1) : 1.2, up = mode === "debug" ? u : 0, n = Math.hypot(f, r, up) || 1;
-  const idle = held.has("KeyG") && mode !== "fly" ? "G toggles debug flight" : held.has("KeyE") && mode === "walk" ? "E throws the rope" : held.has("Space") ? (mode === "walk" ? "Space jumps" : "Space does nothing here") : held.has("Escape") ? "Esc releases the cursor" : held.has("Digit9") ? "9 snaps the goblet Nanachi stands on,\nor the nearest whole one ahead (GobletCollapse)" : held.has("Digit0") ? "0 sends the boss to the goblet Nanachi stands on, in a hurry,\nby its own way; it roams on from there (MobBoss)" : "Press keys while this panel is focused, or click the keycaps.";
-  $("kc-read").textContent = (f || r || up) ? `velocity ${(speed).toFixed(1)} m/s\nforward ${(f / n * speed).toFixed(1)}  right ${(r / n * speed).toFixed(1)}${mode === "debug" ? `  up ${(up / n * speed).toFixed(1)}` : ""}${mode === "walk" ? "\n(walk speed from GobletFog's note: 1.2 m/s)" : ""}` : idle;
+  const hints = { Digit1: "Empty hands · left click kicks", Digit2: "Rope · hold left click and release to throw", Digit3: "Bow · hold right click to draw",
+    KeyX: "X whistles for a flyer", KeyZ: "Hold Z for the party wheel", KeyE: "E reels in the hook or picks up a small kill", Space: "Space jumps" };
+  let idle = "Focus the keys and press one, or hold a keycap.";
+  for (const key of held) {
+    if (mode === "walk" && hints[key]) idle = hints[key];
+    if (key === "Escape" && mode === "fly") idle = "Esc releases the cursor";
+    if (key === "KeyG") idle = mode === "debug" ? "G leaves debug flight" : "G requires Debug Keys in the editor";
+  }
+  $("keys-read").textContent = (f || r || up) ? `velocity ${(speed).toFixed(1)} m/s\nforward ${(f / n * speed).toFixed(1)}  right ${(r / n * speed).toFixed(1)}${mode === "debug" ? `  up ${(up / n * speed).toFixed(1)}` : ""}${mode === "walk" ? "\n(walk speed from GobletFog's note: 1.2 m/s)" : ""}` : idle;
 }
 function wireKeys() {
   const box = $("keys"); box.tabIndex = 0; box.innerHTML = KEYS.map(k => `<button type="button" class="${k[2]}" data-code="${k[0]}" tabindex="-1">${k[1]}</button>`).join("");
-  box.addEventListener("keydown", e => { held.add(e.code === "ShiftRight" ? "ShiftLeft" : e.code); if (["Space", "KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "KeyG"].includes(e.code)) e.preventDefault(); drawKeys(); });
-  box.addEventListener("keyup", e => { held.delete(e.code === "ShiftRight" ? "ShiftLeft" : e.code); drawKeys(); });
+  const keyOf = code => code === "ShiftRight" ? "ShiftLeft" : code.replace(/^Numpad([123])$/, "Digit$1");
+  box.addEventListener("keydown", e => { held.add(keyOf(e.code)); if (["Space", "KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "KeyG"].includes(e.code)) e.preventDefault(); drawKeys(); });
+  box.addEventListener("keyup", e => { held.delete(keyOf(e.code)); drawKeys(); });
   box.addEventListener("blur", () => { held.clear(); drawKeys(); });
-  box.addEventListener("pointerdown", e => { const b = e.target.closest("button"); if (!b || !b.dataset.code) return; held.add(b.dataset.code); drawKeys(); });
-  box.addEventListener("pointerup", () => { held.clear(); drawKeys(); });
+  box.addEventListener("pointerdown", e => { const b = e.target.closest("button"); if (!b || !b.dataset.code) return; e.preventDefault(); box.focus({preventScroll:true}); box.setPointerCapture(e.pointerId); held.add(b.dataset.code); drawKeys(); });
+  box.addEventListener("lostpointercapture", () => { held.clear(); drawKeys(); });
   $("kc-mode").addEventListener("change", drawKeys);
   $("intruders").innerHTML = ["Hud", "MenuPause", "HudRecall", "ControlHintHud", "ObjectiveHud", "DebugHintHud", "PropTidyHud", "PropTidyGlow", "DebugHud", "GrabbableSim", "WebXrSessionBridge", "WebXRManager", "WebXRInputSystem", "EventSystem"].map(n => `<span>${n}</span>`).join("");
   drawKeys();
@@ -10409,15 +10751,49 @@ const FlyerMath = (() => {
 
   // FlyerKind.cs: the kinds, each its numbers at scale 1 (its Wings), the bat first and the default
   const FlyerKind = (() => {
-    const Table = [{
-      name: "bat",
-      one: {
+    const Table = [
+      { name: "bat", nativeScale: 1, one: {
         mass: 70, lift: 0.268, slope: 4, stall: 18 * Deg2Rad, dragZero: 0.05, dragLift: 0.09,
         flapAccel: 65, beatHz: 2.4, strokeTilt: 14, cruise: 8, fastest: 22, hoverSpeed: 2.5,
         turnHz: 1.1, bankMost: 40, turnMost: 50, climbMost: 35, chord: 1.25, wingPush: 0.6,
-      },
-    }];
-    return { DefaultName: "bat", Default: Table[0], Named: name => Table.find(k => k.name === name) || null };
+      } },
+      { name: "nakikabane", nativeScale: 1.36667, one: {
+        mass: 75, lift: 0.212, slope: 4, stall: 18 * Deg2Rad, dragZero: 0.045, dragLift: 0.08,
+        flapAccel: 66, beatHz: 2.1, strokeTilt: 14, cruise: 9, fastest: 24, hoverSpeed: 2.6,
+        turnHz: 1.05, bankMost: 38, turnMost: 48, climbMost: 35, chord: 1.35, wingPush: 0.72,
+      } },
+      { name: "bluebird", nativeScale: 16.09139, one: {
+        mass: 65, lift: 3.24, slope: 4, stall: 18 * Deg2Rad, dragZero: 0.036, dragLift: 0.07,
+        flapAccel: 62, beatHz: 1.6, strokeTilt: 14, cruise: 2.3, fastest: 7, hoverSpeed: 1.0,
+        turnHz: 1.6, bankMost: 18, turnMost: 70, climbMost: 30, chord: 1.3, wingPush: 0.74,
+      } },
+      { name: "madokajaku", nativeScale: 0.76542, one: {
+        mass: 72, lift: 0.172, slope: 4, stall: 18 * Deg2Rad, dragZero: 0.034, dragLift: 0.068,
+        flapAccel: 65, beatHz: 2.0, strokeTilt: 15, cruise: 10, fastest: 26, hoverSpeed: 2.7,
+        turnHz: 1.15, bankMost: 42, turnMost: 52, climbMost: 35, chord: 1.4, wingPush: 0.68,
+      } },
+      { name: "hachidori", nativeScale: 0.16965, one: {
+        mass: 55, lift: 0.12, slope: 4, stall: 18 * Deg2Rad, dragZero: 0.05, dragLift: 0.085,
+        flapAccel: 74, beatHz: 3.2, strokeTilt: 16, cruise: 12, fastest: 26, hoverSpeed: 2.8,
+        turnHz: 1.45, bankMost: 48, turnMost: 65, climbMost: 42, chord: 1.1, wingPush: 0.65,
+      } },
+      { name: "chou", nativeScale: 0.16554, one: {
+        mass: 45, lift: 0.19, slope: 4, stall: 18 * Deg2Rad, dragZero: 0.06, dragLift: 0.095,
+        flapAccel: 70, beatHz: 2.4, strokeTilt: 16, cruise: 9.5, fastest: 22, hoverSpeed: 2.4,
+        turnHz: 1.35, bankMost: 45, turnMost: 60, climbMost: 40, chord: 1.35, wingPush: 0.7,
+      } },
+      { name: "tuchibashi", nativeScale: 0.89936, one: {
+        mass: 70, lift: 0.228, slope: 4, stall: 18 * Deg2Rad, dragZero: 0.044, dragLift: 0.08,
+        flapAccel: 66, beatHz: 2.2, strokeTilt: 14, cruise: 8.8, fastest: 23, hoverSpeed: 2.6,
+        turnHz: 1.1, bankMost: 40, turnMost: 50, climbMost: 35, chord: 1.3, wingPush: 0.7,
+      } },
+      { name: "benikuchinawa", nativeScale: 1.80826, one: {
+        mass: 82, lift: 0.24, slope: 4, stall: 18 * Deg2Rad, dragZero: 0.036, dragLift: 0.072,
+        flapAccel: 68, beatHz: 1.8, strokeTilt: 15, cruise: 8.5, fastest: 24, hoverSpeed: 2.7,
+        turnHz: 1.05, bankMost: 40, turnMost: 50, climbMost: 35, chord: 1.4, wingPush: 0.72,
+      } },
+    ];
+    return { DefaultName: "bat", Default: Table[0], Named: name => Table.find(k => k.name === name) || null, Table };
   })();
   // Wings.Of
   const Wings = {
@@ -10445,7 +10821,7 @@ const FlyerMath = (() => {
     const s = Math.sin(attack);
     return w.dragZero * lerp(BodyDrag, 1, open) + w.dragLift * lift * lift + PlateDrag * s * s * open;
   }
-  function Air(velocity, turn, w, open, beat, power, load, out) {
+  function Air(velocity, turn, w, open, beat, power, load, out, averageStroke = false) {
     let attack = 0, a = V3.zero;
     open = clamp01(open);
     const speed = velocity.magnitude;
@@ -10460,7 +10836,7 @@ const FlyerMath = (() => {
       a = a.sub(dir.mul(q * cd));
       a = a.sub(right.mul(q * SideDrag * V3.dot(dir, right) * open));
     }
-    const push = Push(beat) * clamp01(power) * w.flapAccel;
+    const push = (averageStroke ? MeanPush : Push(beat)) * clamp01(power) * w.flapAccel;
     if (push > 0) a = a.add(StrokeWay(turn, w.strokeTilt).mul(push));
     if (out) out.attack = attack;
     return a.div(Math.max(1, load));
@@ -10473,7 +10849,7 @@ const FlyerMath = (() => {
     const need = Gravity * Math.max(1, load) / Math.max(1e-3, w.flapAccel * MeanPush);
     return 1 - Ramp(HeavyFrom, HeavyTo, need);
   }
-  function Aim(velocity, want, turn, w, load) {
+  function Aim(velocity, want, turn, w, load, flatTurn = 0) {
     const g = Gravity;
     load = Math.max(1, load);
     const speed = velocity.magnitude;
@@ -10495,7 +10871,14 @@ const FlyerMath = (() => {
     const most = w.slope * w.stall * StallShare * q;
     const bankLift = most > level ? Math.acos(clamp01(level / most)) * Rad2Deg : 0;
     const bankMost = Math.min(w.bankMost, bankLift);
-    const bank = clamp(Math.atan(speed * rate / g) * Rad2Deg, -bankMost, bankMost);
+    let bank = clamp(Math.atan(speed * rate / g) * Rad2Deg, -bankMost, bankMost);
+    pilot.rudder = V3.zero;
+    if (flatTurn > 0) {
+      const full = Math.tan(bank * Deg2Rad);
+      bank *= 1 - clamp01(flatTurn);
+      const missing = full - Math.tan(bank * Deg2Rad);
+      pilot.rudder = V3.cross(V3.up, going).mul(g * missing * (1 - pilot.hover));
+    }
     const need = g * load * Math.cos(path) / Math.max(0.3, Math.cos(bank * Deg2Rad));
     const liftNeed = need / q;
     const attack = clamp(liftNeed / w.slope + (climb - path) * ClimbGain, -LeastAttack, w.stall * StallShare);
@@ -10580,7 +10963,8 @@ const FlyerMath = (() => {
     for (let i = 0; i < count; i++) {
       if (i === self) continue;
       let d = p.sub(pos[i]), sq = d.sqrMagnitude;
-      if (sq > sight * sight) continue;
+      const mateSight = spans !== null ? k.sight * 0.5 * (span + spans[i]) : sight;
+      if (sq > mateSight * mateSight) continue;
       seen++;
       heading = heading.add(vel[i]);
       middle = middle.add(pos[i]);
@@ -10613,10 +10997,21 @@ const FlyerMath = (() => {
   const FlockLeader = Object.assign({}, FlockDefault, { align: 0, cohere: 0, separate: 0 });
   const ReinLevel = 6, ReinBend = 60, ReinRate = 0.5, ReinFace = 0.05, ReinRise = 0.7, ReinUp = 20, HoldGain = 0.8, HoldMost = 3, RideCeiling = 80;
   const ReinLeast = (w, load) => w.cruise * (1 - Hoverable(w, load));
+  const ReinCruise = (w, load) => Math.max(w.cruise, ReinLeast(w, load));
   function Throttle(speed, throttle, w, load, dt) {
-    const least = ReinLeast(w, load);
-    speed += clamp(throttle, -1, 1) * ReinRate * w.cruise * dt;
-    return clamp(speed, least, w.fastest);
+    const least = ReinLeast(w, load), fastest = Math.max(least, w.fastest);
+    const cruise = Math.min(ReinCruise(w, load), fastest), t = clamp(throttle, -1, 1);
+    const want = t >= 0 ? lerp(cruise, fastest, t) : lerp(cruise, least, -t);
+    const delta = ReinRate * w.cruise * Math.max(0, dt);
+    speed += clamp(want - speed, -delta, delta);
+    return clamp(speed, least, fastest);
+  }
+  const RidePullOut = 4.9;
+  function RideFloor(want, over, clear, speed, fastest) {
+    const room = over - clear;
+    let least = room > 0 ? -Math.sqrt(2 * RidePullOut * room) : -room * HoldGain;
+    if (speed > fastest) least = Math.max(least, 0);
+    return new V3(want.x, Math.max(want.y, least), want.z);
   }
   const LookUp = look => look.sqrMagnitude < 1e-8 ? 0 : Math.asin(clamp(look.normalized.y, -1, 1)) * Rad2Deg;
   const Level = look => Math.abs(LookUp(look)) <= ReinLevel;
@@ -10990,7 +11385,7 @@ const FlyerMath = (() => {
 
   return { V3, Q, Deg2Rad, Rad2Deg, Gravity, ReferenceSpan, Slow, Down, MeanPush, Stroke, Push, Open, Raise, Sweep, BeatHz, StrokeWay,
     FlyerKind, Wings, Air, Aim, Hoverable, Upright, Spin, Turn, FlockDefault, Slot, Steer, SteerSpans, OverFloor, OnLoop, LoopStep, Loop, Ramp, FlatDir, Unit,
-    LeadAhead, LeadSlot, FlockLeader, ReinLeast, Throttle, LookUp, Level, Rein, Hold, UnderCeiling, RideCeiling,
+    LeadAhead, LeadSlot, FlockLeader, ReinLeast, ReinCruise, Throttle, RideFloor, LookUp, Level, Rein, Hold, UnderCeiling, RideCeiling,
     CarryMost, Rideable, WingDip, StrokeDip, TurnRadius, RouteOver, AmongLips, HighLips, RouteBand,
     LoopShape, Wander, Drift, Rise, Circumradius, Relax, RouteHeight, Slopes, SiteFill, SiteSeed, CellOf, SiteCell, SitePlace, Occupied,
     WingWide, WoodOf, Meets, InWood, MeetsArc, HoldSeconds, FirstInWay, Nerve, ReactMedian, ReactLeast, ReactMost, ReactDelay,
@@ -11274,10 +11669,10 @@ const FlyerStep = (() => {
   const K = { count: 5, high: 0, sight: 4, mist: 0, seed: 3, leader: 1.8 };
   const dt = 0.02, RED = [196, 70, 52];
   // FlyerFlock's knobs at their defaults (Sight Seconds and Leader Scale are the knobs here), and its constants.
-  const loopRadius = 26, clearance = 4, highest = 70, amongShare = 0.3, routeSwing = 0.4, canopy = 14, siteSpacing = 128, siteGrow = 1.6;
+  const loopRadius = 26, clearance = 4, highest = 36, amongShare = 0.65, routeSwing = 0.4, canopy = 14, siteSpacing = 96, siteGrow = 1.35, siteDensity = 12;
   const minScale = 0.85, maxScale = 1.15, mistBase = 125;
   const LoopPoints = 8, LoopTurns = 4, TurnLeast = 2, LeadPace = 0.9, LeadWait = 1, WaitFrom = 2, WaitOver = 4, LeastPace = 0.8;
-  const MistIn = 15, RouteSlope = 0.3, RaiseReach = 1.5, SoarFrom = 2, NearEvery = 0.25, AlertSeconds = 30, SpawnEvery = 2;
+  const MistIn = 15, RouteSlope = 0.3, RaiseReach = 1.5, SoarFrom = 2, NearEvery = 0.25, AlertSeconds = 30, SpawnEvery = 0.35;
   const SiteLed = 1, SiteHeight = 1015, SiteScale = 1100;
   const kind = F.FlyerKind.Named("bat") || F.FlyerKind.Default;      // FlyerFlock.kind, as its knob has it
   const led = () => K.leader >= 1;                                      // FlyerFlock.leaders, at leaderScale
@@ -11320,7 +11715,7 @@ const FlyerStep = (() => {
   // The site of cell (0, 0) of the lattice of the flocks of her size: where it lies, its radius and its seed
   // (FlyerFlock.Sites), from a made-up seed at the cell's middle (HomeBase.SeedAt's); the goblets about it made up too.
   function lay() {
-    const least = LoopRadius(), most = least * siteGrow, cell = F.SiteCell(siteSpacing, siteGrow, least), at = {};
+    const least = LoopRadius(), most = least * siteGrow, cell = F.SiteCell(siteSpacing, siteGrow, least) / Math.sqrt(Math.max(1, siteDensity)), at = {};
     const seed = F.SiteSeed(K.seed * 7919, 0, 0, SiteLed);
     F.SitePlace(seed, 0, 0, cell, least, most, at);
     const centre = new V3(at.centre.x, 0, at.centre.y), half = at.radius * 1.8 + 10;
@@ -11380,7 +11775,7 @@ const FlyerStep = (() => {
     const loop = fl.loop;
     F.Drift(fl.centre, fl.radius, fl.angle, fl.reach, fl.shape, fl.clock, loop);
     F.Relax(loop, fl.least);
-    const clear = LoopClear(), cap = mistBase + MistIn;
+    const clear = LoopClear(), cap = Biggest() >= 4 ? mistBase - 12 : mistBase + MistIn;
     const swing = Math.min(fl.over * routeSwing, RouteSlope * (2 * Math.PI * fl.radius / LoopPoints) * 0.5);
     for (let i = 0; i < loop.length; i++) {
       const over = fl.over + swing * F.Rise(fl.shape, i, fl.clock);
@@ -11399,7 +11794,7 @@ const FlyerStep = (() => {
       fl.near.push(o); fl.woods.push(o.wood);
     }
   }
-  // FlyerFlock.Keep: a place short of a flyer is made up, one every half second, the leader first in place 0, its size
+  // FlyerFlock.Keep: a place short of a flyer is made up, one at a time, the leader first in place 0, its size
   // its place's own; never in a goblet's way (in the game, out of her sight too).
   function Keep() {
     while (fl.flyers.length > fl.size) { const i = fl.flyers.findIndex(f => !f.lead); fl.flyers.splice(i, 1); fl.slots.splice(i, 1); }
@@ -11416,7 +11811,7 @@ const FlyerStep = (() => {
     const f = { b, lead, span };
     fl.flyers.push(f); fl.slots.push(slot);
     if (lead) fl.leader = f;
-    nextSpawn = now + SpawnEvery * 0.25;
+    nextSpawn = now + SpawnEvery * 0.35;
   }
   // FlyerFlock.Hit: counted, and the flock alert a while after a crash.
   function Hit(wing, crashed) {
@@ -12209,7 +12604,9 @@ const FlyerStep = (() => {
   const kindOf = f => f ? (f.kind || "mood") : "unknown";
   const clipOf = f => { for (const b of (f && f.body) || []) if (b in CLIPS) return CLIPS[b]; return 0; };
   const find = tag => byTag.get(tag) || (tag in CLIPS ? { tag, kind: "action", body: [tag], seconds: 1, caption: "" } : null);
-  const CPS = 15, COMMA = 0.12, SENTENCE = 0.28, ELLIPSIS = 0.4, DASH = 0.18, MIN_HOLD = 1.4, MAX_HOLD = 4, CUE_HOLD = 0.5;
+  const wide = ch => /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uff60\uffe0-\uffe6]/.test(ch);
+  const trailing = "」』）)】〕》〉！？!?。．、，…‥・";
+  const CPS = 15, WIDE_CPS = 8, COMMA = 0.12, SENTENCE = 0.28, ELLIPSIS = 0.4, DASH = 0.18, MIN_HOLD = 1.4, MAX_HOLD = 4, CUE_HOLD = 0.5;
   const QUOTES = "\"“”„";
   const isTagName = n => n.length > 0 && n.length <= 40 && /^\p{L}[\p{L}\p{Nd}-]*$/u.test(n);
 
@@ -12281,16 +12678,16 @@ const FlyerStep = (() => {
     const t = { words: "", times: [], cues: [], deliveries: [] };
     let now = 0, rate = 1;
     const say = (text, speed) => {
-      const dt = 1 / (CPS * Math.max(0.1, speed));
+      const dt = 1 / (CPS * Math.max(0.1, speed)), wideDt = 1 / (WIDE_CPS * Math.max(0.1, speed));
       for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        now += dt; t.words += ch; t.times.push(now);
-        if (!(i + 1 >= text.length || /\s/.test(text[i + 1]))) continue;
-        if (",;:".includes(ch)) now += COMMA;
+        const ch = text[i], next = text[i + 1];
+        now += wide(ch) ? wideDt : dt; t.words += ch; t.times.push(now);
+        if (!(i + 1 >= text.length || /\s/.test(next) || ((wide(ch) || wide(next)) && !trailing.includes(next)))) continue;
+        if (",;:、，".includes(ch)) now += COMMA;
         else if (ch === ".") now += i > 0 && text[i - 1] === "." ? ELLIPSIS : SENTENCE;
-        else if (ch === "!" || ch === "?") now += SENTENCE;
-        else if (ch === "…") now += ELLIPSIS;
-        else if (ch === "—" || ch === "–") now += DASH;
+        else if ("!?。．！？".includes(ch)) now += SENTENCE;
+        else if ("…‥".includes(ch)) now += ELLIPSIS;
+        else if ("—–―".includes(ch)) now += DASH;
       }
     };
     for (const p of step.pieces) {
@@ -12307,7 +12704,8 @@ const FlyerStep = (() => {
       now += waits;
     }
     t.textEnd = now;
-    const letters = t.words.length;
+    let letters = 0;
+    for (let i = 0; i < t.words.length; i++) letters += wide(t.words[i]) ? 2 : 1;
     t.hold = step.hold >= 0 ? step.hold : letters === 0 ? CUE_HOLD : Math.min(MAX_HOLD, Math.max(MIN_HOLD, 0.8 + letters * 0.03));
     t.advanceAt = step.wait ? Infinity : t.textEnd + t.hold;
     return t;
@@ -12321,6 +12719,9 @@ const FlyerStep = (() => {
   const area = $("kt-line");
   area.value = 'Nanachi: "[thinking] Hmm, I wonder what these new items are... [gasp] Is that a new knitting needle? [sit]"';
   const relay = () => { step = readLine(area.value); tm = build(step, pace); t0 = performance.now(); read(); };
+  const example = area.value;
+  $("kt-en").addEventListener("click", () => { area.value = example; relay(); });
+  $("kt-ja").addEventListener("click", () => { area.value = 'Nanachi: "風が吹いてきた。ほら、草が揺れてる！"'; relay(); });
   area.addEventListener("input", relay);
   bind("kt-pace", "ot-pace", v => v.toFixed(2) + "×", v => { pace = v; relay(); });
 
@@ -12418,6 +12819,149 @@ const FlyerStep = (() => {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
 
+
+// VegetationWind.Home and FoliageLayer.GustAt along a strip pointing downwind (+x).
+(function gustStrip() {
+  const [c, g] = canvasCtx("gust-strip"), w = c.width, mid = w / 2;
+  const frac = x => x - Math.floor(x);
+  function hash12(x, z) {
+    const a = frac(x * 0.1031), b = frac(z * 0.1031);
+    const d = a * (b + 33.33) + b * (a + 33.33) + a * (a + 33.33);
+    return frac((a + d + b + d) * (a + d));
+  }
+  function home(x, z, phase, seconds) {
+    const at = seconds / 15 - clamp(x, -45, 45) / (7 * 15);
+    const env = sstep(0, 0.2, at) * (1 - sstep(0.55, 1, at));
+    const seed = hash12(x, z) * 6.2831853;
+    const u = phase - x * 0.42 + seed * 0.1 + 0.8 * Math.sin(z * 0.09 + 1.3);
+    const b = frac(u * 0.15915494);
+    let band = sstep(0, 0.22, b) * (1 - sstep(0.22, 1, b));
+    band *= 0.75 + 0.25 * Math.sin(x * 0.043) * Math.sin(z * 0.037);
+    return { fold: 0.15 + 0.85 * band, env };
+  }
+  function draw() {
+    clear(g, c);
+    const time = +$("gust-time").value, phase = (time + 45 / 7) * 7 * 0.42 % TAU;
+    const peak = +$("gust-peak").value * sstep(6, 30, +$("gust-distance").value);
+    const X = x => mid + x * (w - 80) / 90;
+    g.lineWidth = 1; g.strokeStyle = css(T.line); g.beginPath();
+    for (const x of [-45,-30,-15,0,15,30,45]) {
+      g.moveTo(X(x), 24); g.lineTo(X(x), 185);
+      g.font = font(14); g.fillStyle = css(T.muted); g.textAlign = "center";
+      g.fillText(x === 0 ? "Nanachi" : (x > 0 ? "+" : "") + x + " m", X(x), 210);
+    }
+    g.stroke();
+    g.fillStyle = css(T.ink); g.textAlign = "right"; g.fillText("Downwind →", X(45), 16);
+    g.textAlign = "left"; g.fillStyle = css(T.amber); g.fillText("Gust strength", X(-45), 16);
+    g.beginPath();
+    for (let i = 0; i <= 360; i++) {
+      const x = i / 4 - 45, {fold, env} = home(x, 0, phase, time);
+      const push = peak * env * fold;
+      g.fillStyle = css(mix(T.moss, T.paper, 0.46 * push), 0.92);
+      g.fillRect(X(x), 180 - 88 * push, 1.7, 3 + 88 * push);
+      g.lineTo(X(x), 163 - 127 * peak * env);
+    }
+    g.strokeStyle = css(T.amber); g.lineWidth = 2.5; g.stroke();
+    const here = home(0, 0, phase, time);
+    $("gust-read").textContent = "Here " + Math.round(100 * peak * here.env) + "% of full strength\n" +
+      "Clump press " + (peak * here.env * here.fold * 0.2).toFixed(3) + "\n14 m downwind · 2 s later";
+  }
+  let frame = 0;
+  const play = $("gust-play");
+  function stop() { cancelAnimationFrame(frame); frame = 0; play.textContent = "Play one gust"; }
+  bind("gust-time", "gust-time-out", v => v.toFixed(2) + " s", () => { stop(); draw(); });
+  bind("gust-peak", "gust-peak-out", v => Math.round(100*v) + "%", draw);
+  bind("gust-distance", "gust-distance-out", v => v + " m", draw);
+  play.addEventListener("click", () => {
+    if (frame) { stop(); return; }
+    const start = performance.now();
+    play.textContent = "Stop";
+    function tick(now) {
+      const t = Math.min(21.5, -6.5 + (now - start) / 1000);
+      $("gust-time").value = t;
+      $("gust-time-out").textContent = (+$("gust-time").value).toFixed(2) + " s";
+      draw();
+      if (t < 21.5 && !c.closest(".inst").hidden) frame = requestAnimationFrame(tick);
+      else stop();
+    }
+    frame = requestAnimationFrame(tick);
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+  draw();
+})();
+
+// CreatureCoats.Tier. The lower return thresholds keep a coat stable as the view moves.
+(function coatChart() {
+  const [c,g] = canvasCtx("coat-chart");
+  let was = 0;
+  function tier(px, previous, most) {
+    if (most < 2 || px < (previous > 0 ? 2.5 : 3)) return 0;
+    let n = 2;
+    if (px >= (previous >= 4 ? 5.1 : 6)) n = 4;
+    if (px >= (previous >= 8 ? 10.2 : 12)) n = 8;
+    while (n > most) n >>= 1;
+    return n < 2 ? 0 : n;
+  }
+  function draw() {
+    const px = +$("coat-size").value, share = +$("coat-range").value / 100, cap = +$("coat-cap").value;
+    const inRange = share <= (was ? 0.62 : 0.56);
+    was = inRange ? tier(px, was, cap) : 0;
+    const X = x => 40 + 36 * x, Y = y => 165 - 16 * y;
+    clear(g, c);
+    g.font = font(14); g.strokeStyle = css(T.line); g.lineWidth = 1; g.fillStyle = css(T.muted);
+    g.textAlign = "right";
+    for (const y of [0,2,4,8]) {
+      g.fillText(y, 28, Y(y) + 5); g.beginPath(); g.moveTo(X(0), Y(y)); g.lineTo(X(16), Y(y)); g.stroke();
+    }
+    g.fillText("Shells", 65, 16); g.textAlign = "center";
+    for (let x = 0; x <= 16; x += 2) g.fillText(x + " px", X(x), 193);
+    for (const retreat of [false, true]) {
+      let n = retreat ? cap : 0;
+      g.strokeStyle = css(retreat ? T.amber : T.moss); g.lineWidth = 3; g.setLineDash(retreat ? [6,4] : []);
+      g.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const x = (retreat ? 160 - i : i) / 10;
+        n = tier(x, n, cap); g.lineTo(X(x), Y(n));
+      }
+      g.stroke();
+    }
+    g.setLineDash([]); g.fillStyle = css(T.ink);
+    g.beginPath(); g.arc(X(px), Y(was), 6, 0, TAU); g.fill();
+    $("coat-read").textContent = (was ? was + " shells" : "Body only") + "\n" +
+      (!cap ? "Coats switched off" : !inRange ? "Outside the distance limit" : was ? "In view and in range" : "Below the thickness threshold");
+  }
+  bind("coat-size", "coat-size-out", v => v.toFixed(1) + " px", draw);
+  bind("coat-range", "coat-range-out", v => v + "%", draw);
+  $("coat-cap").addEventListener("change", draw);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+  draw();
+})();
+
+(function nativeWings() {
+  const F = FlyerMath, select = $("wing-kind");
+  for (const kind of F.FlyerKind.Table) {
+    const w = F.Wings.Of(kind, kind.nativeScale), rides = F.Rideable(w, 30);
+    const row = $("wing-list").insertRow();
+    for (const cell of [kind.name, (kind.nativeScale * F.ReferenceSpan).toFixed(2), w.cruise.toFixed(2), w.beatHz.toFixed(2), rides ? "Yes" : "No"])
+      row.insertCell().textContent = cell;
+    if (rides) select.add(new Option(kind.name, kind.name));
+  }
+  select.value = "bluebird";
+  function draw() {
+    const kind = F.FlyerKind.Named(select.value), w = F.Wings.Of(kind, kind.nativeScale);
+    const load = (w.mass + 30) / w.mass, steps = Math.round(50 * +$("wing-time").value);
+    let speed = F.ReinCruise(w, load);
+    for (let i = 0; i < steps; i++) speed = F.Throttle(speed, i < 100 ? 1 : 0, w, load, 0.02);
+    const v = F.RideFloor(new F.V3(0, -8, w.cruise), +$("wing-room").value, 0, w.cruise, w.fastest);
+    $("wing-read").textContent = (steps < 100 ? "W held" : "W released") + "\nRequested " + speed.toFixed(2) +
+      " m/s\nCruise " + w.cruise.toFixed(2) + " m/s\nDive check · " +
+      (v.y === 0 ? "level" : Math.abs(v.y).toFixed(2) + (v.y > 0 ? " m/s up" : " m/s down"));
+  }
+  bind("wing-time", "wing-time-out", v => v.toFixed(2) + " s", draw);
+  bind("wing-room", "wing-room-out", v => v.toFixed(1) + " m", draw);
+  select.addEventListener("change", draw);
+  draw();
+})();
 </script>
 </body>
 </html>
