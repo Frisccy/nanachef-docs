@@ -157,8 +157,10 @@ sequenceDiagram
 | **Pickup** | Marker on a thing, home pose, gold hover, blue/gold ghost, glide back to the shelf. | [pickup.md](pickup.md) |
 | **Cook** | Burner heats a pot. Food inside the pot browns. Heat is “is it in the volume?”, not parenting. | `StoveBurner`, `CookingPot`, `Cookable` |
 | **Face** | Blinks, tiny expressions, looks at a moving hand. | `FacialIdle.cs`, `VrHandGaze.cs`, `HeadGaze.cs` |
-| **Look** | The fur renderer also draws nearby [creature coats](../index.html#mobs). Desktop and flat WebGL have separate limits. | `NanachiFurRendererFeature.cs`, `CreatureCoats.cs` |
-| **Land animals** | Herds follow the ground and goblets. Flocks follow sites, land together and react to the [wind](../index.html#sky). A rider can take control of a large animal. | `MobHerds.cs`, `FlyerFlock.cs`, `MobClimb.cs` |
+| **Look** | Nearby [creature coats](../index.html#mobs) switch from shells to individual tufts. Imported Nanachi has Off, On and Enlarged fur settings. | `CreatureCoats.cs`, `NanachiCards.cs`, `CharacterOutfit.cs` |
+| **Land animals** | The land aims for [20 regular herds and four extra bowl herds](../index.html#mobs). A moving animal leaves a [steam wake](../index.html#mist). A [settled body](../index.html#items) sleeps until disturbed. | `MobHerds.cs`, `GobletSteamFlow.cs`, `MobCorpse.cs` |
+| **Flight** | Flocks follow sites and react to the [wind](../index.html#sky). On the [reins](../index.html#flyers), camera pitch sets the climb or dive and terrain ahead limits descent. | `FlyerFlock.cs`, `Flyer.cs`, `FlyerMath.cs` |
+| **Dialogue** | Speakers and party banter cache parsed scripts until the [language changes](../index.html#talk). The editor also checks the original and translated text for edits. | `Talker.cs`, `PartyBanter.cs`, `ConvoLocale.cs` |
 
 ---
 

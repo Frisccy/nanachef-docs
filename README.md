@@ -4,17 +4,29 @@ The docs for Nanachef, a game where you stand behind Nanachi in her hideout and 
 
 [Open the land field guide](https://frisccy.github.io/nanachef-docs/) to try the interactive examples. Each section opens at its latest version. Earlier tabs preserve previous explanations and, where available, the instruments that went with them.
 
-## Land guide · 13 December 2026
+## Land guide · Nanachef 0.11.1 · 15 December 2026
 
-The [file index](https://frisccy.github.io/nanachef-docs/#files) covers six game commits after `632f7da` through `59f722fe`.
+The guide follows game commit `e8f1cd52`. Open the [file index](https://frisccy.github.io/nanachef-docs/#files) for the Unity scripts, EditMode checks and the new Game view preview. The v102 tab covers the preceding six commits through `59f722fe`.
+
+### On the land · 8–15 December 2026
+
+Each trip starts in a new landscape around the same home. [Gather mushrooms, flowers and bitterleaf](https://frisccy.github.io/nanachef-docs/#home), then follow the gusts and the light-blue radar marker back to the pantry. On foot, use **1** for empty hands, **2** for the rope and **3** for the bow. The mouse wheel zooms. Hold **Z** to slow time and switch characters.
+
+[Flying mounts](https://frisccy.github.io/nanachef-docs/#flyers) now travel in flocks, land and walk among the plants. Press **X** on foot to whistle for a leader. Climb to the neck to pilot a flyer. A nearby [companion](https://frisccy.github.io/nanachef-docs/#companion) can climb onto Nanachi’s back as she goes up a goblet on a rope.
+
+In 0.11.1, look for up to four extra herds in nearby bowls. Follow a moving animal’s wake through the steam or fly low over the valley to see how the terrain limits a dive.
+
+The week’s fixes also cover the camera during falls, ragdoll recovery, terrain collisions, quest tracking after a trip and saving conversations in Convo Writer.
 
 | Try this | Where to look |
 |---|---|
 | Pick the rope with 2, aim at a moving flyer and take the reins | [Controls](https://frisccy.github.io/nanachef-docs/#controls) · [Rope](https://frisccy.github.io/nanachef-docs/#ladder) · [Flyers](https://frisccy.github.io/nanachef-docs/#flyers) |
-| Compare the ground animals, test the coat thresholds and steer a mount | [Herds and coats](https://frisccy.github.io/nanachef-docs/#mobs) · [Climbing](https://frisccy.github.io/nanachef-docs/#climb) |
+| Set camera pitch to −45° and reduce the room above clearance to zero | [Flight controls](https://frisccy.github.io/nanachef-docs/#flyers) |
+| Zoom in to see individual tufts, or try Character › Fur › Enlarged on imported Nanachi | [Herds and coats](https://frisccy.github.io/nanachef-docs/#mobs) · [Climbing](https://frisccy.github.io/nanachef-docs/#climb) |
 | Watch a gust cross the grass, then trace its effect on the mist and flocks | [Grass](https://frisccy.github.io/nanachef-docs/#vegetation) · [Steam](https://frisccy.github.io/nanachef-docs/#mist) · [Events](https://frisccy.github.io/nanachef-docs/#events) |
 | Find home by the light-blue pip and the pillar | [Radar](https://frisccy.github.io/nanachef-docs/#radar) · [Home](https://frisccy.github.io/nanachef-docs/#home) |
-| Compare an English line with a Japanese one | [Conversation timing](https://frisccy.github.io/nanachef-docs/#talk) |
+| Pick up a small animal after it settles or check how long a fallen flyer stays | [Bodies on the land](https://frisccy.github.io/nanachef-docs/#items) |
+| Change a Japanese translation and trigger the line again | [Conversation timing](https://frisccy.github.io/nanachef-docs/#talk) |
 
 ## All docs
 

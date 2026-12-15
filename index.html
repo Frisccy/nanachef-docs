@@ -271,7 +271,7 @@ pre.formula { font-family: var(--mono); font-size: 13px; background: var(--code-
 <main>
 <header class="hero" id="top">
   <div>
-    <div class="kicker">Nanachef · Assets/Scenes/Land.unity · 13 Dec 2026 · <a href="#files">59f722fe</a></div>
+    <div class="kicker">Nanachef · Assets/Scenes/Land.unity · 15 Dec 2026 · <a href="#files">0.11.1 · e8f1cd52</a></div>
     <h1>The Land scene, layer by layer</h1>
     <p class="lede">One seeded Perlin field becomes cliffs and flat-topped mesas, with biomes, rocks and woods scattered over it. Goblets, wooden wine glasses holding pools, grow in the low land, pour into each other and snap. Herds cross the valley floor and whole flocks settle on the rims. Ride one, watch the gust pass through the grass, and follow it home. Each trip rolls a new land around the same home ground.</p>
     <div class="facts">
@@ -2311,6 +2311,17 @@ project    h&sup2;&middot;&nabla;&middot;u = &Sigma;<sub>air</sub>(p<sub>n</sub>
 </section>
 
 <section id="mist" class="mod">
+<div class="ver" data-v="18" data-date="2026-12-15" data-code="e8f1cd52">
+  <div class="eyebrow">GobletSteamFlow.cs · GobletSteam.shader · GobletGlowBody.cs</div>
+  <h2>Follow a wake above the water</h2>
+  <div class="changed"><b>What changed in v18</b><ul>
+    <li>Ground animals now leave trails in the steam. Up to eight wakes last 2.8 seconds each, up from 1.6 seconds.</li>
+    <li>Pool light reaches the original L4 body and follows the switch between fur shells and close-up cards.</li>
+  </ul></div>
+  <p>Watch a wader cross a rising plume. The game checks contact at the body’s actual height, even underwater. It then lifts the wake to at least 0.9&nbsp;m above the water. After matching each path, it widens the trail by 0.7&nbsp;m so two nearby swimmers can leave separate tracks.</p>
+  <p>For an animal on its feet, the steam follows its movement. For one knocked down, it follows the moving trunk. This extra movement affects the steam alone. The slice below shows the air and mist inside the bowl. Look above that layer in the game to see the trails.</p>
+  <p>Zoom in on Nanachi while she stands in the pool. The glow follows the active <a href="#mobs">fur</a> and the renderer restores her material settings when she leaves.</p>
+</div>
 <div class="ver" data-v="17" data-date="2026-12-13" data-code="59f722fe">
   <div class="eyebrow">GobletFog.cs &middot; GobletSteam.cs &middot; GobletSteamFlow.cs &middot; BlockOnSight.cs</div>
   <h2>A wake through the steam</h2>
@@ -2974,6 +2985,19 @@ start = (cos angle &middot; r, sin angle &middot; r)</pre>
 </section>
 
 <section id="mobs" class="mod">
+<div class="ver" data-v="12" data-date="2026-12-15" data-code="e8f1cd52">
+  <div class="eyebrow">MobHerds.cs · MobKind.cs · CreatureCoats.cs · NanachiCards.cs</div>
+  <h2>Where to find a herd and how to see its coat</h2>
+  <div class="changed"><b>What changed in v12</b><ul>
+    <li>The land now aims for 20 regular herds and up to four extra herds in nearby bowls. It retries empty places every 0.2 seconds.</li>
+    <li>At close range, individual tufts of fur and feathers replace the layers drawn over an animal’s skin. Both imported Nanachi looks also have a Fur setting.</li>
+  </ul></div>
+  <p><b>Start on the plateau.</b> Up to four of the 20 regular herds can start within 28&nbsp;m of Nanachi, even on high ground. They need a walkable route and room to spread out away from cliffs. They roam on foot. Look down in the valley for the rest, among the goblets or up on them.</p>
+  <p><b>Check the bowls at eye level.</b> Each extra herd starts in a separate free bowl, usually 14–32&nbsp;m away. Only lizards and other small climbers qualify. If a bowl is unavailable, its place stays open. A replacement can appear closer once every member is out of view and over 42&nbsp;m from both Nanachi and the camera. Setting regular herds to zero also disables these extra groups.</p>
+  <p><b>Move the camera closer.</b> A coat first needs 3 pixels of thickness within 56% of the camera’s far plane. It can stay visible down to 2.5 pixels and out to 62%. The thickest coats get priority. The desktop limit is eight animals, flat WebGL gets four and headsets skip the overlay.</p>
+  <p>For an animal with a close-up mesh, the renderer switches from layers called <b>shells</b> to small cutouts called <b>cards</b> under 10&nbsp;m or at 24 pixels. Move back and the cards stay until the animal is at least 12&nbsp;m away <em>and</em> the coat is thinner than 20 pixels. This keeps the view steady when the camera drifts across a threshold.</p>
+  <p><b>Try Nanachi’s fur.</b> In <b>Character › Fur</b>, choose Off (the default), On or Enlarged. Enlarged multiplies the body, ear and tail tufts by 3.2 and the face tufts by 2.4. Look at the lashes and fingers to see the edges taper or stop. These settings are separate from the animal budget below.</p>
+</div>
 <div class="ver" data-v="11" data-date="2026-12-13" data-code="59f722fe">
   <div class="eyebrow">MobHerds.cs &middot; MobKind.cs &middot; MobSkin.cs &middot; MobTailRig.cs &middot; MobTailBed.cs &middot; CreatureCoats.cs</div>
   <h2>Twenty kinds of ground animal</h2>
@@ -3134,15 +3158,28 @@ start = (cos angle &middot; r, sin angle &middot; r)</pre>
     <div class="knob"><label for="coat-cap">Coat budget</label><select id="coat-cap">
       <option value="8">Desktop · 8 animals</option><option value="4">WebGL · 4 animals</option><option value="0">Headset · off</option>
     </select></div>
-    <div class="knob"><label for="coat-size">Coat thickness (px)</label><output id="coat-size-out"></output><input type="range" id="coat-size" min="0" max="16" step="0.1" value="7"></div>
-    <div class="knob"><label for="coat-range">Distance (% of far plane)</label><output id="coat-range-out"></output><input type="range" id="coat-range" min="0" max="100" step="1" value="35"></div>
+    <div class="knob"><label for="coat-size">Coat thickness (px)</label><output id="coat-size-out"></output><input type="range" id="coat-size" min="0" max="32" step="0.1" value="7"></div>
+    <div class="knob"><label for="coat-range">Distance (m)</label><output id="coat-range-out"></output><input type="range" id="coat-range" min="0" max="100" step="0.5" value="35"></div>
     <p class="readout" id="coat-read"></p>
   </div>
-  <p class="cap">One animal in view with a place free. Green shows the thresholds on approach and dashed amber on retreat, within range. The dot remembers the previous shell count. Move from 7 pixels to 5.5, then below 5.1 and back to 5.5 to see why it changes less often.</p>
+  <p class="cap">One animal with a card mesh and a free place. The far plane here is 100&nbsp;m. Green shows the shell tier on approach, dashed amber on retreat. The dot tracks the tier even when cards replace shells. At 7 pixels, move to 9&nbsp;m and back to 11&nbsp;m. Now cross 12&nbsp;m. At 35&nbsp;m, try 24 pixels and ease back to 20.</p>
 </div>
 </section>
 
 <section id="flyers" class="mod">
+<div class="ver" data-v="10" data-date="2026-12-15" data-code="e8f1cd52">
+  <div class="eyebrow">Flyer.cs · FlyerMath.cs · FlyerFlock.cs · FlyerBody.cs</div>
+  <h2>Steer a shallow dive and level out near the ground</h2>
+  <div class="changed"><b>What changed in v10</b><ul>
+    <li>All five rideable imported kinds now spread lift over the wingbeat. The wings tilt to carry the load while the nose follows the dive.</li>
+    <li>The camera holds height within 2° of level. At cruise you can dive as steeply as 45°. A flyer at top speed brakes along the dive.</li>
+    <li>Madokajaku now has the same weight as Tuchibashi in the flock selection. BlueBird can lead a mixed flock and never joins as a follower.</li>
+  </ul></div>
+  <p><b>Take the reins.</b> Climb to the neck or saddle and press X to pilot. Hold W and look more than 26° up to take off from the ground. W speeds up, S slows down and releasing either returns to cruise. Hold right click to look around without steering. A and D bend the course up to 60° either way.</p>
+  <p><b>Look down a little.</b> Between 2° and 10° the pitch eases in. Beyond that the flyer follows the camera until it reaches the dive or climb limit. At a hover the dive limit matches the animal’s climb limit. The rudder helps it turn when it needs to keep the wings closer to level.</p>
+  <p><b>Try a low pass.</b> The pilot uses the highest terrain under the body and 0.5, 1 and 2 seconds ahead. With 3&nbsp;m left above clearance it allows at most 2.4&nbsp;m/s down. At clearance it levels out. Below it the request turns upward. A goblet can still catch a wing. Press C to land on a suitable rim or the ground if the mount can hover with its rider.</p>
+  <p>The first two experiments follow a bat and a flock. In the last one, set the camera to −45° and reduce the room to zero. Compare the vertical speed the camera asks for with the speed the ground allows. For what happens after a fatal fall, see <a href="#items">bodies on the land</a>.</p>
+</div>
 <div class="ver" data-v="9" data-date="2026-12-13" data-code="59f722fe">
   <div class="eyebrow">FlyerKind.cs &middot; FlyerFlock.cs &middot; FlyerGait.cs &middot; FlyerMath.cs &middot; FlyerNeck.cs &middot; CinemaFlightShake.cs</div>
   <h2>Seven kinds in the sky, from Chou to BlueBird</h2>
@@ -3314,10 +3351,11 @@ bank  ≤ min(40°, acos(g·load / the most lift at this speed))</pre>
   <div class="knobs">
     <div class="knob"><label for="wing-kind">On the reins</label><select id="wing-kind"></select></div>
     <div class="knob"><label for="wing-time">Seconds from pressing W</label><output id="wing-time-out"></output><input type="range" id="wing-time" min="0" max="6" step="0.02" value="3"></div>
-    <div class="knob"><label for="wing-room">Room above clearance (m)</label><output id="wing-room-out"></output><input type="range" id="wing-room" min="-3" max="15" step="0.1" value="3"></div>
+    <div class="knob"><label for="wing-pitch">Camera pitch (°)</label><output id="wing-pitch-out"></output><input type="range" id="wing-pitch" min="-60" max="60" step="1" value="-30"></div>
+    <div class="knob"><label for="wing-room">Room above clearance (m)</label><output id="wing-room-out"></output><input type="range" id="wing-room" min="-3" max="60" step="0.1" value="3"></div>
     <p class="readout" id="wing-read"></p>
   </div>
-  <p class="cap">Each kind at native scale, with the bat at scale 1. Span is the flight model’s reference span times scale. The last column checks the weight limit alone. The example holds W for two seconds and releases it. Scrub the time to compare requested speeds. The dive check below that request uses one terrain sample and an 8&nbsp;m/s descent at cruise.</p>
+  <p class="cap">Each kind at native scale, with the bat at scale 1. Span is the flight model’s reference span times scale. The last column checks the weight limit alone. The example holds W for two seconds and releases it. Scrub the time to compare requested speeds. Negative pitch aims down. The two vertical speeds show the request before and after the terrain check, with the room slider measured from the highest ground sample. The example leaves out wind and the upper height limit.</p>
 </div>
 </section>
 
@@ -4170,6 +4208,16 @@ plan.fullNock = plan.pass − aim·DrawLength(toAnchor, bow, arrowLength, overha
 </section>
 
 <section id="talk" class="mod">
+<div class="ver" data-v="16" data-date="2026-12-15" data-code="e8f1cd52">
+  <div class="eyebrow">Talker.cs · PartyBanter.cs · DialogLanguage.cs · ConvoLocale.cs</div>
+  <h2>Switch languages or edit a translation</h2>
+  <div class="changed"><b>What changed in v16</b><ul>
+    <li>Conversations and party remarks reuse parsed scripts between language changes. In the editor, changing just a translation now refreshes the line.</li>
+  </ul></div>
+  <p>Choose English or <span lang="ja">日本語</span> in Settings. The current line finishes in its original language. The next line uses the new choice. The dialogue and party systems check the language version when reading their scripts, so switching languages skips the usual wait.</p>
+  <p><b>While editing</b>, change a line under <code>Resources/Locale/ja</code> and trigger it again. A speaker checks for edits at half-second intervals and the party checks about every two seconds. Both compare the original and translated text. In a build the packaged text stays cached until the language changes.</p>
+  <p>Keep the speakers, choices and steps aligned with the English script. Run <code>node Tools/ConvoWriter/locale-check.mjs ja</code> from the game repo to find mismatches. The timing experiment below compares wide and narrow characters.</p>
+</div>
 <div class="ver" data-v="15" data-date="2026-12-13" data-code="59f722fe">
   <div class="eyebrow">DialogLanguage.cs &middot; ConvoLocale.cs &middot; ConvoTimeline.cs &middot; PartyBanter.cs &middot; HeadOverride.cs</div>
   <h2>One language for menus, hints and conversations</h2>
@@ -4339,6 +4387,17 @@ plan.fullNock = plan.pass − aim·DrawLength(toAnchor, bow, arrowLength, overha
 </section>
 
 <section id="items" class="mod">
+<div class="ver" data-v="18" data-date="2026-12-15" data-code="e8f1cd52">
+  <div class="eyebrow">MobCorpse.cs · FlyerFlock.cs · FlyerBody.cs · AnimalCorpseTests.cs</div>
+  <h2>What stays on the ground after a fall?</h2>
+  <div class="changed"><b>What changed in v18</b><ul>
+    <li>Once an animal settles, its joints rest in place until a bump or a breaking support wakes them.</li>
+    <li>Each fallen flyer has its own timer. A seventh body no longer clears the first.</li>
+  </ul></div>
+  <p><b>Small ground animals.</b> Press E beside one to pick it up or set it down, even after it has settled. The belt still accepts bodies up to 1.8&nbsp;m from snout to tail tip. An embedded arrow stays with the body.</p>
+  <p><b>Flyers.</b> The body keeps its flock’s colours after the flock leaves. The cleanup check runs once a second and waits until the body is out of view. The timer starts when it lies down and allows 120 seconds nearby or 30 seconds beyond the fog. If it never settles, the game can remove it after six minutes, still only out of view.</p>
+  <p>A body lost through the world disappears immediately. Rebuilding the land clears the remaining bodies.</p>
+</div>
 <div class="ver" data-v="17" data-date="2026-12-13" data-code="59f722fe">
   <div class="eyebrow">CorpseCarry.cs &middot; CaveStakes.cs &middot; HomeErrand.cs &middot; ItemHands.cs</div>
   <h2>Which animals fit on her belt?</h2>
@@ -4583,6 +4642,26 @@ impulse = travel / |travel| &times; mass &times; closing &times; blowWeight (2.5
 </section>
 
 <section id="files" class="mod">
+<div class="ver" data-v="103" data-date="2026-12-15" data-code="e8f1cd52">
+  <div class="eyebrow">Nanachef 0.11.1 · 59f722fe to e8f1cd52 · 13 December 2026</div>
+  <h2>What changed in Nanachef 0.11.1</h2>
+  <div class="changed"><b>What changed in v103</b><ul>
+    <li>One game commit updates riding, herd placement, coats, steam, animal physics and dialogue. The Land scene also gains a preview in the Unity editor.</li>
+  </ul></div>
+  <p>Open <code>Assets/Scenes/Land.unity</code> in the editor. Frame a bowl in Scene view, then switch to Game view. <code>Assets/Editor/LandGamePreview.cs</code> borrows the last Scene view pose and projection for the render and restores the camera afterwards. Cinemachine takes over in Play. The preview skips Prefab Mode.</p>
+  <p>Start in the game’s <code>Assets/Scripts</code> folder unless a path says otherwise. The last column lists checks under <code>Assets/Editor/Tests</code>.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Guide</th><th>Game files</th><th>EditMode checks</th></tr></thead>
+    <tbody>
+      <tr><td><a href="#mobs">Herds</a></td><td>Mobs/MobHerds.cs, MobKind.cs, MobNav.cs and Land/Editor/LandPanelCatalog.cs</td><td>MobSpawnTests</td></tr>
+      <tr><td><a href="#mobs">Fur and feathers</a></td><td>CharacterOutfit.cs, Mobs/CreatureCoats.cs, CreatureCardMesh.cs, Assets/L4/Scripts/NanachiCards.cs and Assets/Editor/CreatureCoatBaker.cs</td><td>CreatureCoatTests, NanachiCardTests</td></tr>
+      <tr><td><a href="#flyers">Flight</a></td><td>Mobs/Flyer.cs, FlyerMath.cs, FlyerBody.cs and FlyerFlock.cs</td><td>FlyerMathTests, FlyerSteeringTests (in FlyerRidersTests.cs), BlueBirdTests, FlyerSiteTests</td></tr>
+      <tr><td><a href="#items">Bodies at rest</a></td><td>Mobs/MobCorpse.cs, FlyerBody.cs and FlyerFlock.cs</td><td>AnimalCorpseTests</td></tr>
+      <tr><td><a href="#mist">Steam and pool light</a></td><td>Land/GobletSteamFlow.cs, GobletGlowBody.cs and Assets/Shaders/GobletSteam.shader</td><td>GobletSteamTests, NanachiCardTests</td></tr>
+      <tr><td><a href="#talk">Language changes</a></td><td>Acting/Conversation/Talker.cs and Acting/Banter/PartyBanter.cs</td><td>ConvoLocaleTests</td></tr>
+    </tbody>
+  </table></div>
+</div>
 <div class="ver" data-v="102" data-date="2026-12-13" data-code="59f722fe">
   <div class="eyebrow">Nanachef &middot; 632f7da to 59f722fe &middot; 12–13 December 2026</div>
   <h2>Files and checks for this update</h2>
@@ -10821,7 +10900,8 @@ const FlyerMath = (() => {
     const s = Math.sin(attack);
     return w.dragZero * lerp(BodyDrag, 1, open) + w.dragLift * lift * lift + PlateDrag * s * s * open;
   }
-  function Air(velocity, turn, w, open, beat, power, load, out, averageStroke = false) {
+  function Air(velocity, turn, w, open, beat, power, load, out, averageStroke = false, dt = 0) {
+    load = Math.max(1, load);
     let attack = 0, a = V3.zero;
     open = clamp01(open);
     const speed = velocity.magnitude;
@@ -10835,11 +10915,13 @@ const FlyerMath = (() => {
       if (sl > 1e-4) a = a.add(square.div(sl).mul(q * cl));
       a = a.sub(dir.mul(q * cd));
       a = a.sub(right.mul(q * SideDrag * V3.dot(dir, right) * open));
+      const change = a.sqrMagnitude * dt, braking = Math.max(0, -V3.dot(velocity, a)) * load;
+      if (change > braking) a = a.mul(braking / change);
     }
     const push = (averageStroke ? MeanPush : Push(beat)) * clamp01(power) * w.flapAccel;
     if (push > 0) a = a.add(StrokeWay(turn, w.strokeTilt).mul(push));
     if (out) out.attack = attack;
-    return a.div(Math.max(1, load));
+    return a.div(load);
   }
 
   // The pilot
@@ -10849,12 +10931,14 @@ const FlyerMath = (() => {
     const need = Gravity * Math.max(1, load) / Math.max(1e-3, w.flapAccel * MeanPush);
     return 1 - Ramp(HeavyFrom, HeavyTo, need);
   }
-  function Aim(velocity, want, turn, w, load, flatTurn = 0) {
+  function Aim(velocity, want, turn, w, load, flatTurn = 0, reined = false) {
     const g = Gravity;
     load = Math.max(1, load);
     const speed = velocity.magnitude;
     const facing = FlatDir(turn.rot(V3.forward), V3.forward), going = FlatDir(velocity, facing);
-    const can = Hoverable(w, load), least = w.cruise * (1 - can);
+    const can = Hoverable(w, load);
+    let least = w.cruise * (1 - can);
+    if (reined && least > 0 && want.y < 0) least = Math.sqrt(Math.max(0, least * least - want.y * want.y));
     if (least > 0 && Math.hypot(want.x, want.z) < least) { const way = FlatDir(want, going); want = new V3(way.x * least, want.y, way.z * least); }
     const heading = FlatDir(want, going);
     const pilot = {};
@@ -10863,18 +10947,18 @@ const FlyerMath = (() => {
 
     const dir = speed > 0.1 ? velocity.div(speed) : facing;
     const path = Math.asin(clamp(dir.y, -1, 1));
-    const climb = clamp(Math.atan2(want.y, Math.max(flatWant, 1e-3)), -w.climbMost * Deg2Rad, w.climbMost * Deg2Rad);
+    const climb = clamp(Math.atan2(want.y, Math.max(flatWant, 1e-3)), -(reined ? ReinDive : w.climbMost) * Deg2Rad, w.climbMost * Deg2Rad);
     const off = V3.signedAngle(going, heading, V3.up);
     const rate = clamp(off * TurnGain, -w.turnMost, w.turnMost) * Deg2Rad;
     const q = w.lift * Math.max(speed * speed, 1);
     const level = g * load * Math.cos(path);
     const most = w.slope * w.stall * StallShare * q;
     const bankLift = most > level ? Math.acos(clamp01(level / most)) * Rad2Deg : 0;
-    const bankMost = Math.min(w.bankMost, bankLift);
+    const bankMost = Math.min(w.bankMost, reined ? 0.6 * bankLift : bankLift);
     let bank = clamp(Math.atan(speed * rate / g) * Rad2Deg, -bankMost, bankMost);
     pilot.rudder = V3.zero;
-    if (flatTurn > 0) {
-      const full = Math.tan(bank * Deg2Rad);
+    if (reined || flatTurn > 0) {
+      const full = reined ? clamp(flatSpeed * rate / g, -1.2, 1.2) : Math.tan(bank * Deg2Rad);
       bank *= 1 - clamp01(flatTurn);
       const missing = full - Math.tan(bank * Deg2Rad);
       pilot.rudder = V3.cross(V3.up, going).mul(g * missing * (1 - pilot.hover));
@@ -10900,6 +10984,8 @@ const FlyerMath = (() => {
     const hover = Upright(lean, heading, w.strokeTilt);
 
     pilot.turn = Q.slerp(fly, hover, pilot.hover);
+    pilot.incidence = reined ? Math.min(liftNeed / w.slope, w.stall * StallShare) * Rad2Deg * (1 - pilot.hover) : 0;
+    if (reined) pilot.turn = pilot.turn.mul(Q.angleAxis(pilot.incidence, V3.right));
     pilot.power = Math.max(0, lerp(flyPower, hoverPower, pilot.hover));
     pilot.bank = bank * (1 - pilot.hover);
     return pilot;
@@ -10995,7 +11081,7 @@ const FlyerMath = (() => {
   const LeadAhead = 0.3;
   const LeadSlot = seed => Slot(0, seed).add(new V3(0, 0, LeadAhead));
   const FlockLeader = Object.assign({}, FlockDefault, { align: 0, cohere: 0, separate: 0 });
-  const ReinLevel = 6, ReinBend = 60, ReinRate = 0.5, ReinFace = 0.05, ReinRise = 0.7, ReinUp = 20, HoldGain = 0.8, HoldMost = 3, RideCeiling = 80;
+  const ReinLevel = 2, ReinDive = 45, ReinBend = 60, ReinRate = 0.5, ReinFace = 0.05, ReinRise = 0.7, ReinUp = 26, HoldGain = 0.8, HoldMost = 3, RideCeiling = 80;
   const ReinLeast = (w, load) => w.cruise * (1 - Hoverable(w, load));
   const ReinCruise = (w, load) => Math.max(w.cruise, ReinLeast(w, load));
   function Throttle(speed, throttle, w, load, dt) {
@@ -11007,19 +11093,21 @@ const FlyerMath = (() => {
     return clamp(speed, least, fastest);
   }
   const RidePullOut = 4.9;
-  function RideFloor(want, over, clear, speed, fastest) {
+  function RideFloor(want, over, clear) {
     const room = over - clear;
-    let least = room > 0 ? -Math.sqrt(2 * RidePullOut * room) : -room * HoldGain;
-    if (speed > fastest) least = Math.max(least, 0);
+    let least = -room * HoldGain;
+    if (room > 0) least = Math.max(least, -Math.sqrt(2 * RidePullOut * room));
     return new V3(want.x, Math.max(want.y, least), want.z);
   }
   const LookUp = look => look.sqrMagnitude < 1e-8 ? 0 : Math.asin(clamp(look.normalized.y, -1, 1)) * Rad2Deg;
   const Level = look => Math.abs(LookUp(look)) <= ReinLevel;
   function Rein(look, speed, bend, w) {
     const way = Q.angleAxis(clamp(bend, -1, 1) * ReinBend, V3.up).rot(FlatDir(look, V3.forward));
-    const up = LookUp(look), tilt = (up >= 0 ? 1 : -1) * Math.max(0, Math.abs(up) - ReinLevel);
-    const climb = clamp(tilt, -w.climbMost, w.climbMost) * Deg2Rad;
+    const up = LookUp(look);
     speed = Math.max(0, speed);
+    const tilt = up * Ramp(ReinLevel, 10, Math.abs(up));
+    const dive = lerp(w.climbMost, ReinDive, Ramp(w.hoverSpeed, w.cruise, speed));
+    const climb = clamp(tilt, -dive, w.climbMost) * Deg2Rad;
     const along = Math.max(speed * Math.cos(climb), ReinFace), rise = Math.sin(climb) * Math.max(speed, w.hoverSpeed * ReinRise);
     return way.mul(along).add(V3.up.mul(rise));
   }
@@ -11427,7 +11515,7 @@ const FlyerStep = (() => {
     b.bank = pilot.bank;
     b.fold = toward(b.fold, v.y < -b.w.cruise ? 0.4 : 0, dt * 2);
     const open = F.Open(b.beat, b.flap) * (1 - b.fold * 0.5), out = {};
-    const air = F.Air(v, b.turn, b.w, open, b.beat, b.power, load, out);
+    const air = F.Air(v, b.turn, b.w, open, b.beat, b.power, load, out, false, dt);
     b.attack = out.attack;
     const next = v.add(air.mul(dt));
     b.v = new V3(next.x, next.y - Gravity * dt, next.z);              // launched, the ball falls on through the step
@@ -12893,7 +12981,7 @@ const FlyerStep = (() => {
 // CreatureCoats.Tier. The lower return thresholds keep a coat stable as the view moves.
 (function coatChart() {
   const [c,g] = canvasCtx("coat-chart");
-  let was = 0;
+  let was = 0, cards = false;
   function tier(px, previous, most) {
     if (most < 2 || px < (previous > 0 ? 2.5 : 3)) return 0;
     let n = 2;
@@ -12903,35 +12991,37 @@ const FlyerStep = (() => {
     return n < 2 ? 0 : n;
   }
   function draw() {
-    const px = +$("coat-size").value, share = +$("coat-range").value / 100, cap = +$("coat-cap").value;
+    const px = +$("coat-size").value, distance = +$("coat-range").value, cap = +$("coat-cap").value;
+    const share = distance / 100;
     const inRange = share <= (was ? 0.62 : 0.56);
     was = inRange ? tier(px, was, cap) : 0;
-    const X = x => 40 + 36 * x, Y = y => 165 - 16 * y;
+    cards = was > 0 && (cards ? distance < 12 || px >= 20 : distance < 10 || px >= 24);
+    const X = x => 40 + 18 * x, Y = y => 165 - 16 * y;
     clear(g, c);
     g.font = font(14); g.strokeStyle = css(T.line); g.lineWidth = 1; g.fillStyle = css(T.muted);
     g.textAlign = "right";
     for (const y of [0,2,4,8]) {
-      g.fillText(y, 28, Y(y) + 5); g.beginPath(); g.moveTo(X(0), Y(y)); g.lineTo(X(16), Y(y)); g.stroke();
+      g.fillText(y, 28, Y(y) + 5); g.beginPath(); g.moveTo(X(0), Y(y)); g.lineTo(X(32), Y(y)); g.stroke();
     }
     g.fillText("Shells", 65, 16); g.textAlign = "center";
-    for (let x = 0; x <= 16; x += 2) g.fillText(x + " px", X(x), 193);
+    for (let x = 0; x <= 32; x += 4) g.fillText(x + " px", X(x), 193);
     for (const retreat of [false, true]) {
       let n = retreat ? cap : 0;
       g.strokeStyle = css(retreat ? T.amber : T.moss); g.lineWidth = 3; g.setLineDash(retreat ? [6,4] : []);
       g.beginPath();
-      for (let i = 0; i <= 160; i++) {
-        const x = (retreat ? 160 - i : i) / 10;
+      for (let i = 0; i <= 320; i++) {
+        const x = (retreat ? 320 - i : i) / 10;
         n = tier(x, n, cap); g.lineTo(X(x), Y(n));
       }
       g.stroke();
     }
     g.setLineDash([]); g.fillStyle = css(T.ink);
     g.beginPath(); g.arc(X(px), Y(was), 6, 0, TAU); g.fill();
-    $("coat-read").textContent = (was ? was + " shells" : "Body only") + "\n" +
+    $("coat-read").textContent = (cards ? "Close-up cards" : was ? was + " shells" : "Body only") + "\n" +
       (!cap ? "Coats switched off" : !inRange ? "Outside the distance limit" : was ? "In view and in range" : "Below the thickness threshold");
   }
   bind("coat-size", "coat-size-out", v => v.toFixed(1) + " px", draw);
-  bind("coat-range", "coat-range-out", v => v + "%", draw);
+  bind("coat-range", "coat-range-out", v => v + " m", draw);
   $("coat-cap").addEventListener("change", draw);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
   draw();
@@ -12952,11 +13042,16 @@ const FlyerStep = (() => {
     const load = (w.mass + 30) / w.mass, steps = Math.round(50 * +$("wing-time").value);
     let speed = F.ReinCruise(w, load);
     for (let i = 0; i < steps; i++) speed = F.Throttle(speed, i < 100 ? 1 : 0, w, load, 0.02);
-    const v = F.RideFloor(new F.V3(0, -8, w.cruise), +$("wing-room").value, 0, w.cruise, w.fastest);
-    $("wing-read").textContent = (steps < 100 ? "W held" : "W released") + "\nRequested " + speed.toFixed(2) +
-      " m/s\nCruise " + w.cruise.toFixed(2) + " m/s\nDive check · " +
-      (v.y === 0 ? "level" : Math.abs(v.y).toFixed(2) + (v.y > 0 ? " m/s up" : " m/s down"));
+    const pitch = +$("wing-pitch").value * Math.PI / 180;
+    const look = new F.V3(0, Math.sin(pitch), Math.cos(pitch));
+    const want = F.Rein(look, speed, 0, w);
+    const safe = F.RideFloor(want, +$("wing-room").value, 0);
+    const vertical = y => Math.abs(y) < 0.005 ? "level" : Math.abs(y).toFixed(2) + (y > 0 ? " m/s up" : " m/s down");
+    $("wing-read").textContent = (steps < 100 ? "W held" : "W released") + " · " + speed.toFixed(2) +
+      " m/s requested · " + w.cruise.toFixed(2) + " m/s cruise\nCamera · " + vertical(want.y) +
+      "\nAfter terrain check · " + vertical(safe.y);
   }
+  bind("wing-pitch", "wing-pitch-out", v => v + "°", draw);
   bind("wing-time", "wing-time-out", v => v.toFixed(2) + " s", draw);
   bind("wing-room", "wing-room-out", v => v.toFixed(1) + " m", draw);
   select.addEventListener("change", draw);
