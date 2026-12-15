@@ -1941,6 +1941,15 @@ slide  = (poolR · cos(lean) − radius) · 0.85, toward the low side</pre>
 </section>
 
 <section id="foliage" class="mod">
+<div class="ver" data-v="9" data-date="2026-12-15" data-code="e8f1cd52">
+  <div class="eyebrow">FoliageLayer.cs · VegetationWind.cs · Land.unity</div>
+  <h2>The gust reaches the rim</h2>
+  <div class="changed"><b>What changed in v9</b><ul>
+    <li>Play a gust over the goblet and the field together. Pause on a pale band to compare grass, bushes and sheltered clumps.</li>
+  </ul></div>
+  <p>The wind carries each band toward home at 7&nbsp;m/s. Watch the two rows at the centre mark. The <a href="#vegetation">field grass</a> bows and shows its pale side. The clump above it leans with the same band, keeping its roots fixed and its height unchanged.</p>
+  <p>At a full crest, <code>GustAt</code> gives rim grass 0.2 of a full press. Switch the upper row to bushes and they take a quarter of that. Try cave grass next. The band still crosses the field outside, but the sheltered clumps stay upright.</p>
+</div>
 <div class="ver" data-v="8" data-date="2026-12-13" data-code="59f722fe">
   <div class="eyebrow">FoliageLayer.cs &middot; GobletBlades.cs &middot; GobletFoliage.cs</div>
   <h2>The gust reaches the rim</h2>
@@ -2013,6 +2022,26 @@ a lip thinner than 0.3 m is grass only</pre>
   <p><b>Only the top.</b> Candidates are laid round the lip in rows from the outer shoulder over the crown toward the pool (<code>u</code> = 0.3 to 0.85 of the way across), half the smaller spacing apart. Each stands on the wood's own height there, branch ridges and gnarl included (<code>LipAt + LipLift</code>), sunk 5% of its size so the stems start inside it. Open tears are left bare, with a third of the largest size as margin, and a bowl that grows a new outlet when a fall fills it is planted again. The loudest candidates are kept first, and as with the rocks a loud spot packs to half the kind's spacing. Size runs geometrically from min to max, leaning toward max where the noise is loud. A bush lies along the lip, so a long one follows the rim instead of bridging the pool.</p>
   <p><b>Drawing.</b> A whole goblet carries a <code>Foliage</code> child that holds its spots. Nothing is placed until a camera comes within reach, nearest first, twelve goblets a frame in play. Every clump is drawn instanced, once per camera from <code>beginCameraRendering</code>, with each prefab's own materials: plain URP Lit, alpha clipped, both faces, no grass-fur shader. Grass is drawn to 35 m without shadows and bushes to 70 m with them: the tall clump is about 7,200 vertices and the bush 5,300, so grass stops well inside the fog. Lite and snapped goblets carry none. When a goblet snaps, its foliage goes with the top that falls.</p>
   <p><b>Knobs.</b> Patch scale, octaves, the two thresholds and a noise picture in place of the Perlin, then per kind: spacing, min and max size, draw distance, shadows and the prefab folder. <b>Build foliage prefabs</b> in the inspector, or <i>Nanachef → Land → Build Foliage Prefabs</i>, remakes the prefabs and materials from the packs. The inspector map shows the field over the patch with the goblets as dots.</p>
+</div>
+<div class="inst">
+  <canvas id="rim-gust" width="1280" height="720" aria-label="A side view of a gust travelling right across a row of clumps and the field beneath. The centre readings update as the gust moves." aria-describedby="rim-caption rim-read"></canvas>
+  <div class="knobs">
+    <div class="row">
+      <button type="button" id="rim-play">Play gust</button>
+      <button type="button" id="rim-reset">Restart</button>
+    </div>
+    <div class="knob"><label for="rim-time">Time from arrival</label><output id="rim-time-out"></output><input id="rim-time" type="range" min="-2" max="17" step="0.01" value="4.5"></div>
+    <div class="knob"><label for="rim-strength">Gust strength</label><output id="rim-strength-out"></output><input id="rim-strength" type="range" min="0" max="2" step="0.05" value="1"></div>
+    <div class="knob"><label for="rim-plant">Upper row</label>
+      <select id="rim-plant">
+        <option value="grass">Rim grass</option>
+        <option value="bush">Rim bushes</option>
+        <option value="cave">Cave grass</option>
+      </select>
+    </div>
+    <p class="readout" id="rim-read"></p>
+  </div>
+  <p class="cap" id="rim-caption">The marks are 14&nbsp;m apart. A band takes two seconds to travel between them. Time zero is when the gust reaches the centre. This slice isolates one 15-second gust over level ground, with the 45° fold setting from Land.unity and no pressure from footsteps.</p>
 </div>
 </section>
 
@@ -9911,7 +9940,7 @@ function init() {
   wireMap(); wireRipple(); wireRadar(); wireKeys(); wirePipeline(); wireFall(); wireMist(); wireAir(); wireStream(); wireSnap(); wirePonds(); wireRoots(); wireSky(); wireHome();
   reroll(); computeHeights(); drawMap(); drawPerlin(); drawCliff(); drawWarp(); drawMeshTable(); drawMeshGrid(); drawStream(); drawClimate(null); drawGoblet(); drawFog(); drawFogTop(); drawOrder(); drawInspector(); drawRockGap(); chainReset(); drawSnap(); drawPonds(); drawRoots(); drawSky();
   recomputeScatter();
-  const redrawAll = () => { readTokens(); mapImage = null; G.cache = null; drawMap(); drawPerlin(); drawCliff(); drawWarp(); drawMeshGrid(); drawStream(); drawClimate(null); drawGoblet(); drawFog(); drawFogTop(); drawOrder(); drawStemZoom(); drawStemSize(); drawGiant(); drawRockZoom(); drawSpawn(); drawRadar(); drawChain(); kickRipple(); drawSnap(); drawPonds(); drawRoots(); drawSky(); drawHomeSoon(); };
+  const redrawAll = () => { readTokens(); mapImage = null; G.cache = null; drawMap(); drawPerlin(); drawCliff(); drawWarp(); drawMeshGrid(); drawStream(); drawClimate(null); drawGoblet(); drawFog(); drawFogTop(); drawOrder(); drawStemZoom(); drawStemSize(); drawGiant(); drawRockZoom(); drawSpawn(); drawRadar(); drawChain(); kickRipple(); drawSnap(); drawPonds(); drawRoots(); drawSky(); drawHomeSoon(); drawRimGust(); };
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redrawAll);
   new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 }
@@ -12908,16 +12937,16 @@ const FlyerStep = (() => {
 })();
 
 
-// VegetationWind.Home and FoliageLayer.GustAt along a strip pointing downwind (+x).
-(function gustStrip() {
-  const [c, g] = canvasCtx("gust-strip"), w = c.width, mid = w / 2;
+// VegetationWind.Home, shared by the field strip and the goblet rim. Downwind is +x.
+const gustPhase = time => (time + 45 / 7) * 7 * 0.42 % TAU;
+const gustHome = (() => {
   const frac = x => x - Math.floor(x);
   function hash12(x, z) {
     const a = frac(x * 0.1031), b = frac(z * 0.1031);
     const d = a * (b + 33.33) + b * (a + 33.33) + a * (a + 33.33);
     return frac((a + d + b + d) * (a + d));
   }
-  function home(x, z, phase, seconds) {
+  return function home(x, z, phase, seconds) {
     const at = seconds / 15 - clamp(x, -45, 45) / (7 * 15);
     const env = sstep(0, 0.2, at) * (1 - sstep(0.55, 1, at));
     const seed = hash12(x, z) * 6.2831853;
@@ -12926,10 +12955,14 @@ const FlyerStep = (() => {
     let band = sstep(0, 0.22, b) * (1 - sstep(0.22, 1, b));
     band *= 0.75 + 0.25 * Math.sin(x * 0.043) * Math.sin(z * 0.037);
     return { fold: 0.15 + 0.85 * band, env };
-  }
+  };
+})();
+
+(function gustStrip() {
+  const [c, g] = canvasCtx("gust-strip"), w = c.width, mid = w / 2;
   function draw() {
     clear(g, c);
-    const time = +$("gust-time").value, phase = (time + 45 / 7) * 7 * 0.42 % TAU;
+    const time = +$("gust-time").value, phase = gustPhase(time);
     const peak = +$("gust-peak").value * sstep(6, 30, +$("gust-distance").value);
     const X = x => mid + x * (w - 80) / 90;
     g.lineWidth = 1; g.strokeStyle = css(T.line); g.beginPath();
@@ -12943,14 +12976,14 @@ const FlyerStep = (() => {
     g.textAlign = "left"; g.fillStyle = css(T.amber); g.fillText("Gust strength", X(-45), 16);
     g.beginPath();
     for (let i = 0; i <= 360; i++) {
-      const x = i / 4 - 45, {fold, env} = home(x, 0, phase, time);
+      const x = i / 4 - 45, {fold, env} = gustHome(x, 0, phase, time);
       const push = peak * env * fold;
       g.fillStyle = css(mix(T.moss, T.paper, 0.46 * push), 0.92);
       g.fillRect(X(x), 180 - 88 * push, 1.7, 3 + 88 * push);
       g.lineTo(X(x), 163 - 127 * peak * env);
     }
     g.strokeStyle = css(T.amber); g.lineWidth = 2.5; g.stroke();
-    const here = home(0, 0, phase, time);
+    const here = gustHome(0, 0, phase, time);
     $("gust-read").textContent = "Here " + Math.round(100 * peak * here.env) + "% of full strength\n" +
       "Clump press " + (peak * here.env * here.fold * 0.2).toFixed(3) + "\n14 m downwind · 2 s later";
   }
@@ -12976,6 +13009,147 @@ const FlyerStep = (() => {
   });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
   draw();
+})();
+
+// FoliageLayer.GustAt, Pose and Blown on a horizontal lip, with no body contact.
+function rimBend(wind, plant) {
+  const give = plant === "cave" ? 0 : plant === "bush" ? 0.25 : 1;
+  const press = Math.min(1, wind * 0.2 * give);
+  const degrees = press <= 1e-5 ? 0 : Math.min(45, press * (2 - press) * 45);
+  return { press, degrees, slide: Math.tan(degrees * Math.PI / 180) };
+}
+
+const drawRimGust = (() => {
+  const [c, g] = canvasCtx("rim-gust"), time = $("rim-time"), plant = $("rim-plant"), play = $("rim-play");
+  const X = x => 320 + 19 * x;
+  g.scale(2, 2);
+  g.lineCap = "round";
+
+  // A fixed fan of blades. Each position samples the wind once for both rows.
+  function grass(x, y, h, slide, drop, pale, seed) {
+    const moss = mix(T.dark ? [93, 136, 82] : T.moss, [211, 222, 111], pale * 0.95);
+    for (let i = -4; i <= 4; i++) {
+      const rise = h * (0.91 + 0.12 * Math.sin(27 * i + seed) - Math.abs(i) * 0.07);
+      const tip = i * 3.6 + Math.sin(seed + 5 * i) * 3;
+      g.fillStyle = css(mix(moss, T.dark ? T.sheet : T.ink, 0.11 * ((i + 4) % 3)));
+      g.beginPath();
+      g.moveTo(x + i - 2.8, y);
+      g.quadraticCurveTo(x + i + rise * slide * 0.43, y - rise * 0.59,
+        x + tip + rise * slide, y - rise * (1 - drop));
+      g.quadraticCurveTo(x + i + 5 + rise * slide * 0.43, y - rise * 0.57, x + i + 2.8, y);
+      g.fill();
+    }
+  }
+
+  function bush(x, h, slide) {
+    g.save();
+    g.translate(x, 129);
+    g.transform(1, 0, -slide, 1, 0, 0);
+    for (let i = -2; i <= 2; i++) {
+      const y = -h * (0.84 - 0.09 * i * i);
+      g.strokeStyle = css(T.wood);
+      g.lineWidth = 3;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(i * 10, y); g.stroke();
+      g.fillStyle = css(mix(T.moss, [187, 201, 99], 0.18 + 0.14 * Math.cos(i * 2 + x)));
+      g.beginPath(); g.ellipse(i * 10, y, 10, 16, i * 0.53, 0, TAU); g.fill();
+    }
+    g.restore();
+  }
+
+  function draw() {
+    const t = +time.value, phase = gustPhase(t), strength = +$("rim-strength").value;
+    const kind = plant.value, cave = kind === "cave";
+    function wind(x) {
+      const { fold, env } = gustHome(x, 0, phase, t);
+      return strength * env * fold;
+    }
+    g.fillStyle = css(T.paper); g.fillRect(0, 0, 640, 360);
+    g.fillStyle = css(T.ink); g.font = font(19, 600);
+    g.textAlign = "left"; g.fillText(plant.selectedOptions[0].text, 18, 29);
+    g.fillText("Field grass", 18, 227);
+    g.textAlign = "right"; g.font = font(17);
+    g.fillText(cave ? "Sheltered" : strength ? "Toward home   →" : "Still air", 622, 29);
+
+    // A side view of the wooden cup, with an exposed ledge in the cave comparison.
+    g.fillStyle = css(mix(T.paper, cave ? T.muted : T.wood, 0.86));
+    g.beginPath(); g.moveTo(28, 126); g.lineTo(612, 126);
+    if (cave) {
+      g.lineTo(572, 159); g.lineTo(356, 166); g.lineTo(171, 153); g.lineTo(57, 158);
+    } else {
+      g.bezierCurveTo(572, 215, 346, 157, 346, 216);
+      g.lineTo(346, 302); g.lineTo(294, 302); g.lineTo(294, 216);
+      g.bezierCurveTo(294, 157, 68, 215, 28, 126);
+    }
+    g.closePath(); g.fill();
+    g.save(); g.clip();
+    g.strokeStyle = css(T.sheet, 0.28); g.lineWidth = 2;
+    for (let y = 132; y < 202; y += 10) {
+      g.beginPath(); g.moveTo(22, y); g.bezierCurveTo(218, y + 28, 455, y + 22, 618, y - 4); g.stroke();
+    }
+    g.restore();
+    g.fillStyle = css(T.moss); g.fillRect(28, 124, 584, 6);
+    g.fillRect(0, 301, 640, 9);
+
+    // The field uses the gust term of VegetationWind.Offset for a grass tip.
+    // Omit background sway and flutter so only the common travelling band moves.
+    for (let i = -42; i <= 42; i++) {
+      const x = i * 0.4, amount = wind(x), lean = 4 * 0.14 * amount;
+      const dx = lean <= 0.7 ? lean : 0.7 + 0.2 * (1 - Math.exp((0.7 - lean) / 0.2));
+      const pale = clamp01(7.14 * 0.14 * amount);
+      grass(X(x), 303, 54 + 8 * Math.sin(i * 4), dx, dx * dx * 0.5, pale, i);
+      if (Math.abs(i) > 36) continue;
+      const { slide } = rimBend(amount, kind);
+      if (kind === "bush") {
+        if (i % 8 === 0) bush(X(x), 61 + 8 * Math.sin(i), slide);
+      } else if (i % 2 === 0) {
+        grass(X(x), 127, 60 + 10 * Math.cos(i * 2), slide, 0, cave ? 0 : pale, i);
+      }
+    }
+    g.font = font(17); g.textAlign = "center";
+    for (const x of [-14, 0, 14]) {
+      g.fillStyle = css(x ? T.muted : T.ink);
+      g.fillText(x === 0 ? "Centre" : (x > 0 ? "+" : "−") + "14 m", X(x), 343);
+      for (const y of [128, 305]) {
+        g.strokeStyle = css(T.sheet); g.lineWidth = 2;
+        g.beginPath(); g.arc(X(x), y, x ? 4 : 6, 0, TAU); g.fill(); g.stroke();
+      }
+    }
+    const centre = wind(0), bend = rimBend(centre, kind);
+    $("rim-read").textContent = "Centre band       " + Math.round(centre * 100) + "%\n" +
+      "Upper row press   " + bend.press.toFixed(3) + "\nUpper row tilt    " + bend.degrees.toFixed(1) + "°";
+  }
+
+  let frame = 0;
+  function pause() {
+    cancelAnimationFrame(frame); frame = 0;
+    play.textContent = +time.value >= +time.max ? "Replay gust" : "Play gust";
+  }
+  function show(t) {
+    time.value = t;
+    $("rim-time-out").textContent = (+time.value).toFixed(2) + " s";
+    draw();
+  }
+  function start(t) {
+    const startAt = performance.now() - 1000 * t;
+    play.textContent = "Pause";
+    function tick(now) {
+      if (c.parentElement.hidden || document.hidden) { pause(); return; }
+      show((now - startAt) / 1000);
+      if (+time.value >= +time.max) pause();
+      else frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  play.addEventListener("click", () => {
+    if (frame) pause();
+    else start(+time.value >= +time.max ? +time.min : +time.value);
+  });
+  $("rim-reset").addEventListener("click", () => { pause(); start(+time.min); });
+  bind("rim-time", "rim-time-out", v => v.toFixed(2) + " s", () => { pause(); draw(); });
+  bind("rim-strength", "rim-strength-out", v => Math.round(v * 100) + "%", draw);
+  plant.addEventListener("change", draw);
+  draw();
+  return draw;
 })();
 
 // CreatureCoats.Tier. The lower return thresholds keep a coat stable as the view moves.

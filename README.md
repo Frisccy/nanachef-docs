@@ -23,7 +23,8 @@ The week’s fixes also cover the camera during falls, ragdoll recovery, terrain
 | Pick the rope with 2, aim at a moving flyer and take the reins | [Controls](https://frisccy.github.io/nanachef-docs/#controls) · [Rope](https://frisccy.github.io/nanachef-docs/#ladder) · [Flyers](https://frisccy.github.io/nanachef-docs/#flyers) |
 | Set camera pitch to −45° and reduce the room above clearance to zero | [Flight controls](https://frisccy.github.io/nanachef-docs/#flyers) |
 | Zoom in to see individual tufts, or try Character › Fur › Enlarged on imported Nanachi | [Herds and coats](https://frisccy.github.io/nanachef-docs/#mobs) · [Climbing](https://frisccy.github.io/nanachef-docs/#climb) |
-| Watch a gust cross the grass, then trace its effect on the mist and flocks | [Grass](https://frisccy.github.io/nanachef-docs/#vegetation) · [Steam](https://frisccy.github.io/nanachef-docs/#mist) · [Events](https://frisccy.github.io/nanachef-docs/#events) |
+| Play a gust across the field and goblet rim, then switch the upper row to bushes or cave grass | [The gust reaches the rim](https://frisccy.github.io/nanachef-docs/#foliage) |
+| Follow the same gust through the grass, mist and flocks | [Grass](https://frisccy.github.io/nanachef-docs/#vegetation) · [Steam](https://frisccy.github.io/nanachef-docs/#mist) · [Events](https://frisccy.github.io/nanachef-docs/#events) |
 | Find home by the light-blue pip and the pillar | [Radar](https://frisccy.github.io/nanachef-docs/#radar) · [Home](https://frisccy.github.io/nanachef-docs/#home) |
 | Pick up a small animal after it settles or check how long a fallen flyer stays | [Bodies on the land](https://frisccy.github.io/nanachef-docs/#items) |
 | Change a Japanese translation and trigger the line again | [Conversation timing](https://frisccy.github.io/nanachef-docs/#talk) |
