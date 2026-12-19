@@ -732,6 +732,15 @@ pond   = waterLevel &gt; 0  &amp;&amp;  height &lt; waterLevel</pre>
 </section>
 
 <section id="caves" class="mod">
+<div class="ver" data-v="14" data-date="2026-12-18" data-code="e8f1cd52">
+  <div class="eyebrow">LandCaves.cs &middot; CaveBox &middot; Hideout.cs &middot; HomeBase.cs</div>
+  <h2>Caves on the home ground</h2>
+  <div class="changed"><b>What changed in v14</b><ul>
+    <li>Explore five cave plans. Cut through a hideout at different depths and see which rooms cross the edge of home.</li>
+  </ul></div>
+  <p>On every trip, the four-room hideout near home keeps its trap door, hall and side rooms. <code>LandCaves.FindIn</code> checks the footprint of each part, including the passages. One point outside the <a href="#home">home ground</a> rules out the whole hideout.</p>
+  <p>At the edge, the trip can place a cave if it stays clear of home. Try trips 2 and 3 below. Both put a door in the same spot, and <code>HomeBase.SeedAt</code> gives both doors seed 1. The ground around them changes enough for one trip to fit three rooms and the other just a hall.</p>
+</div>
 <div class="ver" data-v="13" data-date="2026-12-12" data-code="0c36cb6+">
 <div class="eyebrow">LandCaves.cs &middot; Hideout.cs &middot; CaveDecorField.cs &middot; CaveLooseStones.cs &middot; CaveTrapdoor.cs</div>
   <h2>Caves on the home ground</h2><div class="changed"><b>What changed in v13</b><ul><li><b>Shorter.</b> The same explanation in fewer words; the full one is the v12 tab.</li></ul></div>
@@ -976,6 +985,28 @@ view    : ground(outAt + 6), ground(outAt + 12) &lt; floor &minus; 8</pre>
     <li>The radar draws each door as a dark square in a pale ring, with a line to its mouth.</li>
   </ul>
 </div>
+<div class="inst" id="cave-demo">
+    <canvas id="cave-view" width="1280" height="1160" aria-label="Cave plan at the selected depth, with a side view through the trap door and hall" aria-describedby="cave-read cave-cap"></canvas>
+    <div class="knobs">
+      <div class="knob"><label for="cave-site">Cave</label>
+        <select id="cave-site">
+          <option value="home">Home &middot; four-room hideout</option>
+          <option value="edge">Edge &middot; rejected hideout</option>
+          <option value="second">Edge &middot; trip 2</option>
+          <option value="third">Edge &middot; trip 3</option>
+          <option value="far">Beyond the blend &middot; trip 3</option>
+        </select>
+      </div>
+      <div class="knob"><label for="cave-depth">Depth below door</label><output id="cave-depth-out"></output><input type="range" id="cave-depth" min="0" max="7.5" step="0.05" value="5"></div>
+      <div class="knob"><label for="cave-radius">Home radius</label><output id="cave-radius-out"></output><input type="range" id="cave-radius" min="0" max="640" step="1" value="400"></div>
+      <div class="checks"><label><input type="checkbox" id="cave-tests"> Show footprint checks</label></div>
+      <div class="btn-grid"><button type="button" id="cave-edge">Edge at door</button><button type="button" id="cave-reset">Reset view</button></div>
+      <div class="legend"><span><i style="background:var(--moss)"></i>Home ground</span><span><i style="background:var(--amber)"></i>Outside</span></div>
+      <p id="cave-result" aria-live="polite"></p>
+      <p class="readout" id="cave-read"></p>
+    </div>
+    <p class="cap" id="cave-cap">Drag the blue line through the shaft to see the rooms at that depth. The striped square marks the trap door. Try the rejected hideout, then trips 2 and 3 at the same door. These are fixed examples from <code>LandCaves.FindIn</code> at the scene values. Changing the radius repeats the ten checks per footprint, including any that coincide.</p>
+  </div>
 </section>
 
 <section id="biomes" class="mod">
@@ -6503,12 +6534,13 @@ const homeDefault = () => ({ seed: HOME.Seed, radius: HOME.Radius, blend: HOME.B
 const homeOn = home => !!home && home.radius > 0;                                                                    // On
 const homeOuter = home => homeOn(home) ? home.radius + Math.abs(home.wander) + Math.max(0, home.blend) : 0;          // Outer
 const homeInner = home => homeOn(home) ? Math.max(0, home.radius - Math.abs(home.wander)) : 0;                       // Inner
+const homeWander = (home, x, z) => home.wander * sample(home.seed + HOME.WanderSalt, x / HOME.WanderScale, z / HOME.WanderScale, 2);
 function homeWeight(home, x, z) {
   if (!homeOn(home)) return 0;
   const r = Math.sqrt(x * x + z * z);
   if (r <= homeInner(home)) return 1;
   if (r >= homeOuter(home)) return 0;
-  const edge = home.radius + home.wander * sample(home.seed + HOME.WanderSalt, x / HOME.WanderScale, z / HOME.WanderScale, 2);
+  const edge = home.radius + homeWander(home, x, z);
   const blend = Math.max(0.01, home.blend);
   // Clamped: in floats the ease comes out a hair over 1 just short of its end.
   return clamp(1 - homeSmooth((r - edge) / blend), 0, 1);
@@ -9558,6 +9590,268 @@ function drawSpawn() {
   $("sp-read").textContent = `${useProbe ? "probe" : "spawn"} (${p.x.toFixed(1)}, ${p.z.toFixed(1)}), ${h0.toFixed(2)} m\n2.5 m disk: ${fails ? fails + " failing samples → not stable" : "all rules hold"}\nlongest walk ${best.toFixed(2)} m${!useProbe && S.spawn ? `\nfound on pass ${S.spawn.pass + 1}` : ""}`;
 }
 
+/* ---------- Caves on the home ground (LandCaves.FindIn, CaveBox, HomeBase) ----------
+   Sampled from Nanachef e8f1cd52's Land scene with CaveKnobs.Default, half = 160.
+   Seed 1 without a home at (0,0) and (320,-320), then rolls 2 and 3 with home at (320,-320).
+   Each box gives use, centre x/z, half width/length, cap, yaw, bottom/top relative to the door.
+   Ground is LandRecipe.HeightAt down the hall every 0.5 m from 3 m behind the door. */
+const CAVE_SITES = {
+  home: {
+    roll: 0,
+    ground: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.12, -0.84, -1.81, -3.42, -4.48, -6.46, -7.53, -10.03, -16.48, -23.29],
+    boxes: [
+      ["hall", -19.668, 63.095, 1.8, 8.25, 1.8, 322.5, -6.5, -3.5],
+      ["shaft", -15.863, 58.137, 1, 1, 0, 322.5, -4.395, 1],
+      ["Watch", -22.341, 62.518, 1.907, 1.762, 1.762, 322.5, -6.323, -3.973],
+      ["Watch", -19.056, 65.432, 1.673, 1.338, 1.338, 322.5, -6.332, -3.909],
+      ["Store", -24.168, 61.428, 1.924, 1.306, 1.306, 322.5, -6.214, -3.824],
+      ["Den", -12.221, 64.767, 3.245, 2.628, 2.628, 322.5, -6.552, -3.766],
+      ["passage", -15.52, 62.91, 0.652, 2.478, 0.6, 52.5, -6.47, -4.185]
+    ]
+  },
+  edge: {
+    roll: 0,
+    ground: [-0.1, -0.08, -0.07, -0.06, -0.05, -0.03, 0, 0.02, 0.05, 0.07, 0.09, 0.09, 0.1, 0.1, 0.16, 0.19, 0.13, -0.05, -0.23, -0.17, -0.44, -0.91, -1.37, -2.09, -3.37, -4.78, -5.54, -7.57, -10.34, -12.15, -13.67, -19.7, -26.57, -30.98, -34.2],
+    boxes: [
+      ["hall", 285.666, -295.036, 1.8, 3.927, 1.8, 127.5, -6.5, -3.5],
+      ["shaft", 284.137, -293.863, 1, 1, 0, 127.5, -4.395, 1],
+      ["Watch", 289.201, -290.796, 1.915, 1.451, 1.451, 127.5, -6.016, -3.618],
+      ["passage", 287.57, -292.991, 0.709, 2.235, 0.6, 37.5, -5.986, -3.943],
+      ["Den", 278.821, -289.887, 3.163, 3.606, 3.606, 127.5, -7.19, -4.231],
+      ["passage", 281.6, -291.938, 0.702, 2.185, 0.6, -52.5, -6.47, -4.481],
+      ["Watch", 277.174, -293.596, 2.045, 1.967, 1.967, 127.5, -7.062, -3.937],
+      ["Store", 273.601, -284.687, 1.759, 2.617, 2.617, 127.5, -6.648, -3.835],
+      ["passage", 276.416, -287.192, 0.743, 2.575, 0.6, -52.5, -6.618, -4.481],
+      ["passage", 286.229, -285.78, 0.731, 5.65, 0.6, 329.352, -5.986, -3.868]
+    ]
+  },
+  second: {
+    roll: 2,
+    ground: [-0.09, -0.07, -0.06, -0.05, -0.04, -0.03, 0, 0.02, 0.04, 0.07, 0.08, 0.08, 0.09, 0.09, 0.14, 0.16, 0.12, -0.03, -0.18, -0.13, -0.34, -0.71, -1.07, -1.65, -2.73, -4, -5.08, -5.82, -7.39, -8.43, -9.17, -13.52, -19.26, -23.07, -25.91],
+    boxes: [
+      ["hall", 285.666, -295.036, 1.8, 3.927, 1.8, 127.5, -6.5, -3.5],
+      ["shaft", 284.137, -293.863, 1, 1, 0, 127.5, -4.395, 1],
+      ["Den", 288.83, -297.491, 1.777, 1.609, 1.609, 127.5, -5.825, -3.339],
+      ["Watch", 288.781, -292.13, 1.568, 1.354, 1.354, 127.5, -5.821, -3.29],
+      ["passage", 287.444, -293.794, 0.784, 1.775, 0.6, 37.5, -5.791, -3.75],
+      ["Store", 289.884, -290.402, 1.544, 1.514, 1.514, 127.5, -5.776, -3.31],
+      ["passage", 293, -299.2, 0.685, 4.1, 0.6, 112.279, -5.795, -3.732]
+    ]
+  },
+  third: {
+    roll: 3,
+    ground: [-0.08, -0.07, -0.06, -0.05, -0.04, -0.03, 0, 0.02, 0.04, 0.06, 0.08, 0.07, 0.08, 0.08, 0.12, 0.14, 0.09, -0.08, -0.25, -0.21, -0.45, -0.88, -1.31, -1.97, -3.17, -4.53, -5.3, -6.76, -8.96, -10.31, -11.38, -16.73, -23.19, -27.49, -30.73],
+    boxes: [
+      ["hall", 289.096, -297.668, 2.5, 8.25, 2.5, 127.5, -6.5, -2.5],
+      ["shaft", 284.137, -293.863, 1, 1, 0, 127.5, -3.619, 1]
+    ]
+  },
+  far: {
+    roll: 3,
+    ground: [-0.08, -0.06, -0.05, -0.04, -0.03, -0.01, 0, 0.01, 0.03, 0.04, 0.05, 0.07, 0.08, 0.02, -0.15, -0.49, -0.09, 0, 0.08, 0.19, 0.2, 0.22, 0.24, 0.26, 0.27, 0.29, 0.19, -0.96, -2.94, -4.4, -13.45, -14.78, -16, -22.13, -23.5],
+    boxes: [
+      ["hall", 451.256, -381.171, 1.8, 8.75, 1.8, 352.5, -6.5, -3.5],
+      ["shaft", 452.137, -387.863, 1, 1, 0, 352.5, -4.395, 1],
+      ["Den", 448.46, -383.337, 3.524, 3.15, 3.15, 352.5, -7.075, -4.116],
+      ["Watch", 442.25, -384.035, 1.799, 1.55, 1.55, 352.5, -6.568, -3.891],
+      ["passage", 444.931, -384.264, 0.735, 2.561, 0.6, -97.5, -6.538, -4.366],
+      ["Store", 438.123, -385.057, 1.593, 1.332, 1.332, 352.5, -6.289, -3.901],
+      ["passage", 439.879, -384.381, 0.65, 2.04, 0.6, -97.5, -6.259, -4.151]
+    ]
+  }
+};
+
+function cavePart([name, x, z, w, l, cap, yaw, bottom, top], home) {
+  // CaveBox.Footprint and LandCaves.OnHome. Even a round room tests the whole enclosing rectangle.
+  const a = yaw * D2R, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+  const dx = w * c + l * s, dz = w * s + l * c, checks = [];
+  for (let k = 0; k < 10; k++) {
+    const px = k < 9 ? x + (k % 3 - 1) * dx : clamp(0, x - dx, x + dx);
+    const pz = k < 9 ? z + (Math.floor(k / 3) - 1) * dz : clamp(0, z - dz, z + dz);
+    checks.push({ x: px, z: pz, on: homeWeight(home, px, pz) >= 1 });
+  }
+  // The saved round boxes all use floorCut = 0.5 (CaveBox.RadiusY, MiddleY).
+  const ry = (top - bottom) / 1.5;
+  return { name, x, z, w, l, cap, a, bottom, top, ry, mid: bottom + ry / 2, dx, dz, checks };
+}
+
+function caveSlice(b, y) {
+  if (y < b.bottom || y > b.top) return 0;
+  if (!b.cap) return 1;   // square shaft
+  return Math.sqrt(Math.max(0, 1 - ((y - b.mid) / b.ry) ** 2));
+}
+
+function cavePlan(g, boxes, home, depth, tests) {
+  const left = Math.min(...boxes.map(b => b.x - b.dx)), right = Math.max(...boxes.map(b => b.x + b.dx));
+  const north = Math.max(...boxes.map(b => b.z + b.dz)), south = Math.min(...boxes.map(b => b.z - b.dz));
+  const px = Math.min(548 / (right - left), 298 / (north - south));
+  const X = x => 320 + (x - (left + right) / 2) * px, Y = z => 180 - (z - (north + south) / 2) * px;
+  // Tint the ground on either side of the same weight-1 edge the checks use.
+  const N = 161, M = 91, margin = new Float32Array(N * M), img = g.createImageData(N, M);
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+    const p = j * N + i, x = (i * 4 - X(0)) / px, z = (Y(0) - j * 4) / px;
+    margin[p] = homeOn(home) ? home.radius + homeWander(home, x, z) - Math.hypot(x, z) : -1;
+    img.data.set(margin[p] >= 0 ? T.moss : T.amber, p * 4); img.data[p * 4 + 3] = 40;
+  }
+  g.save(); g.beginPath(); g.rect(0, 0, 640, 360); g.clip();
+  blit(g, img, N, M, -2, -2, 4 * N, 4 * M);
+  g.strokeStyle = css(T.ink, 0.09); g.lineWidth = 1; g.beginPath();
+  for (let x = X(0) % (2 * px); x < 640; x += 2 * px) { g.moveTo(x, 0); g.lineTo(x, 360); }
+  for (let y = Y(0) % (2 * px); y < 360; y += 2 * px) { g.moveTo(0, y); g.lineTo(640, y); }
+  g.stroke();
+
+  // Two semicircles stretched into ellipses, joined by the straight middle. Fill the union.
+  function outlines(full) {
+    g.beginPath();
+    for (const b of boxes) {
+      const share = full ? 1 : caveSlice(b, -depth);
+      if (!share) continue;
+      g.save(); g.translate(X(b.x), Y(b.z)); g.rotate(b.a);
+      const w = b.w * px * share, r = b.cap * px * share, d = (b.l - b.cap) * px;
+      if (!b.cap) g.rect(-w, -d, 2 * w, 2 * d);
+      else {
+        g.moveTo(w, d); g.ellipse(0, d, w, r, 0, 0, Math.PI);
+        g.ellipse(0, -d, w, r, 0, Math.PI, TAU); g.closePath();
+      }
+      g.restore();
+    }
+  }
+  outlines(true);
+  g.strokeStyle = css(T.ink, 0.46); g.lineWidth = 1.5; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
+  outlines(false);
+  g.strokeStyle = css(T.ink); g.lineWidth = 6; g.stroke(); g.fillStyle = css(T.sheet); g.fill();
+  g.strokeStyle = css(T.moss); g.lineWidth = 2.5;
+  contour(g, margin, N, M, 0, i => i * 4, j => j * 4);
+
+  const door = boxes[1];
+  g.save(); g.translate(X(door.x), Y(door.z)); g.rotate(door.a);
+  g.fillStyle = css(T.wood); g.fillRect(-px, -px, 2 * px, 2 * px);
+  g.strokeStyle = css(T.sheet); g.lineWidth = 1;
+  for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * px / 4, -px); g.lineTo(i * px / 4, px); g.stroke(); }
+  g.strokeStyle = css(T.ink); g.lineWidth = 2; g.strokeRect(-px, -px, 2 * px, 2 * px); g.restore();
+
+  if (tests) {
+    for (const b of boxes) {
+      g.strokeStyle = css(T.ink, 0.38); g.lineWidth = 1;
+      g.strokeRect(X(b.x - b.dx), Y(b.z + b.dz), 2 * px * b.dx, 2 * px * b.dz);
+      for (const p of b.checks) {
+        g.beginPath(); g.arc(X(p.x), Y(p.z), 4, 0, TAU);
+        g.fillStyle = css(p.on ? T.moss : T.amber); g.fill(); g.strokeStyle = css(T.sheet); g.stroke();
+      }
+    }
+  } else {
+    g.textAlign = "center"; g.textBaseline = "middle"; g.font = font(16, 600);
+    for (const b of boxes) {
+      if (b.name === "shaft" || b.name === "passage" || !caveSlice(b, -depth)) continue;
+      const label = b.name === "hall" ? "Hall" : b.name;
+      g.strokeStyle = css(T.sheet); g.lineWidth = 4; g.strokeText(label, X(b.x), Y(b.z));
+      g.fillStyle = css(T.ink); g.fillText(label, X(b.x), Y(b.z));
+    }
+  }
+  g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillStyle = css(T.ink); g.font = font(16, 600);
+  g.strokeStyle = css(T.sheet, 0.85); g.lineWidth = 4;
+  for (const [label, x, y] of [["Plan", 16, 26], ["N ↑", 590, 26], ["2 m", 16, 331]]) {
+    g.strokeText(label, x, y); g.fillText(label, x, y);
+  }
+  g.fillRect(16, 339, 2 * px, 3);
+  g.restore();
+}
+
+const CAVE_SURFACE = 403, CAVE_METRE = 21;
+function caveProfile(g, ground, hall, shaft, depth) {
+  const X = s => (s + 3) * 640 / 17, Y = h => CAVE_SURFACE - h * CAVE_METRE;
+  g.save();
+  g.fillStyle = css(T.water, 0.09); g.fillRect(0, 370, 640, 210);
+  g.beginPath(); ground.forEach((h, i) => g.lineTo(X(i / 2 - 3), Y(h)));
+  g.lineTo(640, 580); g.lineTo(0, 580); g.closePath();
+  g.save(); g.clip();
+  g.fillStyle = css(mix(T.sheet, T.wood, 0.32)); g.fillRect(0, 370, 640, 210);
+  g.strokeStyle = css(T.wood, 0.22); g.lineWidth = 1.5;
+  for (let j = 0; j < 14; j++) {
+    g.beginPath();
+    for (let i = 0; i <= 640; i += 5) g.lineTo(i, 412 + j * 14 + 5 * noise1(2, i / 84, j / 4));
+    g.stroke();
+  }
+  g.strokeStyle = css(T.moss); g.lineWidth = 9; g.beginPath();
+  ground.forEach((h, i) => g.lineTo(X(i / 2 - 3), Y(h))); g.stroke();
+
+  // Through the axis of the hall. Its back is 2 m behind the door, its floor cuts the dome at half radius.
+  const rx = X(hall.cap) - X(0), ry = CAVE_METRE * hall.ry;
+  g.beginPath();
+  g.ellipse(X(-2 + hall.cap), Y(hall.mid), rx, ry, 0, 5 * Math.PI / 6, 1.5 * Math.PI);
+  g.ellipse(X(-2 + 2 * hall.l - hall.cap), Y(hall.mid), rx, ry, 0, 1.5 * Math.PI, TAU + Math.PI / 6);
+  g.closePath();
+  g.rect(X(-shaft.w), Y(shaft.top), X(shaft.w) - X(-shaft.w), Y(shaft.bottom) - Y(shaft.top));
+  g.strokeStyle = css(T.ink); g.lineWidth = 5; g.stroke(); g.fillStyle = css(T.sheet); g.fill();
+  g.restore();
+  g.fillStyle = css(T.wood);
+  for (const i of [-1, 0]) g.fillRect(X(i) + 1, Y(0) - 3, X(1) - X(0) - 2, 6);
+  g.textAlign = "center"; g.font = font(16, 600); g.fillStyle = css(T.ink);
+  g.fillText("Trap door", X(0), 392); g.fillText("Along the hall →", 428, 392);
+
+  const line = Y(-depth);
+  g.beginPath(); g.moveTo(0, line); g.lineTo(640, line);
+  g.strokeStyle = css(T.water); g.lineWidth = 2; g.setLineDash([8, 5]); g.stroke();
+  g.fillStyle = css(T.water); g.fillRect(558, line - 12, 82, 24);
+  g.fillStyle = css(T.sheet); g.fillText(f2(depth) + " m", 599, line + 5);
+  g.setLineDash([]); g.strokeStyle = css(T.sheet); g.lineWidth = 5; g.fillStyle = css(T.ink);
+  for (const [label, x, y] of [["Shaft", X(0), Y(-1.6)], ["Hall", X(hall.l - 2), Y((hall.bottom + hall.top) / 2) + 5]]) {
+    g.strokeText(label, x, y); g.fillText(label, x, y);
+  }
+  g.restore();
+}
+
+function drawCaves() {
+  const [canvas, g] = canvasCtx("cave-view"), site = CAVE_SITES[$("cave-site").value];
+  const depth = +$("cave-depth").value, home = { ...homeDefault(), radius: +$("cave-radius").value };
+  const boxes = site.boxes.map(row => cavePart(row, home)), [hall, door] = boxes;
+  const points = boxes.flatMap(b => b.checks), inside = points.filter(p => p.on).length;
+  const all = inside === points.length, any = inside > 0;
+  const seed = homeSeedAt(home, site.roll ? tripBegin(site.roll).seed : HOME.Seed, door.x, door.z);
+  const rooms = boxes.filter(b => b.name === "Watch" || b.name === "Store" || b.name === "Den");
+  const open = rooms.filter(b => caveSlice(b, -depth) > 0).length;
+  $("cave-result").textContent = site.roll
+    ? any ? "The trip cannot place this cave here. Part of it reaches home ground." : "The trip can use this site. Every part clears the home ground."
+    : all ? "Home keeps this hideout on every trip. All its rooms fit inside the boundary." : "Home drops the whole hideout. Even one point outside is enough.";
+  $("cave-read").textContent = [
+    `Door (x, z)  ${f1(door.x)}, ${f1(door.z)} m`,
+    `Seed at door  ${seed}`,
+    `On home ground  ${inside} / ${points.length}`,
+    rooms.length ? `Rooms in slice  ${open} / ${rooms.length}` : "Plain cave · no side rooms"
+  ].join("\n");
+  clear(g, canvas); g.save(); g.scale(2, 2);
+  cavePlan(g, boxes, home, depth, $("cave-tests").checked);
+  caveProfile(g, site.ground, hall, door, depth);
+  g.restore();
+}
+
+function wireCaves() {
+  const canvas = $("cave-view");
+  bind("cave-depth", "cave-depth-out", v => f2(v) + " m", drawCaves);
+  bind("cave-radius", "cave-radius-out", v => v + " m", drawCaves);
+  $("cave-site").addEventListener("change", drawCaves);
+  $("cave-tests").addEventListener("change", drawCaves);
+  $("cave-edge").addEventListener("click", () => {
+    const [, x, z] = CAVE_SITES[$("cave-site").value].boxes[1];
+    const wander = homeWander(homeDefault(), x, z);
+    setKnob("cave-radius", Math.round(Math.hypot(x, z) - wander));
+  });
+  $("cave-reset").addEventListener("click", () => {
+    $("cave-tests").checked = false;
+    setKnob("cave-radius", HOME.Radius); setKnob("cave-depth", 5);
+  });
+  function scrub(e) {
+    const y = toCanvas(canvas, e)[1] / 2;
+    setKnob("cave-depth", (y - CAVE_SURFACE) / CAVE_METRE);
+  }
+  canvas.addEventListener("pointerdown", e => {
+    if (toCanvas(canvas, e)[1] / 2 < 370) { canvas.releasePointerCapture(e.pointerId); return; }
+    canvas.setPointerCapture(e.pointerId); scrub(e);
+  });
+  canvas.addEventListener("pointermove", e => { if (canvas.hasPointerCapture(e.pointerId)) scrub(e); });
+  drawCaves();
+}
+
 /* ============================================================
    Home ground: a trip's land round Nanachi's home ground (HomeBase, LandTrip, LandSpawn round a centre)
    ============================================================ */
@@ -9937,10 +10231,10 @@ function init() {
   $("o-order").addEventListener("change", drawOrder); bind("o-step", "oo-step", f0, drawOrder);
   $("sp-probe").addEventListener("change", drawSpawn); $("sp-back").addEventListener("click", () => { $("sp-probe").checked = false; S.probe = null; drawMap(); drawSpawn(); });
   $("rd-mode").addEventListener("change", drawRadar); bind("rd-thr", "rdo-thr", v => v.toFixed(1) + " m", drawRadar);
-  wireMap(); wireRipple(); wireRadar(); wireKeys(); wirePipeline(); wireFall(); wireMist(); wireAir(); wireStream(); wireSnap(); wirePonds(); wireRoots(); wireSky(); wireHome();
+  wireMap(); wireRipple(); wireRadar(); wireKeys(); wirePipeline(); wireFall(); wireMist(); wireAir(); wireStream(); wireSnap(); wirePonds(); wireRoots(); wireSky(); wireCaves(); wireHome();
   reroll(); computeHeights(); drawMap(); drawPerlin(); drawCliff(); drawWarp(); drawMeshTable(); drawMeshGrid(); drawStream(); drawClimate(null); drawGoblet(); drawFog(); drawFogTop(); drawOrder(); drawInspector(); drawRockGap(); chainReset(); drawSnap(); drawPonds(); drawRoots(); drawSky();
   recomputeScatter();
-  const redrawAll = () => { readTokens(); mapImage = null; G.cache = null; drawMap(); drawPerlin(); drawCliff(); drawWarp(); drawMeshGrid(); drawStream(); drawClimate(null); drawGoblet(); drawFog(); drawFogTop(); drawOrder(); drawStemZoom(); drawStemSize(); drawGiant(); drawRockZoom(); drawSpawn(); drawRadar(); drawChain(); kickRipple(); drawSnap(); drawPonds(); drawRoots(); drawSky(); drawHomeSoon(); drawRimGust(); };
+  const redrawAll = () => { readTokens(); mapImage = null; G.cache = null; drawMap(); drawPerlin(); drawCliff(); drawWarp(); drawMeshGrid(); drawStream(); drawClimate(null); drawGoblet(); drawFog(); drawFogTop(); drawOrder(); drawStemZoom(); drawStemSize(); drawGiant(); drawRockZoom(); drawSpawn(); drawRadar(); drawChain(); kickRipple(); drawSnap(); drawPonds(); drawRoots(); drawSky(); drawCaves(); drawHomeSoon(); drawRimGust(); };
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redrawAll);
   new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 }

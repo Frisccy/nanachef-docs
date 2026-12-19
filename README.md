@@ -26,6 +26,7 @@ The week’s fixes also cover the camera during falls, ragdoll recovery, terrain
 | Play a gust across the field and goblet rim, then switch the upper row to bushes or cave grass | [The gust reaches the rim](https://frisccy.github.io/nanachef-docs/#foliage) |
 | Follow the same gust through the grass, mist and flocks | [Grass](https://frisccy.github.io/nanachef-docs/#vegetation) · [Steam](https://frisccy.github.io/nanachef-docs/#mist) · [Events](https://frisccy.github.io/nanachef-docs/#events) |
 | Find home by the light-blue pip and the pillar | [Radar](https://frisccy.github.io/nanachef-docs/#radar) · [Home](https://frisccy.github.io/nanachef-docs/#home) |
+| Look down a trap door and compare two trips at the same cave entrance | [Caves on the home ground](https://frisccy.github.io/nanachef-docs/#caves) |
 | Pick up a small animal after it settles or check how long a fallen flyer stays | [Bodies on the land](https://frisccy.github.io/nanachef-docs/#items) |
 | Change a Japanese translation and trigger the line again | [Conversation timing](https://frisccy.github.io/nanachef-docs/#talk) |
 
